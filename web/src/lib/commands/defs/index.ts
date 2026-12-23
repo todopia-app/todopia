@@ -63,6 +63,7 @@ export const commandDefs: readonly AnyCommand[] = [
   task.priority,
   task.open,
   task.reveal,
+  task.toggleSubtasks,
   task.expandEditor,
   task.closeEditor,
   task.description,

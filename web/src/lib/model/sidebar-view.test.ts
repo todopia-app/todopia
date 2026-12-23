@@ -9,6 +9,7 @@ import {
   parseSidebarView,
   pruneCollapsed,
   serializeSidebarView,
+  subtasksKey,
 } from "./sidebar-view";
 
 const defaults = { groupBy: "list" as const, collapsed: [] as string[], hideScheduled: true, width: 320, hidden: false };
@@ -96,6 +97,12 @@ describe("pruneCollapsed", () => {
 
   it("keeps tag group keys, which are not list ids", () => {
     expect(pruneCollapsed(["t:g1", "t:none", "gone"], new Set())).toEqual(["t:g1", "t:none"]);
+  });
+
+  it("keeps the editor's folded subtask list of a live task, apart from the task's own branch", () => {
+    expect(pruneCollapsed([subtasksKey("a"), "a", subtasksKey("gone")], new Set(["a"]))).toEqual([subtasksKey("a"), "a"]);
+    expect(pruneCollapsed([subtasksKey("a")], new Set(["a"]))).toEqual([subtasksKey("a")]);
+    expect(subtasksKey("a")).not.toBe("a");
   });
 
   it("drops lookalikes of group keys", () => {

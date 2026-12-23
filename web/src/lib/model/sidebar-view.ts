@@ -2,7 +2,7 @@ import type { GroupBy } from "./sidebar";
 
 // The sidebar's view state that persists on this device (M2b spec §5.6, M2c §5.2): the grouping, the
 // collapsed set (list ids, task ids, the priority groups `p0`-`p3`, the tag groups `t:<tagId>`
-// and `t:none`), whether tasks on the calendar are hidden, and the right panel's width and whether it
+// and `t:none`, the task editor's subtask lists `s:<taskId>`), whether tasks on the calendar are hidden, and the right panel's width and whether it
 // is hidden (both apply to the whole slot: lists, backlog and trash). Pure parse / serialize; the owner
 // (app, layer 7) reads `localStorage` once and writes on change, and treats blocked storage as defaults.
 
@@ -41,6 +41,10 @@ export const MAX_COLLAPSED = 500;
 const GROUPS = new Set(["p0", "p1", "p2", "p3", "goals"]);
 const GROUPINGS = new Set<unknown>(["list", "priority", "tag"] satisfies GroupBy[]);
 
+const SUBTASKS = "s:";
+/** The key of the task editor's subtask list of `taskId`, folded to its heading: apart from the task's own key, its sidebar branch. */
+export const subtasksKey = (taskId: string) => SUBTASKS + taskId;
+
 /** The newest `MAX_COLLAPSED` keys. */
 const capped = (keys: string[]) => (keys.length > MAX_COLLAPSED ? keys.slice(keys.length - MAX_COLLAPSED) : keys);
 
@@ -71,10 +75,10 @@ export function serializeSidebarView(v: StoredSidebarView): string {
 }
 
 /**
- * Drops ids that are not in `liveIds`; keeps the priority groups and the tag group keys (`t:…`).
+ * Drops ids that are not in `liveIds` (an editor's subtask list goes with its task); keeps the priority groups and the tag group keys (`t:…`).
  * List and task ids look alike, so a caller that wants collapsed tasks kept passes live list AND
  * task ids.
  */
 export function pruneCollapsed(collapsed: readonly string[], liveIds: ReadonlySet<string>): string[] {
-  return collapsed.filter((id) => GROUPS.has(id) || id.startsWith("t:") || liveIds.has(id));
+  return collapsed.filter((id) => GROUPS.has(id) || id.startsWith("t:") || liveIds.has(id.startsWith(SUBTASKS) ? id.slice(SUBTASKS.length) : id));
 }

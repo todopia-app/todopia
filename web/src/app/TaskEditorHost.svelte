@@ -47,6 +47,7 @@
     userId,
     zones,
     folds,
+    isCollapsed,
     picked,
     onunpick,
   }: {
@@ -64,6 +65,8 @@
     zones: DropZones<DragItem>;
     /** This device's folded headings of descriptions (`app/heading-folds.ts`). */
     folds: HeadingFolds;
+    /** The device's collapsed keys (`ctx.view`): the editor reads its folded subtask lists. */
+    isCollapsed: (key: string) => boolean;
     /** The editor's selected subtasks (the selection's `editor` items) and how to drop them. */
     picked?: ReadonlySet<string>;
     onunpick?: () => void;
@@ -378,6 +381,7 @@
       {loadCoverPicker}
       attachments={port}
       {folds}
+      {isCollapsed}
       coverRequest={t.cover === coverTaken ? undefined : t.cover}
       oncover={() => (coverTaken = t.cover)}
       onnavigate={navigate}

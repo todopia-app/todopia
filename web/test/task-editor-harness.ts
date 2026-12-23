@@ -11,7 +11,7 @@ import type * as EditorModule from "../src/lib/widgets/editor";
 import type * as CoverPickerModule from "../src/lib/widgets/cover-picker";
 import type { AttachmentsPort } from "../src/lib/widgets/editor/attachments/port";
 import TaskEditor from "../src/lib/widgets/TaskEditor.svelte";
-import { fakeContext, fakeEngine } from "./commands-fixtures";
+import { fakeContext, fakeEngine, fakeView } from "./commands-fixtures";
 import { list, settings as settingsRow, task } from "./sync-fixtures";
 
 // Shared harness for the task editor browser tests (`src/lib/widgets/TaskEditor*.browser.test.ts`,
@@ -56,7 +56,7 @@ export async function setup(
     goals: o.goals,
     settings: o.settings ?? [settingsRow("s1", "u1", { weekStart: 1, timeFormat: TimeFormat.H24 })],
   });
-  const ctx = fakeContext(engine, { inboxId: () => "l1", ...(o.access ? { access: o.access } : {}) });
+  const ctx = fakeContext(engine, { inboxId: () => "l1", view: fakeView({ reactive: true }), ...(o.access ? { access: o.access } : {}) });
   const commands = createCommands(ctx, createRegistry(commandDefs));
   const run = vi.spyOn(commands, "run");
   const onnavigate = vi.fn();
@@ -86,6 +86,7 @@ export async function setup(
       ondragout,
       attachments: o.attachments,
       takeFocus: o.takeFocus,
+      isCollapsed: ctx.view.isCollapsed,
       picked: o.picked,
       onunpick: o.onunpick,
     },

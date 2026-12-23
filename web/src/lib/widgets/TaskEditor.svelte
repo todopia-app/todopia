@@ -83,6 +83,7 @@
     ondragout,
     attachments,
     folds,
+    isCollapsed,
     picked,
     onunpick,
   }: {
@@ -119,6 +120,8 @@
     attachments?: AttachmentsPort;
     /** This device's folded headings of descriptions (owner 2026-11-24); without it folds last while the field does. */
     folds?: HeadingFolds;
+    /** The device's collapsed keys (`ctx.view.isCollapsed`), for the subtask list folded to its heading. */
+    isCollapsed: (key: string) => boolean;
     /** The subtasks selected in the list (the selection's `editor` items, owner 2026-12-11). */
     picked?: ReadonlySet<string>;
     /** Drops the selected subtasks from the selection: the first `Esc` while some are selected. */
@@ -710,7 +713,7 @@
     </div>
     {#if tooLong}<p class="error" role="alert">Description is too long</p>{/if}
 
-    <SubtaskList {engine} {commands} parentId={task.id} onnavigate={navigate} zones={mode === "compact" ? zones : undefined} {ondragout} {picked} />
+    <SubtaskList {engine} {commands} parentId={task.id} onnavigate={navigate} zones={mode === "compact" ? zones : undefined} {ondragout} {picked} {onunpick} {isCollapsed} />
 
     <!-- The footer: the task's properties, its list, goal, tags and priority. -->
     <footer class="foot">

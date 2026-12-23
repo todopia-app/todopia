@@ -44,6 +44,7 @@ async function setup(o: { md?: string; port?: FakePort; loadEditor?: () => Promi
       engine,
       commands,
       notifications: ctx.notifications,
+      isCollapsed: ctx.view.isCollapsed,
       id: "t1",
       mode: "full",
       session: uuidv7(),

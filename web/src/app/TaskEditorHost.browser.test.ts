@@ -4,7 +4,7 @@ import { render } from "vitest-browser-svelte";
 import "../lib/ui/tokens.css";
 import { ListKind, TaskStatus, type Task } from "../lib/core/pb/todopia/sync/v1/entities_pb";
 import { commandDefs, createCommands, createRegistry, isApplePlatform } from "../lib/commands";
-import { fakeContext, fakeEngine, fakeUi } from "../../test/commands-fixtures";
+import { fakeContext, fakeEngine, fakeUi, fakeView } from "../../test/commands-fixtures";
 import { list, repeating, task, ts } from "../../test/sync-fixtures";
 import type { DragItem } from "../lib/model/drop";
 import { createDropZones } from "../lib/widgets";
@@ -65,10 +65,10 @@ async function setup(o: { tasks?: Task[]; narrow?: boolean } = {}) {
     ],
   });
   const editor = createEditorPort();
-  const ctx = fakeContext(engine, { inboxId: () => "l1", ui: { ...fakeUi(), openEditor: vi.fn(editor.port.openEditor), closeEditor: vi.fn(editor.port.closeEditor), editor: vi.fn(editor.port.editor) } });
+  const ctx = fakeContext(engine, { inboxId: () => "l1", view: fakeView({ reactive: true }), ui: { ...fakeUi(), openEditor: vi.fn(editor.port.openEditor), closeEditor: vi.fn(editor.port.closeEditor), editor: vi.fn(editor.port.editor) } });
   const commands = createCommands(ctx, createRegistry(commandDefs));
   const run = vi.spyOn(commands, "run");
-  const screen = await render(TaskEditorHost, { props: { engine, commands, notifications: ctx.notifications, attachments: ctx.attachments, notify: ctx.ui.notify, editor, narrow: o.narrow ?? false, userId: "u1", zones: createDropZones<DragItem>(), folds: createHeadingFolds(null) } });
+  const screen = await render(TaskEditorHost, { props: { engine, commands, notifications: ctx.notifications, attachments: ctx.attachments, notify: ctx.ui.notify, editor, narrow: o.narrow ?? false, userId: "u1", zones: createDropZones<DragItem>(), folds: createHeadingFolds(null), isCollapsed: ctx.view.isCollapsed } });
   return { engine, editor, ctx, commands, run, screen };
 }
 
@@ -819,6 +819,17 @@ describe("TaskEditorHost", () => {
       addSubtask(s, "t1");
       await expect.element(addField()).toHaveFocus();
       expect(s.editor.current?.mode).toBe("full");
+    });
+
+    it("unfolds a folded subtask list and focuses its field", async () => {
+      row("t1", "Buy a gift");
+      const s = await setup({ tasks: [task("t1", { title: "Buy a gift", listId: "l1", sortKey: "a" }), task("c", { title: "Child", listId: "l1", parentTaskId: "t1", sortKey: "a", status: TaskStatus.TODO })] });
+      s.commands.run("task.open", { id: "t1" });
+      await userEvent.click(page.getByRole("button", { name: /^Subtasks/ }));
+      await expect.poll(() => addField().elements().length).toBe(0);
+      addSubtask(s, "t1");
+      await expect.element(addField()).toHaveFocus();
+      await expect.element(page.getByRole("button", { name: "Child", exact: true })).toBeVisible();
     });
 
     it("waits for the editor's chunk", async () => {

@@ -31,6 +31,7 @@ import { sameSchedule, scheduleFields, scheduleOf, type Schedule } from "../../m
 import { seriesOf } from "../../model/repeat";
 import { preferences } from "../../model/settings";
 import { hiddenInSidebar } from "../../model/sidebar";
+import { subtasksKey } from "../../model/sidebar-view";
 import { isApplePlatform, type KeyEventLike } from "../keymap";
 import { liveTagsOf } from "../../model/tag";
 import { END_INDEX } from "../../model/drop";
@@ -189,6 +190,7 @@ describe("registry", () => {
         "task.toTask",
         "task.setPriority",
         "task.open",
+        "task.toggleSubtasks",
         "task.expandEditor",
         "task.closeEditor",
         "task.setDescription",
@@ -2831,6 +2833,31 @@ describe("editor commands", () => {
     expect(f.cmds.available("task.open", { id: "nope" })).toBe(false);
   });
 
+  describe("task.toggleSubtasks (subtask list fold spec 2026-12-23)", () => {
+    it("folds and unfolds the open editor's subtask list: view state, no mutation, no undo step, the sidebar's branch untouched", () => {
+      const f = setup({ tasks: [top("a", "a"), sub("c", "a", "a")] });
+      expect(f.cmds.available("task.toggleSubtasks")).toBe(false); // no editor
+      f.ctx.ui.openEditor({ id: "a", mode: "compact" });
+      expect(f.cmds.title("task.toggleSubtasks")).toBe("Collapse subtasks");
+      expect(f.cmds.run("task.toggleSubtasks")).toBe("ran");
+      expect(f.ctx.view.isCollapsed(subtasksKey("a"))).toBe(true);
+      expect(f.ctx.view.isCollapsed("a")).toBe(false);
+      expect(f.cmds.title("task.toggleSubtasks")).toBe("Expand subtasks");
+      expect(f.cmds.run("task.toggleSubtasks", { id: "a" })).toBe("ran");
+      expect(f.ctx.view.isCollapsed(subtasksKey("a"))).toBe(false);
+      expect(f.engine.calls).toHaveLength(0);
+      expect(f.cmds.canUndo).toBe(false);
+    });
+
+    it("needs a subtask with a row in the editor's list: none, a trashed one or a backlog one under a to-do task do not count", () => {
+      const f = setup({ tasks: [top("a", "a"), sub("dead", "a", "a", { deletedAt: ts(2) }), sub("later", "a", "b", { status: TaskStatus.BACKLOG }), top("b", "b"), sub("done", "b", "a", { status: DONE })] });
+      f.ctx.ui.openEditor({ id: "a", mode: "full" });
+      expect(f.cmds.available("task.toggleSubtasks")).toBe(false);
+      f.ctx.ui.openEditor({ id: "b", mode: "full" });
+      expect(f.cmds.available("task.toggleSubtasks")).toBe(true);
+    });
+  });
+
   it("task.expandEditor needs an open compact editor and makes it full", () => {
     const f = setup({ tasks: [top("a", "a")] });
     expect(f.cmds.available("task.expandEditor")).toBe(false);
@@ -2954,6 +2981,16 @@ describe("subtask commands", () => {
       expect(f.ctx.ui.showPane).not.toHaveBeenCalled();
       expect([...f.ctx.view.collapsed]).toEqual(["a"]);
       expect(f.cmds.canUndo).toBe(false);
+    });
+
+    it("unfolds the editor's subtask list it is about to add to; the sidebar's draft leaves it folded", () => {
+      const f = setup({ tasks: [top("a", "a"), sub("c", "a", "a")] });
+      f.ctx.view.collapsed.add(subtasksKey("a"));
+      f.cmds.run("task.newSubtask", { id: "a" }); // the sidebar's
+      expect([...f.ctx.view.collapsed]).toEqual([subtasksKey("a")]);
+      f.ctx.ui.setSelection({ id: "a", surface: "calendar" });
+      f.cmds.run("task.newSubtask", { id: "a" });
+      expect([...f.ctx.view.collapsed]).toEqual([]);
     });
 
     it("narrow: shows the lists pane before the focus", () => {
@@ -4549,7 +4586,7 @@ describe("M4a: palette, shortcuts and navigation commands", () => {
       // The compiler keeps this witness exhaustive: every void id, and nothing else.
       // `task.new` takes an optional group (M4b), `calendar.goToDate` an optional day (UX polish 4),
       // `task.newSubtask` an optional task (the selection's, add-subtask spec): offered without arguments like a void one.
-      const VOID: Record<VoidCommandId | "task.new" | "task.newSubtask" | "calendar.goToDate" | "calendar.nightHours", true> = {
+      const VOID: Record<VoidCommandId | "task.new" | "task.newSubtask" | "task.toggleSubtasks" | "calendar.goToDate" | "calendar.nightHours", true> = {
         "app.undo": true,
         "app.redo": true,
         "nav.home": true,
@@ -4577,6 +4614,7 @@ describe("M4a: palette, shortcuts and navigation commands", () => {
         "onboarding.done": true,
         "data.export": true,
         "settings.themeMatchSystem": true,
+        "task.toggleSubtasks": true,
         "task.expandEditor": true,
         "task.closeEditor": true,
         "sidebar.toggleScheduled": true,

@@ -307,7 +307,7 @@ export interface SidebarView {
    */
   readonly hideScheduled: boolean;
   setHideScheduled(hide: boolean): void;
-  /** A list id, a task id, a priority group (`p0`-`p3`) or a tag group (`t:<tagId>` / `t:none`). */
+  /** A list id, a task id, a priority group (`p0`-`p3`), a tag group (`t:<tagId>` / `t:none`) or an editor's subtask list (`subtasksKey`). */
   isCollapsed(key: string): boolean;
   toggleCollapsed(key: string): void;
   /** Folds (`fold: true`, moved to the end as the newest keys ahead of the cap) or opens every one of `keys` in one write. */
@@ -541,6 +541,8 @@ export interface CommandArgs {
   "task.open": { id: string; mode?: EditorMode; occurrence?: string; subtask?: true };
   /** Internal (M5c A21): a notification's click — home, the calendar at its day, the full editor; a stale occurrence is dropped. */
   "task.reveal": { id: string; occurrence?: string };
+  /** Folds or unfolds the editor's subtask list of a task; without one, the open editor's. */
+  "task.toggleSubtasks": { id: string } | void;
   "task.expandEditor": void;
   "task.closeEditor": void;
   /** `session` is the editor session id (M2c R5): the coalesce key is `desc:<id>:<session>` (ADR 0008). */

@@ -1214,7 +1214,7 @@
           <Hosts.TrashHost bind:this={trashHost} {engine} {commands} width={slotWidth} hidden={(narrow && pane !== "lists") || slotHidden} />
         {/if}
       </div>
-      <TaskEditorHost bind:this={editorHost} {engine} {commands} {notifications} folds={headingFolds} attachments={runtime.attachments} notify={ui.notify} {editor} {narrow} {zones} userId={account.account?.userId} picked={editorPicked} onunpick={unpickEditor} />
+      <TaskEditorHost bind:this={editorHost} {engine} {commands} {notifications} folds={headingFolds} isCollapsed={view.isCollapsed} attachments={runtime.attachments} notify={ui.notify} {editor} {narrow} {zones} userId={account.account?.userId} picked={editorPicked} onunpick={unpickEditor} />
       <EventPopoverHost {engine} {events} zone={deviceZone()} hour12={preferences(engine, account.account?.userId).hour12} />
       <!-- The settings screen is a dialog over the planner (settings polish 2026-11-21): the planner stays
            mounted under it, so closing it returns to the same scroll and state. -->

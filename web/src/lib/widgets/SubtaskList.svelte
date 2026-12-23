@@ -10,6 +10,7 @@
   import { toggleKey, type Commands } from "../commands";
   import { plainTitle } from "../core/title-links";
   import type { DragItem, DropTarget } from "../model/drop";
+  import { subtasksKey } from "../model/sidebar-view";
   import { resolveSubtaskDrop } from "../model/subtask-drop";
   import { subtaskRows } from "../model/subtask-list";
   import { isClosed, isNote, isWontDo } from "../model/task";
@@ -43,6 +44,9 @@
   // child's branch, a quiet "Add subtask" row (deeper branches have the "+" alone, so no blank rows stack up). Both open
   // one field there, at the end of that parent's subtasks (`adding`), which unfolds: `Enter` creates and keeps it, `Esc` closes it, leaving
   // it creates when it holds text.
+  // The whole list folds to its heading and count (subtask list fold spec 2026-12-23): the heading is the button
+  // (`task.toggleSubtasks`), the state the device's, per task (`isCollapsed`), one for both editor sizes. Folded, the rows
+  // and "Add subtask" are not rendered, so `Tab` passes them; focus inside goes to the heading and the picked rows drop.
   // Multi-select (owner 2026-12-11): the list is the selection's `editor` surface (`data-surface`, each title
   // `data-task-id`), so a ⌘ / Ctrl- or Shift-click toggles a row into the app's selection (the selection bar acts on
   // the set) and does not open it; `picked` are the selected ids, drawn tinted.
@@ -54,6 +58,8 @@
     zones,
     ondragout,
     picked,
+    onunpick,
+    isCollapsed,
   }: {
     engine: SyncEngine;
     commands: Commands;
@@ -64,10 +70,28 @@
     ondragout?: (out: boolean) => void;
     /** The task ids selected in this list (the selection's `editor` items). */
     picked?: ReadonlySet<string>;
+    onunpick?: () => void;
+    /** The device's collapsed keys (`ctx.view.isCollapsed`). */
+    isCollapsed: (key: string) => boolean;
   } = $props();
 
   // Open and closed (done and won't do) in their sibling order, the sidebar's.
   const rows = $derived(subtaskRows(engine, parentId));
+  // An empty list has no heading to fold to: it shows its field whatever is stored.
+  const collapsed = $derived(isCollapsed(subtasksKey(parentId)));
+  const closed = $derived(collapsed && rows.length > 0);
+  let sectionEl = $state<HTMLElement>();
+  let toggleEl = $state<HTMLButtonElement>();
+  // Before the rows go: what is focused among them would leave the focus nowhere, what is picked would stay picked unseen.
+  $effect.pre(() => {
+    if (!closed) return;
+    untrack(() => {
+      if (sectionEl?.contains(document.activeElement)) toggleEl?.focus();
+      if (picked?.size) onunpick?.();
+    });
+  });
+  /** A list that emptied while folded opens as its field is entered, before a first row would hide it. */
+  const unfold = () => collapsed && commands.run("sidebar.toggleCollapsed", { key: subtasksKey(parentId) });
   /** A shown row of the tree: the task, its depth under the editor's task (0: a direct child), whether it has subtasks. */
   type TreeRow = { t: Task; depth: number; kids: boolean };
   /** The place at the end of `into`'s subtasks: the field while it adds there, else the quiet "Add subtask" row. */
@@ -162,9 +186,9 @@
     return els.length === 0 || !last ? [] : [...els.map((el) => el.offsetTop), last.offsetTop + last.offsetHeight];
   }
   const dragged = $derived(drag.active?.kind === "task" ? rows.find((t) => t.id === drag.active?.id) : undefined);
-  // The dragged subtask left the rows (trashed or moved by another tab): nothing to drop.
+  // The dragged subtask left the rows (trashed or moved by another tab), or the list folded: nothing to drop.
   $effect(() => {
-    if (drag.active !== undefined && dragged === undefined) drag.cancel();
+    if (drag.active !== undefined && (dragged === undefined || closed)) drag.cancel();
   });
   $effect(() => {
     if (!drag.overZone) return;
@@ -249,108 +273,113 @@
 <svelte:window onpointerdowncapture={() => (pressed = true)} onpointerupcapture={() => (pressed = false)} onpointercancelcapture={() => (pressed = false)} />
 
 <!-- The heading shows with the first subtask; until then only "Add subtask" does, and the region keeps its name. -->
-<section class="subtasks" aria-labelledby={rows.length > 0 ? headingId : undefined} aria-label={rows.length > 0 ? undefined : "Subtasks"}>
+<section bind:this={sectionEl} class="subtasks" aria-labelledby={rows.length > 0 ? headingId : undefined} aria-label={rows.length > 0 ? undefined : "Subtasks"}>
   {#if rows.length > 0}
     <div class="head">
       <h3 id={headingId} class="heading">
-        Subtasks
-        {#if total > 0}<span class="count">{doneCount}/{total}</span>{/if}
+        <button bind:this={toggleEl} type="button" class="toggle" aria-expanded={!closed} onclick={() => commands.run("task.toggleSubtasks", { id: parentId })}>
+          <Icon name={closed ? "chevron-right" : "chevron-down"} size={14} />
+          Subtasks
+          {#if total > 0}<span class="count">{doneCount}/{total}</span>{/if}
+        </button>
       </h3>
-      {#if nested}
+      {#if nested && !closed}
         <button type="button" class="fold-all" aria-label={anyOpen ? "Collapse all subtasks" : "Expand all subtasks"} title={anyOpen ? "Collapse all" : "Expand all"} onclick={foldAll}>
           <Icon name={anyOpen ? "chevrons-down-up" : "chevrons-up-down"} size={16} />
         </button>
       {/if}
     </div>
-    <ul bind:this={rowsEl} class="rows" class:nested class:dragging={drag.active !== undefined} class:copying={drag.copy} data-surface="editor">
-      {#each shown as r ("t" in r ? r.t.id : `add:${r.into.id}`)}
-        {#if "into" in r}
-          {@const name = accessibleName(r.into)}
-          <li class="adder" data-depth={r.depth} style:--depth={r.depth}>
-            {#if nested}<span class="fold-gap" aria-hidden="true"></span>{/if}
-            {#if adding?.id === r.into.id}
-              <span class="plus"><Icon name="plus" size={14} /></span>
-              <input
-                bind:value={adding.title}
-                class="add-input"
-                use:focusField
-                data-task-title
-                aria-label={`New subtask of ${name}`}
-                placeholder="Add subtask"
-                autocomplete="off"
-                onkeydown={onAddingKeydown}
-                onblur={onAddingBlur}
-              />
-            {:else}
-              <button type="button" class="add-here" aria-label={`Add another subtask to ${name}`} onclick={() => addInto(r.into.id)}>
-                <span class="plus"><Icon name="plus" size={14} /></span>Add subtask
-              </button>
-            {/if}
-          </li>
-        {:else}
-          {@const { t, depth, kids } = r}
-          {@const isDone = isClosed(t)}
-          {@const wontDo = isWontDo(t)}
-          {@const displayTitle = plainTitle(t.title)}
-          {@const name = accessibleName(t)}
-          <li
-            class="row"
-            class:done={isDone}
-            class:wont-do={wontDo}
-            class:picked={picked?.has(t.id)}
-            class:source={!drag.copy && dragged?.id === t.id}
-            data-depth={depth}
-            style:--depth={depth}
-            use:drag.source={{ item: { kind: "task", id: t.id }, enabled: commands.canEdit && depth === 0 }}
-          >
-            {#if kids}
-              <button type="button" class="fold" aria-label={`${folded.has(t.id) ? "Expand" : "Collapse"} ${name}`} aria-expanded={!folded.has(t.id)} onclick={() => fold(t.id)}>
-                <Icon name={folded.has(t.id) ? "chevron-right" : "chevron-down"} size={14} />
-              </button>
-            {:else if nested}
-              <span class="fold-gap" aria-hidden="true"></span>
-            {/if}
-            {#if isNote(t)}
-              <NoteMark />
-            {:else}
-              <Checkbox
-                checked={isDone}
-                mark={wontDo ? "cross" : "check"}
-                label={wontDo ? `Reopen ${name}` : isDone ? `Mark ${name} as not done` : `Complete ${name}`}
-                onchange={() => commands.run("task.toggleDone", { id: t.id })}
-              />
-            {/if}
-            <button
-              bind:this={titles[t.id]}
-              type="button"
-              class="title"
-              data-task-title
-              data-task-id={t.id}
-              data-drag-handle
-              aria-label={displayTitle.trim() === "" ? name : undefined}
-              aria-pressed={picked !== undefined && picked.size > 0 ? picked.has(t.id) : undefined}
-              onclick={(e) => !toggleKey(e) && !e.shiftKey && onnavigate(t.id)}
-              onkeydown={(e) => onRowKeydown(e, t)}>{displayTitle}</button
+    {#if !closed}
+      <ul bind:this={rowsEl} class="rows" class:nested class:dragging={drag.active !== undefined} class:copying={drag.copy} data-surface="editor">
+        {#each shown as r ("t" in r ? r.t.id : `add:${r.into.id}`)}
+          {#if "into" in r}
+            {@const name = accessibleName(r.into)}
+            <li class="adder" data-depth={r.depth} style:--depth={r.depth}>
+              {#if nested}<span class="fold-gap" aria-hidden="true"></span>{/if}
+              {#if adding?.id === r.into.id}
+                <span class="plus"><Icon name="plus" size={14} /></span>
+                <input
+                  bind:value={adding.title}
+                  class="add-input"
+                  use:focusField
+                  data-task-title
+                  aria-label={`New subtask of ${name}`}
+                  placeholder="Add subtask"
+                  autocomplete="off"
+                  onkeydown={onAddingKeydown}
+                  onblur={onAddingBlur}
+                />
+              {:else}
+                <button type="button" class="add-here" aria-label={`Add another subtask to ${name}`} onclick={() => addInto(r.into.id)}>
+                  <span class="plus"><Icon name="plus" size={14} /></span>Add subtask
+                </button>
+              {/if}
+            </li>
+          {:else}
+            {@const { t, depth, kids } = r}
+            {@const isDone = isClosed(t)}
+            {@const wontDo = isWontDo(t)}
+            {@const displayTitle = plainTitle(t.title)}
+            {@const name = accessibleName(t)}
+            <li
+              class="row"
+              class:done={isDone}
+              class:wont-do={wontDo}
+              class:picked={picked?.has(t.id)}
+              class:source={!drag.copy && dragged?.id === t.id}
+              data-depth={depth}
+              style:--depth={depth}
+              use:drag.source={{ item: { kind: "task", id: t.id }, enabled: commands.canEdit && depth === 0 }}
             >
-            {#if commands.canEdit}
-              <span class="actions">
-                {#if canAdd(t)}
-                  <IconButton label={`Add subtask to ${name}`} onclick={() => addInto(t.id)}>
-                    <Icon name="plus" size={14} />
+              {#if kids}
+                <button type="button" class="fold" aria-label={`${folded.has(t.id) ? "Expand" : "Collapse"} ${name}`} aria-expanded={!folded.has(t.id)} onclick={() => fold(t.id)}>
+                  <Icon name={folded.has(t.id) ? "chevron-right" : "chevron-down"} size={14} />
+                </button>
+              {:else if nested}
+                <span class="fold-gap" aria-hidden="true"></span>
+              {/if}
+              {#if isNote(t)}
+                <NoteMark />
+              {:else}
+                <Checkbox
+                  checked={isDone}
+                  mark={wontDo ? "cross" : "check"}
+                  label={wontDo ? `Reopen ${name}` : isDone ? `Mark ${name} as not done` : `Complete ${name}`}
+                  onchange={() => commands.run("task.toggleDone", { id: t.id })}
+                />
+              {/if}
+              <button
+                bind:this={titles[t.id]}
+                type="button"
+                class="title"
+                data-task-title
+                data-task-id={t.id}
+                data-drag-handle
+                aria-label={displayTitle.trim() === "" ? name : undefined}
+                aria-pressed={picked !== undefined && picked.size > 0 ? picked.has(t.id) : undefined}
+                onclick={(e) => !toggleKey(e) && !e.shiftKey && onnavigate(t.id)}
+                onkeydown={(e) => onRowKeydown(e, t)}>{displayTitle}</button
+              >
+              {#if commands.canEdit}
+                <span class="actions">
+                  {#if canAdd(t)}
+                    <IconButton label={`Add subtask to ${name}`} onclick={() => addInto(t.id)}>
+                      <Icon name="plus" size={14} />
+                    </IconButton>
+                  {/if}
+                  <IconButton label={`Delete ${name}`} onclick={() => commands.run("task.delete", { id: t.id })}>
+                    <Icon name="trash-2" size={14} />
                   </IconButton>
-                {/if}
-                <IconButton label={`Delete ${name}`} onclick={() => commands.run("task.delete", { id: t.id })}>
-                  <Icon name="trash-2" size={14} />
-                </IconButton>
-              </span>
-            {/if}
-          </li>
+                </span>
+              {/if}
+            </li>
+          {/if}
+        {/each}
+        {#if drag.indicator.kind === "line"}
+          <li class="line" style:top="{edges[drag.indicator.beforeRow] ?? 0}px" aria-hidden="true"></li>
         {/if}
-      {/each}
-      {#if drag.indicator.kind === "line"}
-        <li class="line" style:top="{edges[drag.indicator.beforeRow] ?? 0}px" aria-hidden="true"></li>
-      {/if}
-    </ul>
+      </ul>
+    {/if}
   {/if}
   <!-- Over the calendar the calendar draws the ghost (R8); over the list and the sidebar this copy follows the pointer. -->
   {#if !drag.zoneGhost}
@@ -361,10 +390,10 @@
     </DragGhost>
   {/if}
   <!-- Without access (billing spec §5.4) no field to type into and no drag: the list reads only. -->
-  {#if commands.canEdit}
+  {#if commands.canEdit && !closed}
     <div class="add">
       <Icon name="plus" size={14} />
-      <input bind:this={addField} bind:value={draft} class="add-input" data-task-title data-add-subtask aria-label="Add subtask" placeholder="Add subtask" onkeydown={onAddKeydown} />
+      <input bind:this={addField} bind:value={draft} class="add-input" data-task-title data-add-subtask aria-label="Add subtask" placeholder="Add subtask" onfocus={unfold} onkeydown={onAddKeydown} />
     </div>
   {/if}
 </section>
@@ -412,8 +441,14 @@
       background: var(--accent);
       color: var(--accent-foreground);
     }
+    .toggle:hover {
+      color: var(--foreground);
+    }
   }
   @media (pointer: coarse) {
+    .toggle {
+      height: 2.75rem;
+    }
     .fold-all {
       width: 2.75rem;
       height: 2.75rem;
@@ -421,12 +456,25 @@
   }
   .heading {
     display: flex;
-    gap: var(--space-2);
-    align-items: baseline;
+    flex: 1;
+    min-width: 0;
     margin: 0;
+  }
+  .toggle {
+    display: inline-flex;
+    gap: var(--space-2);
+    align-items: center;
+    height: 1.75rem;
+    padding: 0 var(--space-1) 0 0;
+    border: 0;
+    border-radius: var(--radius-control);
+    background: transparent;
     color: var(--muted-foreground);
+    font: inherit;
     font-size: var(--text-13);
     font-weight: 500;
+    cursor: var(--cursor-hand);
+    touch-action: manipulation;
   }
   .count {
     font-variant-numeric: tabular-nums;

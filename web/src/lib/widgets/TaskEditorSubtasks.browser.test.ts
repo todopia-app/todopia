@@ -145,6 +145,77 @@ describe("TaskEditor subtasks", () => {
   });
 
   // Owner 2026-12-11: subtasks multi-select — the list is the selection's `editor` surface.
+  // Owner 2026-12-23: a long list folds to its heading.
+  describe("folding the whole list", () => {
+    const toggle = (s: Setup) => s.screen.getByRole("button", { name: /^Subtasks/ });
+    const rows = (s: Setup) => s.screen.container.querySelectorAll(".subtasks li").length;
+    const addField = (s: Setup) => s.screen.getByRole("textbox", { name: "Add subtask" });
+
+    for (const mode of ["compact", "full"] as const) {
+      it(`${mode}: open by default; a click on the heading leaves it alone with the count, another opens the list`, async () => {
+        const s = await setup({ tasks: family(), id: "p", mode });
+        await expect.element(toggle(s)).toHaveAttribute("aria-expanded", "true");
+        expect(rows(s)).toBe(3);
+        await userEvent.click(toggle(s));
+        await expect.element(toggle(s)).toHaveAttribute("aria-expanded", "false");
+        expect(rows(s)).toBe(0);
+        expect(addField(s).elements()).toEqual([]);
+        expect(heading(s.screen.getByRole("region", { name: /Subtasks/ }).element())).toBe("Subtasks 1/3");
+        expect(calls(s, "task.toggleSubtasks")).toEqual([["task.toggleSubtasks", { id: "p" }]]);
+        await userEvent.click(toggle(s));
+        await expect.poll(() => rows(s)).toBe(3);
+        await expect.element(addField(s)).toBeVisible();
+      });
+    }
+
+    it("the keyboard folds and unfolds it, and Tab goes past the hidden list", async () => {
+      const s = await setup({ tasks: family(), id: "p" });
+      (toggle(s).element() as HTMLElement).focus();
+      await userEvent.keyboard("{Enter}");
+      await expect.poll(() => rows(s)).toBe(0);
+      await expect.element(toggle(s)).toHaveFocus();
+      await userEvent.keyboard("{Tab}");
+      expect(document.activeElement!.closest("footer")).not.toBeNull();
+      (toggle(s).element() as HTMLElement).focus();
+      await userEvent.keyboard(" ");
+      await expect.poll(() => rows(s)).toBe(3);
+    });
+
+    it("folded by the command with the focus inside, the focus goes to the heading, and typed text is kept", async () => {
+      const s = await setup({ tasks: family(), id: "p" });
+      await userEvent.fill(addField(s), "Half a thought");
+      s.commands.run("task.toggleSubtasks");
+      await expect.element(toggle(s)).toHaveFocus();
+      expect(rows(s)).toBe(0);
+      await userEvent.keyboard("{Enter}");
+      await expect.element(addField(s)).toHaveValue("Half a thought");
+    });
+
+    it("folding drops the picked subtasks, which would be selected out of sight", async () => {
+      const onunpick = vi.fn();
+      const s = await setup({ tasks: family(), id: "p", picked: new Set(["a"]), onunpick });
+      await userEvent.click(toggle(s));
+      await expect.poll(() => onunpick.mock.calls.length).toBe(1);
+    });
+
+    it("a subtask added elsewhere changes the count and leaves the list folded", async () => {
+      const s = await setup({ tasks: family(), id: "p" });
+      await userEvent.click(toggle(s));
+      s.commands.run("task.create", { title: "From the sidebar", parentId: "p" });
+      await expect.poll(() => heading(s.screen.getByRole("region", { name: /Subtasks/ }).element())).toBe("Subtasks 1/4");
+      expect(rows(s)).toBe(0);
+    });
+
+    it("a list that emptied while folded shows its field, and typing there opens it", async () => {
+      const s = await setup({ tasks: [task("p", { title: "Parent", sortKey: "a", status: TaskStatus.TODO }), task("a", { title: "Only one", parentTaskId: "p", sortKey: "a", status: TaskStatus.TODO })], id: "p" });
+      await userEvent.click(toggle(s));
+      s.commands.run("task.delete", { id: "a" });
+      await userEvent.type(addField(s), "Again{Enter}");
+      await expect.element(s.screen.getByRole("button", { name: "Again", exact: true })).toBeVisible();
+      await expect.element(addField(s)).toHaveFocus();
+    });
+  });
+
   describe("multi-select", () => {
     it("the rows are the editor surface's items; a ⌘ / Ctrl- or Shift-click does not open the subtask", async () => {
       const s = await setup({ tasks: family(), id: "p" });

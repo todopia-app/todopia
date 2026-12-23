@@ -27,6 +27,8 @@ import { preset, sameSchedule, scheduleCtx, scheduleOf, setSchedule, shiftSchedu
 import { listGoal, liveGoal, stampedGoal } from "../../model/goal";
 import { leaveGoal, viaGoalStep } from "./goal";
 import { preferences, type DeleteKeyChoice } from "../../model/settings";
+import { subtasksKey } from "../../model/sidebar-view";
+import { subtaskRows } from "../../model/subtask-list";
 import { axisOf, hiddenWhole, isIdentity } from "../../model/time-axis";
 import { hiddenInSidebar, placeable as placeableIn, priorityKey, shownOpen, tagGroupKey, underNote, type AddTarget } from "../../model/sidebar";
 import { project, type TaskRepo } from "../../model/projection";
@@ -427,6 +429,7 @@ export const newSubtask: Command<"task.newSubtask"> = {
     if (t === undefined) return null;
     const s = ctx.ui.selection();
     if (s?.id === t.id && s.surface !== "sidebar") {
+      ctx.view.expand(subtasksKey(t.id));
       // The open editor keeps its size, as for `task.pickCover`.
       const mode = ctx.ui.layout().narrow ? "full" : (ctx.ui.editor()?.mode ?? "compact");
       ctx.ui.openEditor({ ...subjectOf(t.id, s.occurrence), mode, subtask: true });
@@ -1661,6 +1664,24 @@ export const reveal: Command<"task.reveal"> = {
     if (day !== undefined && inCollapsedNight(ctx, t, occurrence)) ctx.calendar.setNightOpen(true);
     if (day !== undefined) ctx.calendar.scrollTo({ day });
     ctx.ui.openEditor({ ...subjectOf(t.id, occurrence), mode: "full" });
+    return { kind: "effect" };
+  },
+};
+
+/** The task whose editor list `task.toggleSubtasks` folds: live, with a row in that list. */
+function foldable(ctx: CommandContext, a: { id: string } | void): string | undefined {
+  const id = a?.id ?? ctx.ui.editor()?.id;
+  return id !== undefined && liveTask(ctx, id) && subtaskRows(ctx.engine, id).length > 0 ? id : undefined;
+}
+
+// The editor's subtask list folded to its heading (subtask list fold spec 2026-12-23): per-device view state, no undo step (ADR 0011).
+export const toggleSubtasks: Command<"task.toggleSubtasks"> = {
+  id: "task.toggleSubtasks",
+  title: (ctx, a) => (ctx.view.isCollapsed(subtasksKey(foldable(ctx, a) ?? "")) ? "Expand subtasks" : "Collapse subtasks"),
+  keywords: ["fold", "unfold", "hide", "show"],
+  when: (ctx, a) => foldable(ctx, a) !== undefined,
+  run: (ctx, a) => {
+    ctx.view.toggleCollapsed(subtasksKey(foldable(ctx, a)!));
     return { kind: "effect" };
   },
 };

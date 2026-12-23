@@ -20,7 +20,8 @@ import type { Priority } from "../lib/model/task";
 
 export interface AppSidebarView extends SidebarView {
   /**
-   * Collapse keys: list ids, task ids, priority groups `p0`-`p3`, tag groups `t:<tagId>` / `t:none`;
+   * Collapse keys: list ids, task ids, priority groups `p0`-`p3`, tag groups `t:<tagId>` / `t:none`,
+   * the editor's subtask lists `s:<taskId>`;
    * oldest first, at most `MAX_COLLAPSED` (500).
    */
   readonly collapsed: SvelteSet<string>;

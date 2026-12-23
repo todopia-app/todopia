@@ -103,6 +103,33 @@ test("a collapsed branch stays collapsed after a reload", async ({ browser }) =>
   await page.context().close();
 });
 
+test("the editor's subtask list folds to its heading, by mouse and from ⌘K, and stays folded after a reload", async ({ browser }) => {
+  const { page } = await signedInPage(browser);
+  const mod = await modKey(page);
+  await createTasksIn(page, "Inbox", ["Parent"]);
+  let editor = await openEditor(page, "Parent");
+  await addSubtasks(page, editor, "Child one", "Child two");
+  const toggle = () => subtasks(editor).getByRole("button", { name: /^Subtasks/ });
+  await toggle().click();
+  await expect(subtasks(editor).locator("li")).toHaveCount(0);
+  await expect(addField(editor)).toHaveCount(0);
+  await expect(subtasks(editor)).toHaveAccessibleName(/^Subtasks\s+0\/2$/);
+  // The sidebar's branch is its own fold.
+  await expect.poll(() => taskTree(page)).toEqual(["• Parent ▾", "  • Child one", "  • Child two"]);
+  await expect(page.locator('[data-sync="synced"]')).toBeAttached();
+
+  await page.reload();
+  await expect(page.locator("[data-testid=shell]")).toBeVisible();
+  editor = await openEditor(page, "Parent");
+  await expect(toggle()).toHaveAttribute("aria-expanded", "false");
+
+  await page.keyboard.press(`${mod}+k`);
+  await page.getByRole("combobox").fill("Expand subtasks");
+  await page.keyboard.press("Enter");
+  await expect(subtasks(editor).locator("li")).toHaveCount(2);
+  await page.context().close();
+});
+
 test("completing a parent completes its open subtasks; one ⌘Z reopens all of them", { tag: "@smoke" }, async ({ browser }) => {
   const { page } = await signedInPage(browser);
   const mod = await modKey(page);
