@@ -108,8 +108,13 @@ describe("the pages' claims", () => {
     expect(html).toMatch(/Paddle\.com[^.]*Merchant of Record/);
   });
 
-  it("/refund says 30 days", () => {
-    expect(read("refund/index.html")).toContain("30 days");
+  it("/refund says 30 days, for both one-time payments, with no subscription and no Free plan (ADR 0088)", () => {
+    const html = read("refund/index.html").replace(/\s+/g, " ");
+    expect(html).toContain("30 days");
+    expect(html).toMatch(/both a year and Lifetime/);
+    expect(html).toMatch(/Nothing renews by itself/);
+    expect(html).toMatch(/nothing is deleted/);
+    expect(html).not.toMatch(/monthly|cancel a subscription|moves to Free/i);
   });
 });
 

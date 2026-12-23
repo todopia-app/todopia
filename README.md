@@ -59,7 +59,7 @@ Every action is one keystroke away.
 - **Backlog, trash, search, weather.** A backlog for "not now", a trash kept for 30 days, instant search with `#tags`,
   and the forecast on your calendar.
 - **Web today, phones next.** The web app installs as an app (PWA). The native Android app is in closed testing on
-  Google Play (public in late December), with home-screen widgets and quick capture; iOS comes after it.
+  Google Play and opens to everyone soon, with home-screen widgets and quick capture; iOS comes after it.
 
 <p align="center">
   <img src="docs/readme/themes.gif" alt="The theme window: trying on themes" width="720">
