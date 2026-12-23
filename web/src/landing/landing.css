@@ -700,6 +700,18 @@ section:not(.hero) > .lead {
   display: none;
 }
 
+/* The same from the first layout where scripts run: a lazy still laid out before loops.ts hides it is sometimes fetched. */
+@media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+  .loop video {
+    display: block;
+  }
+
+  .loop picture,
+  .loop > img {
+    display: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .loops .loop video {
     display: none;
@@ -1683,6 +1695,16 @@ section.chapter-left > .lead {
   flex-direction: column;
   align-items: center;
   gap: 20px;
+  /* Laid out as the page comes near, so its hand-written font (78 KB, on a phone used nowhere else) is not fetched before
+     that. The size until then is what it takes: nothing below moves. */
+  content-visibility: auto;
+  contain-intrinsic-size: auto 258px;
+}
+
+@media (max-width: 767px) {
+  .maker-note {
+    contain-intrinsic-size: auto 352px;
+  }
 }
 
 /* The maker's own face over his note (owner 2026-12-21): a true circle. */

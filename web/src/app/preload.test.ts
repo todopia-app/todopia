@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { preloadAllWhenIdle, preloadWhenIdle } from "./preload";
+import { preloadAllWhenIdle, preloadOnInput, preloadWhenIdle } from "./preload";
 
 // The editor chunk is preloaded once the page is idle after start (spec M2c §6.5), so opening the
 // editor never waits on the network in practice.
@@ -61,5 +61,43 @@ describe("preloadWhenIdle", () => {
     }
     expect(a).toHaveBeenCalledOnce();
     expect(b).toHaveBeenCalledOnce();
+  });
+});
+
+describe("preloadOnInput", () => {
+  /** A window that hands its listeners an event of our own: a dispatched one is never `isTrusted`. */
+  const page = () => {
+    const heard = new Map<string, (e: Event) => void>();
+    return {
+      requestIdleCallback: vi.fn((cb: () => void) => cb()),
+      setTimeout: vi.fn(),
+      addEventListener: (type: string, f: (e: Event) => void) => void heard.set(type, f),
+      removeEventListener: (type: string) => void heard.delete(type),
+      input: (type: string, isTrusted = true) => heard.get(type)?.({ type, isTrusted } as Event),
+    };
+  };
+
+  for (const type of ["pointermove", "pointerdown", "keydown"]) {
+    it(`loads nothing until the visitor's first input (${type}), then once, when idle`, () => {
+      const win = page();
+      const load = vi.fn(() => Promise.resolve());
+      preloadOnInput(load, win);
+      expect(win.requestIdleCallback).not.toHaveBeenCalled();
+      win.input(type);
+      win.input(type);
+      win.input("pointerdown");
+      expect(win.requestIdleCallback).toHaveBeenCalledOnce();
+      expect(load).toHaveBeenCalledOnce();
+    });
+  }
+
+  it("does not take a scene's own pointer for a visitor", () => {
+    const win = page();
+    const load = vi.fn(() => Promise.resolve());
+    preloadOnInput(load, win);
+    win.input("pointermove", false);
+    expect(load).not.toHaveBeenCalled();
+    win.input("pointermove");
+    expect(load).toHaveBeenCalledOnce();
   });
 });

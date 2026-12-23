@@ -81,6 +81,18 @@ test("the demo opens without an account and never calls the server", async ({ pa
   expect(server).toEqual([]);
 });
 
+test("the description's editor loads at the visitor's first input, not for who only watches", async ({ page }) => {
+  const editor: string[] = [];
+  page.on("request", (r) => {
+    if (/\/assets\/editor-[^/]+\.js/.test(r.url())) editor.push(r.url());
+  });
+  await openDemo(page);
+  await page.waitForLoadState("networkidle");
+  expect(editor).toEqual([]);
+  await page.mouse.move(600, 400);
+  await expect.poll(() => editor.length).toBeGreaterThan(0);
+});
+
 test("on a phone the demo's Sign up fits the bar", async ({ page }) => {
   // The dry run of 2026-12-10 found "Sign up free" clipped at 375 px: a phone's bar also holds the Pane switch.
   for (const width of [360, 375]) {

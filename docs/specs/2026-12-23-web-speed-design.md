@@ -57,3 +57,19 @@ frame is the browser's own layout and paint of 550 cards; the app's script is 0.
 - The counts of work (`web/perf/ceilings.json`) come down with the change, so the gain cannot leak away. A zoom's restyling
   is invisible to them (the browser does it inside layout): `ui/container-units.test.ts` forbids the units instead.
 - `make perf` compares the branch with `main`; `make check-full` runs before the merge.
+
+## The landing: what waits (2026-12-23)
+
+The landing's first screen was fast already (the largest picture at 0.45 s on a laptop, 1.2 s on a slow phone); what came
+after it was not all needed. Three things now wait for their reader:
+
+- **The themes' stills** (263 KB): a `poster` is fetched wherever its video stands, on a desktop even in a section that is
+  not shown. `loops.ts` sets it (`data-poster`) as the page comes near, and the lazy `<img>` that stands in for it without
+  a script is hidden by CSS from the first layout (`scripting: enabled`), not first by the script.
+- **The description's editor in the live demo** (174 KB with its tables and attachments): at the visitor's first input, not
+  when idle (`preloadOnInput`). A scene that opens a task still loads it itself.
+- **The hand-written font on a phone** (78 KB): the maker's note is laid out as the page comes near
+  (`content-visibility: auto`).
+
+Before any scroll, served as in production (Brotli): a phone at 1.6 Mbit/s 1378 → 868 KB, its last file at 10.7 → 7.1 s; a
+laptop 1573 → 1141 KB. The first screen's times are the same.

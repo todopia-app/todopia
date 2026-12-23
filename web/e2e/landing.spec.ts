@@ -581,6 +581,56 @@ test("the loops load and play only near the screen", async ({ page }) => {
   await expect.poll(() => loop.evaluate((v: HTMLVideoElement) => v.paused)).toBe(true);
 });
 
+test("on a phone the themes' pictures and the hand-written font load as the page comes near them", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  const late: string[] = [];
+  page.on("request", (r) => {
+    if (/\/landing\/theme-[a-z]+\.webp|shantell/.test(r.url())) late.push(r.url());
+  });
+  await page.goto("/", { waitUntil: "networkidle" });
+  expect(late).toEqual([]);
+
+  const video = page.locator('.theme-tile[href="/app/demo#theme=forest"] video');
+  await video.scrollIntoViewIfNeeded();
+  await expect.poll(() => video.evaluate((v: HTMLVideoElement) => v.poster)).toContain("/landing/theme-forest.webp");
+  await page.locator(".maker-note").scrollIntoViewIfNeeded();
+  await expect.poll(() => late.some((u) => u.includes("shantell"))).toBe(true);
+});
+
+test("the framed demo plays without the description's editor until the visitor takes it", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const editor: string[] = [];
+  page.on("request", (r) => {
+    if (/\/assets\/editor-[^/]+\.js/.test(r.url())) editor.push(r.url());
+  });
+  await page.goto("/");
+  // The scene plays: its own pointer moves over the app.
+  const cursor = page.frameLocator('iframe[name="demo"]').locator(".scene-cursor");
+  await expect(cursor).toHaveCount(1);
+  const place = () => cursor.evaluate((e) => getComputedStyle(e).transform + getComputedStyle(e).translate);
+  const start = await place();
+  await expect.poll(place, { timeout: 10_000 }).not.toBe(start);
+  await page.waitForLoadState("networkidle");
+  expect(editor).toEqual([]);
+  await page.locator('iframe[name="demo"]').click({ position: { x: 300, y: 24 } });
+  await expect.poll(() => editor.length).toBeGreaterThan(0);
+});
+
+test("the maker's note takes the room it was given before it was laid out", async ({ page }) => {
+  for (const width of [375, 1440]) {
+    await page.setViewportSize({ width, height: 812 });
+    await page.goto("/");
+    const note = page.locator(".maker-note");
+    const height = () => note.evaluate((e) => e.getBoundingClientRect().height);
+    const given = await height();
+    await note.scrollIntoViewIfNeeded();
+    await page.evaluate(() => document.fonts.ready);
+    await drawn(page, 4);
+    // The lines the words take differ a little with the width.
+    expect(Math.abs((await height()) - given), `${width} px wide`).toBeLessThan(40);
+  }
+});
+
 test("with reduced motion the loops stand still as pictures", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.setViewportSize({ width: 375, height: 812 });

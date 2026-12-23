@@ -4,7 +4,7 @@ import App from "./App.svelte";
 import { loadEditor } from "./editor-chunk";
 import { loadMoments } from "../lib/ui/moments-chunk";
 import { loadListPicker } from "./list-picker-chunk";
-import { preloadWhenIdle } from "./preload";
+import { preloadOnInput, preloadWhenIdle } from "./preload";
 import { bootTheme } from "./theme-apply";
 import { stylesReady } from "./styles-ready";
 import { safeLocalStorage } from "./theme-mirror";
@@ -46,7 +46,8 @@ preloadWhenIdle(loadMoments);
 // editor shares, so opening the editor never waits on the network and finds the module at once
 // (spec M2c §6.5, §10.2). Its GFM table chunk follows when the page is idle again, so a description
 // with a table (or "/table") finds it loaded (the polish amendment of spec §6.5), and then its
-// attachments chunk, so a paste or a description with pictures finds the nodes (M5d A28).
-preloadWhenIdle(() => loadEditor().then((m) => preloadWhenIdle(() => m.loadTables().then(() => preloadWhenIdle(m.loadAttachments)))));
+// attachments chunk, so a paste or a description with pictures finds the nodes (M5d A28). In the live demo, framed in the
+// landing, it waits for the visitor's first input: whoever only watches never needs its 125 KB.
+(demoTarget ? preloadOnInput : preloadWhenIdle)(() => loadEditor().then((m) => preloadWhenIdle(() => m.loadTables().then(() => preloadWhenIdle(m.loadAttachments)))));
 // The visit's pageview (funnel analytics spec §5.3): a lazy chunk at idle, never on the way to the first frame.
 preloadWhenIdle(() => import("./stats-chunk").then((m) => m.startStats()));
