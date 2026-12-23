@@ -71,6 +71,17 @@ describe("WelcomeTour", () => {
     expect(current()).toBe("goals");
   });
 
+  it("the camera moves the frame while its document is empty (it is still loading)", async () => {
+    await setup();
+    say("plan", { ready: true });
+    await expect.poll(onStage).toBe("plan");
+    const el = frame("plan")!;
+    el.contentDocument!.documentElement.remove();
+    const before = el.style.transform;
+    say("plan", { zoom: { x: 600, y: 375, k: 2, w: 300 } });
+    expect(el.style.transform).not.toBe(before);
+  });
+
   it("a picked tab plays at once; the arrows walk the row, round its ends", async () => {
     await setup();
     say("plan", { ready: true });

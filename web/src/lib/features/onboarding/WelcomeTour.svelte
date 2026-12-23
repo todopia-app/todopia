@@ -60,6 +60,8 @@
   let goal = 0;
   let zoomed: Zoom | null = null;
   let gliding = 0;
+  /** The styles of the scene's page; none while its document is empty (still loading). */
+  const pageStyle = (el: HTMLIFrameElement) => el.contentDocument?.querySelector<HTMLElement>(":root")?.style;
   function place() {
     const el = shownEl();
     if (!el || !stage) return;
@@ -76,15 +78,16 @@
     }
     el.style.transform = `translate(${-left}px, ${-top}px) scale(${v.scale})`;
     // The scene's keys keep their size and their place on the stage (`scenes/stage.css`).
-    const keys = el.contentDocument?.documentElement.style;
+    const keys = pageStyle(el);
     keys?.setProperty("--scene-middle", `${(left + w / 2) / v.scale}px`);
     keys?.setProperty("--scene-bottom", `${APP.height - (top + h) / v.scale}px`);
     keys?.setProperty("--scene-scale", String(1 / v.k));
   }
   function ease(ms: number) {
     const el = shownEl();
-    el?.style.setProperty("--zoom-ms", `${ms}ms`);
-    el?.contentDocument?.documentElement.style.setProperty("--scene-zoom-ms", `${ms}ms`);
+    if (!el) return;
+    el.style.setProperty("--zoom-ms", `${ms}ms`);
+    pageStyle(el)?.setProperty("--scene-zoom-ms", `${ms}ms`);
   }
   function zoom(to: Zoom | null) {
     if (!to && !zoomed) return;
