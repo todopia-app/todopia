@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { AUTO_SCROLL_MAX, AUTO_SCROLL_ZONE, autoScrollSpeed } from "./autoscroll";
+import { AUTO_SCROLL_MAX, AUTO_SCROLL_ZONE, autoScrollSpeed, EDGE_REST_MS, EDGE_REST_SLOP, edgeRest, type EdgeRest } from "./autoscroll";
 
 // A scroller whose visible area spans y = 100..500 (client coordinates).
 const TOP = 100;
@@ -50,5 +50,33 @@ describe("autoScrollSpeed", () => {
 
   it("is 0 for a non-finite pointer", () => {
     expect(autoScrollSpeed(Number.NaN, TOP, BOTTOM)).toBe(0);
+  });
+});
+
+describe("edgeRest", () => {
+  /** Whether a pointer sampled in the zone as `[x, y, t]` has rested, at each sample. */
+  const run = (points: readonly (readonly [number, number, number])[]) => {
+    let rest: EdgeRest | undefined;
+    return points.map(([x, y, t]) => t - (rest = edgeRest(rest, x, y, t)).at >= EDGE_REST_MS);
+  };
+
+  it("has rested once the pointer has stayed for EDGE_REST_MS, not before", () => {
+    expect(run([[10, 10, 0], [10, 10, EDGE_REST_MS - 1], [10, 10, EDGE_REST_MS]])).toEqual([false, false, true]);
+  });
+
+  it("a hand's tremble within the slop is a rest; a move beyond it counts afresh, along the edge too", () => {
+    const half = EDGE_REST_MS / 2;
+    expect(run([[10, 10, 0], [10 + EDGE_REST_SLOP, 10, half], [10, 10, 2 * half]])).toEqual([false, false, true]);
+    expect(run([[10, 10, 0], [10, 11 + EDGE_REST_SLOP, half], [10, 11 + EDGE_REST_SLOP, 2 * half], [10, 11 + EDGE_REST_SLOP, 3 * half]])).toEqual([false, false, false, true]);
+  });
+
+  it("a slow crossing of the whole zone is no rest", () => {
+    // 40 px in two seconds, a sample a frame.
+    const points = Array.from({ length: 121 }, (_, i) => [(i * AUTO_SCROLL_ZONE) / 120, 10, (i * 1000) / 60] as const);
+    expect(run(points)).not.toContain(true);
+  });
+
+  it("rested, the pointer may move about the zone", () => {
+    expect(run([[10, 10, 0], [10, 10, EDGE_REST_MS], [35, 300, EDGE_REST_MS + 16], [12, 20, EDGE_REST_MS + 32]])).toEqual([false, true, true, true]);
   });
 });

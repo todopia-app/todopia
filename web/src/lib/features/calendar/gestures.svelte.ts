@@ -579,6 +579,7 @@ export function createGestures(o: GestureOptions): GestureController & { attach(
     if (!z) return false;
     // Over another zone the pointer is on no strip: back on one, the hold counts afresh.
     stopHold(s);
+    r.autoScroll();
     z.over(s.off!, s.x, s.y, (copying = copies(s)));
     if ((z.ghost ?? "zone") === "source") {
       const x = s.x - s.grab.dx;

@@ -63,7 +63,7 @@
     type Piece,
     type TimeAxis,
   } from "../../model/time-axis";
-  import { autoScrollSpeed } from "../../widgets/drag";
+  import { autoScrollSpeed, EDGE_REST_MS, edgeRest, type EdgeRest } from "../../widgets/drag";
   import { HAS_GESTURE_EVENT } from "./platform";
   import { anchoredScrollTop, attachZoom } from "./zoom.svelte";
 
@@ -424,10 +424,11 @@
    * end, on the edge, does the rest's work. The glide is ours, not a smooth `scrollTo`: that one starts at
    * full speed, so the days jerked to the edge (owner 2026-12-22); it leaves and arrives slowly. Anything else that moves the ribbon meanwhile takes over. Within
    * `EDGE_PX` of the edge counts as on it (a fractional edge, as near as an engine that rounds scroll
-   * offsets to device pixels or whole px can reach). With `snap` off nothing settles.
+   * offsets to device pixels or whole px can reach). With `snap` off nothing settles. `held` is WebKit's, whose
+   * CSS snap is off meanwhile: there only a held ribbon settles here (`autoScroll`).
    */
   function settle(): boolean {
-    if (CSS_SNAP || !snap || !el) return false;
+    if (CSS_SNAP !== held || !snap || !el) return false;
     const node = el;
     const from = node.scrollLeft;
     let to = snapLeft(geom(), from);
@@ -670,8 +671,7 @@
         held = false;
         flushSync();
       }
-      carryX = 0;
-      carryY = 0;
+      side = undefined; // the release's rest settles
       if (pendingAxis !== undefined) {
         const next = pendingAxis;
         pendingAxis = undefined;
@@ -749,42 +749,50 @@
 
   // `autoScroll`'s sub-pixel remainder per axis: the scroll lands on whole (device) px, so a slow
   // pull would otherwise never move.
-  let carryX = 0;
-  let carryY = 0;
+  const carry = { scrollLeft: 0, scrollTop: 0 };
+  /** The pointer in the left or right strip (`autoScroll`), while it is there. */
+  let side: EdgeRest | undefined;
 
   /**
    * One frame's edge scroll for a pointer at the client point (call it once per frame while held):
    * within `AUTO_SCROLL_ZONE` of the grid's visible left (right of the gutter) or right edge it
    * scrolls horizontally, of its top (below the sticky rows) or bottom edge vertically, each axis
-   * at `widgets/drag`'s `autoScrollSpeed` (the full speed beyond an edge). Above the grid's top (the
+   * at `widgets/drag`'s `autoScrollSpeed` (the full speed beyond an edge). Horizontally only once the pointer has rested
+   * in the strip (`edgeRest`): a task on its way in from the sidebar crosses it, and the days slid under it (owner
+   * 2026-12-24). Above the grid's top (the
    * sticky rows, where the header is a destination, and beyond) no vertical scroll; beyond the ribbon's
    * left or right edge (the sidebar is there: calendar-to-sidebar spec) no horizontal scroll, the gutter
-   * and the scrollbar counting as the ribbon. True if it scrolled.
+   * and the scrollbar counting as the ribbon. When the pointer leaves a side strip the days it scrolled glide onto the
+   * nearest day edge, still held: they never stand between two columns for the rest of the drag. No point (the pointer is
+   * over another drop zone): in no strip.
    */
-  export function autoScroll(clientX: number, clientY: number): boolean {
-    if (!el || !colW || boxless()) return false;
+  export function autoScroll(clientX = NaN, clientY = NaN): void {
+    if (!el || !colW || boxless()) return;
     const box = el.getBoundingClientRect();
     const left = box.left + el.clientLeft;
     const top = box.top + el.clientTop;
     const gridTop = top + rowsPx + hdr;
     const overX = clientX >= box.left && clientX < box.right;
-    const vx = overX ? autoScrollSpeed(clientX, left + GUTTER_PX, left + el.clientWidth) : 0;
+    let vx = overX ? autoScrollSpeed(clientX, left + GUTTER_PX, left + el.clientWidth) : 0;
+    if (vx) {
+      const now = performance.now();
+      side = edgeRest(side, clientX, clientY, now);
+      if (now - side.at < EDGE_REST_MS) vx = 0;
+    } else if (side) {
+      side = undefined;
+      settle();
+    }
     const vy = clientY >= gridTop ? autoScrollSpeed(clientY, gridTop, top + el.clientHeight) : 0;
-    const step = (v: number, carry: number, get: () => number, set: (n: number) => void): [boolean, number] => {
-      if (v === 0) return [false, 0];
-      const from = get();
-      const want = from + v + carry;
-      set(want);
-      const now = get();
-      // Clamped at the canvas' edge: no remainder piles up.
-      return [now !== from, Math.abs(want - now) < 1 ? want - now : 0];
-    };
     const node = el;
-    const [sx, cx] = step(vx, carryX, () => node.scrollLeft, (n) => (node.scrollLeft = n));
-    const [sy, cy] = step(vy, carryY, () => node.scrollTop, (n) => (node.scrollTop = n));
-    carryX = cx;
-    carryY = cy;
-    return sx || sy;
+    const step = (v: number, key: keyof typeof carry) => {
+      if (!v) return;
+      const want = node[key] + v + carry[key];
+      node[key] = want;
+      // Less than a px: clamped at the canvas' edge, no remainder piles up.
+      carry[key] = (want - node[key]) % 1;
+    };
+    step(vx, "scrollLeft");
+    step(vy, "scrollTop");
   }
 
   onMount(() => {

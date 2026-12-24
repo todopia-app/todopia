@@ -8,7 +8,7 @@ import type { DragItem, DropTarget } from "../../model/drop";
 import { scheduleOf, type Schedule } from "../../model/schedule";
 import type { Task } from "../../sync";
 import { createDrag } from "../../widgets";
-import { isoOf, timed, today, ZONE } from "../../../../test/calendar-harness";
+import { colWOf, isoOf, timed, today, ZONE } from "../../../../test/calendar-harness";
 import type { FakeEngine } from "../../../../test/commands-fixtures";
 import { task } from "../../../../test/sync-fixtures";
 import { allDay, allDayOn, at, center, frames, ghostEl, ghostSlot, home, mount, pointer, press, rect, scheduleNow, text, timedOn, useGestureHooks } from "../../../../test/gestures-harness";
@@ -345,6 +345,49 @@ describe("calendar gestures: the drop zone (the sidebar's drag)", () => {
     expect(m.el.scrollTop).toBeGreaterThan(top);
     p.up();
     expect(m.engine.calls).toHaveLength(1);
+  });
+
+  it("crossing the calendar's side strip on the way in moves no day: at a walk of 5 px every two frames, and the drop lands under the pointer", async () => {
+    const h = home();
+    const m = await mount([unscheduled("s1")]);
+    const s = sidebarDrag(m);
+    const p = press(s.start.x, s.start.y);
+    await p.to(s.start.x, s.start.y + 10);
+    const right = rect(m.el).left + m.el.clientLeft + m.el.clientWidth;
+    const left = m.el.scrollLeft;
+    const to = slotOf(h + 3, 600);
+    for (let x = right - 1; x > right - 60; x -= 5) {
+      await p.to(x, to.y);
+      await frames(2);
+    }
+    expect(m.el.scrollLeft).toBe(left);
+    await p.to(to.x, to.y);
+    await frames(4);
+    expect(m.el.scrollLeft).toBe(left);
+    p.up();
+    expect(scheduleNow(m.engine, "s1")).toBe(text(timedOn(h + 3, 600, 660)));
+  });
+
+  it("resting in the calendar's side strip scrolls the days; out of the strip they glide onto a day's edge while the task is still held", async () => {
+    const h = home();
+    const m = await mount([unscheduled("s1")]);
+    const s = sidebarDrag(m);
+    const p = press(s.start.x, s.start.y);
+    await p.to(s.start.x, s.start.y + 10);
+    const right = rect(m.el).left + m.el.clientLeft + m.el.clientWidth;
+    const left = m.el.scrollLeft;
+    const y = slotOf(h + 3, 600).y;
+    await p.to(right - 10, y);
+    await expect.poll(() => m.el.scrollLeft, { timeout: 3000, interval: 16 }).toBeGreaterThan(left + 0.1 * m.colW);
+    await p.to(right - 3 * m.colW, y);
+    const off = () => Math.abs(m.el.scrollLeft - Math.round(m.el.scrollLeft / m.colW) * m.colW);
+    await expect.poll(off, { timeout: 3000, interval: 16 }).toBeLessThanOrEqual(1);
+    await frames(10);
+    expect(off()).toBeLessThanOrEqual(1);
+    expect(ghostEl()).not.toBeNull(); // still held
+    const at = ghostSlot();
+    p.up();
+    expect(scheduleNow(m.engine, "s1")).toBe(text(timedOn(at.day, at.start, at.end)));
   });
 
   it("a lost capture over the calendar is not a cancel: frozen at the grid's bottom edge (nothing scrolls, the ghost stays), a move with no button drops where the ghost was", async () => {
@@ -884,6 +927,27 @@ describe("calendar gestures: off the calendar (calendar-to-sidebar spec)", () =>
     expect(m.engine.calls).toHaveLength(0);
     await frames(1);
     expect(floating()).toBeNull();
+  });
+
+  it("a card that scrolled the days from the side strip and goes on to another zone leaves them on a day's edge", async () => {
+    const h = home();
+    const m = await offSetup([timed("t1", h + 1, 600, 60)]);
+    const right = rect(m.el).left + m.el.clientLeft + m.el.clientWidth;
+    const left = m.el.scrollLeft;
+    const c = center(m.button("t1"));
+    const p = press(c.x, c.y);
+    await p.to(c.x + 10, c.y);
+    await p.to(right - 10, c.y);
+    await expect.poll(() => m.el.scrollLeft, { timeout: 3000, interval: 16 }).toBeGreaterThan(left + 0.1 * m.colW);
+    await p.to(1250, c.y);
+    expect(m.zone.over).toHaveBeenCalled();
+    const colW = colWOf(m.el); // exact: a cell's rect rounds, and the error adds up over the canvas
+    const off = () => Math.abs(m.el.scrollLeft - Math.round(m.el.scrollLeft / colW) * colW);
+    await expect.poll(off, { timeout: 3000, interval: 16 }).toBeLessThanOrEqual(1);
+    await frames(10);
+    expect(off()).toBeLessThanOrEqual(1);
+    document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
+    p.up();
   });
 
   it("back over the calendar the zone is left and the calendar's ghost is back; the drop there schedules", async () => {

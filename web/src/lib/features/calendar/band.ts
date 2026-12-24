@@ -61,7 +61,7 @@ export interface BandView {
 /** What the band uses of the ribbon (`Ribbon.svelte`'s exports; the gesture controller's `RibbonApi`). */
 interface BandRibbon {
   hold(): () => void;
-  autoScroll(clientX: number, clientY: number): boolean;
+  autoScroll(clientX: number, clientY: number): void;
   geometry(): Geo;
 }
 

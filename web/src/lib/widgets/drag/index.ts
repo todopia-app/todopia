@@ -1,4 +1,4 @@
-export { autoScrollSpeed } from "./autoscroll";
+export { autoScrollSpeed, EDGE_REST_MS, edgeRest, type EdgeRest } from "./autoscroll";
 export { createDrag, swallowNextClick } from "./drag.svelte";
 export type { Drag, DragOptions } from "./drag.svelte";
 export { createDropZones } from "./zones";

@@ -126,8 +126,8 @@ test("a set dragged from the sidebar lands at one slot: both rows ⌘-clicked, d
   await title("Beta").click({ modifiers: [mod] });
 
   const drag = await startDrag(page, taskRow(page, "Alpha"));
-  // The way in from the sidebar crosses the grid's top and side edge zones, which may scroll the ribbon a
-  // little (the drag's auto-scroll): aim again once over the grid, so the pointer is over 09:00 when it lets
+  // The way in from the sidebar may cross the grid's top edge zone, which scrolls the ribbon up a
+  // little (the drag's auto-scroll; the side strips wait for a rest): aim again once over the grid, so the pointer is over 09:00 when it lets
   // go (D8: the set lands at the slot the pointer is over, as a lone drop does).
   let at = await slotAt(page, addDays(left, 3), 540);
   await drag.at(at.x, at.y);
@@ -253,15 +253,14 @@ test("a calendar card dragged onto a sidebar list loses its date and lands in th
   await frame(page);
   await expect(calendarGhost(page)).toHaveCount(1);
   const inbox = await box(listRow(page, "Inbox"));
+  // The way out crosses the ribbon's right strip without resting there: no day moves, there or over the sidebar.
+  const before = await ribbon(page).evaluate((el) => el.scrollLeft);
   await page.mouse.move(inbox.x + 90, inbox.y + inbox.height / 2, { steps: 8 });
-  // A step of the way may cross the ribbon's right edge zone and scroll it a few px (where the steps
-  // land depends on the columns' width); over the sidebar it must not scroll at all.
-  const arrived = await ribbon(page).evaluate((el) => el.scrollLeft);
   for (let i = 0; i < 10; i++) await frame(page);
   await expect(sidebar(page).locator(".inside")).toHaveCount(1);
   await expect(calendarGhost(page)).toHaveCount(0);
   await expect(rowGhost(page)).toContainText("Alpha");
-  expect(await ribbon(page).evaluate((el) => el.scrollLeft)).toBe(arrived); // no edge scroll while over the sidebar
+  expect(await ribbon(page).evaluate((el) => el.scrollLeft)).toBe(before);
   await page.mouse.up();
   await expect(card(page, "Alpha")).toHaveCount(0, { timeout: 10_000 });
   await expect(taskRow(page, "Alpha")).toBeVisible();

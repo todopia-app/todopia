@@ -310,7 +310,9 @@ listener per card):
   at release (the harness does the same in M3a).
 - **Auto-scroll:** within 40 px of the scroller's top or bottom (below the sticky rows) it
   scrolls vertically, within 40 px of the left (right of the gutter) or right edge horizontally,
-  at up to 20 px a frame (`widgets/drag`'s `autoScrollSpeed`, applied per axis).
+  at up to 20 px a frame (`widgets/drag`'s `autoScrollSpeed`, applied per axis). Horizontally only once the pointer
+  has rested in the strip for 600 ms (owner, 2026-12-24: every task dragged in from the sidebar crosses it, and the days
+  slid under it); when the pointer leaves the strip, days that scrolled glide onto the nearest day edge, still held.
 
 ### 5.6 Header height
 

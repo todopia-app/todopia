@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { EDGE_REST_MS } from "../../widgets/drag/autoscroll";
 import { CANVAS_RADIUS, EDGE_PX } from "../../model/ribbon";
 import { axisOf, STRIP_PX, yAt } from "../../model/time-axis";
 import { HAS_GESTURE_EVENT } from "./platform";
@@ -187,7 +188,7 @@ describe("Ribbon gesture API (M3b §5.5)", () => {
     expect(m.ribbon.geometry().pxPerMin).toBe(2);
   });
 
-  it("autoScroll scrolls within 40 px of an edge of the grid, per axis, and not in the middle", async () => {
+  it("autoScroll scrolls within 40 px of an edge of the grid, per axis, sideways once the pointer has rested there, and not in the middle", async () => {
     const m = await mountRibbon();
     m.el.scrollTop = 300;
     await frames(2);
@@ -203,39 +204,48 @@ describe("Ribbon gesture API (M3b §5.5)", () => {
     const release = m.ribbon.hold();
 
     let s = at();
-    expect(m.ribbon.autoScroll(midX, midY)).toBe(false);
+    m.ribbon.autoScroll(midX, midY);
     expect(at()).toEqual(s);
 
-    expect(m.ribbon.autoScroll(midX, bottom - 10)).toBe(true); // 3/4 into the zone: 15 px
+    m.ribbon.autoScroll(midX, bottom - 10); // 3/4 into the zone: 15 px
     expect(at()).toEqual({ x: s.x, y: s.y + 15 });
 
     s = at();
-    expect(m.ribbon.autoScroll(midX, top + 10)).toBe(true);
+    m.ribbon.autoScroll(midX, top + 10);
     expect(at()).toEqual({ x: s.x, y: s.y - 15 });
 
+    // Sideways the days wait for the pointer to rest in the strip.
+    const rested = () => new Promise((r) => setTimeout(r, EDGE_REST_MS + 20));
     s = at();
-    expect(m.ribbon.autoScroll(right - 10, midY)).toBe(true);
+    m.ribbon.autoScroll(right - 10, midY);
+    expect(at()).toEqual(s);
+    await rested();
+    m.ribbon.autoScroll(right - 10, midY);
     expect(at()).toEqual({ x: s.x + 15, y: s.y });
 
     s = at();
-    expect(m.ribbon.autoScroll(left + 10, midY)).toBe(true); // near the gutter
+    m.ribbon.autoScroll(); // the pointer on its way to the other strip: there it counts afresh
+    m.ribbon.hold()(); // (a hold stops the glide this began)
+    m.ribbon.autoScroll(left + 10, midY); // near the gutter
+    await rested();
+    m.ribbon.autoScroll(left + 10, midY);
     expect(at()).toEqual({ x: s.x - 15, y: s.y });
 
     s = at();
-    expect(m.ribbon.autoScroll(box.left + 1, bottom + 100)).toBe(true); // over the gutter, beyond the bottom: full speed
+    m.ribbon.autoScroll(box.left + 1, bottom + 100); // over the gutter, beyond the bottom: full speed
     expect(at()).toEqual({ x: s.x - 20, y: s.y + 20 });
 
     // Beyond a side edge (calendar-to-sidebar spec: the sidebar is there) no horizontal pull; vertical as before.
     s = at();
-    expect(m.ribbon.autoScroll(box.left + m.el.clientLeft + m.el.clientWidth + 50, midY)).toBe(false);
-    expect(m.ribbon.autoScroll(box.left - 100, midY)).toBe(false);
+    m.ribbon.autoScroll(box.left + m.el.clientLeft + m.el.clientWidth + 50, midY);
+    m.ribbon.autoScroll(box.left - 100, midY);
     expect(at()).toEqual(s);
-    expect(m.ribbon.autoScroll(box.left + m.el.clientLeft + m.el.clientWidth + 50, bottom + 100)).toBe(true);
+    m.ribbon.autoScroll(box.left + m.el.clientLeft + m.el.clientWidth + 50, bottom + 100);
     expect(at()).toEqual({ x: s.x, y: s.y + 20 });
 
     // Over the sticky rows (the header is a destination): no vertical scroll.
     s = at();
-    expect(m.ribbon.autoScroll(midX, top - 10)).toBe(false);
+    m.ribbon.autoScroll(midX, top - 10);
     expect(at()).toEqual(s);
 
     // A slow pull (0.25 px a frame) still moves: the fraction is carried.

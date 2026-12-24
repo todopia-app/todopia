@@ -21,3 +21,25 @@ export function autoScrollSpeed(pointerY: number, top: number, bottom: number, z
   const up = depth(top + zone - pointerY, zone);
   return AUTO_SCROLL_MAX * (down - up);
 }
+
+/** How long the pointer rests in an edge zone before `edgeRest` is on: the night strip's hold, and the phone's lists sheet's. */
+export const EDGE_REST_MS = 600;
+/** How far (px) a resting pointer may stray: a hand is never quite still. */
+export const EDGE_REST_SLOP = 8;
+
+/** Where and since when a pointer rests in an edge zone. */
+export interface EdgeRest {
+  x: number;
+  y: number;
+  at: number;
+}
+
+/**
+ * One frame of a pointer in a zone that scrolls only for one that rests there, so a drag that merely crosses it moves
+ * nothing: it has rested once `now - at` is `EDGE_REST_MS`. `rest` is the last frame's (undefined: the pointer has just
+ * come; the caller drops it when the pointer leaves). Until it has rested a move beyond the slop counts afresh; after
+ * that it may move about the zone.
+ */
+export function edgeRest(rest: EdgeRest | undefined, x: number, y: number, now: number): EdgeRest {
+  return rest && (now - rest.at >= EDGE_REST_MS || Math.hypot(x - rest.x, y - rest.y) <= EDGE_REST_SLOP) ? rest : { x, y, at: now };
+}

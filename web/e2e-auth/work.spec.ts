@@ -139,6 +139,9 @@ test.describe("the calendar, 500 tasks and 50 series in the week", () => {
     await page.mouse.down();
     await page.mouse.move(corner.x, corner.y, { steps: 10 });
     await expect(calendar(page).locator(".overlay .ghost").first()).toBeVisible();
+    // Sideways it scrolls once the pointer has rested there (`edgeRest`): counted from then on.
+    const still = await ribbon(page).evaluate((el) => el.scrollLeft);
+    await expect.poll(() => ribbon(page).evaluate((el) => el.scrollLeft)).toBeGreaterThan(still);
     const from = await ribbon(page).evaluate((el) => el.scrollLeft);
     const { touched, writes } = await countWork(page, async () => {
       for (let i = 0; i < 40; i++) {
