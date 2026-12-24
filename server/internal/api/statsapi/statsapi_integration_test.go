@@ -118,6 +118,24 @@ func TestCollectorDropsRequestWithoutUserAgent(t *testing.T) {
 	}
 }
 
+func TestCollectorDropsBotScreens(t *testing.T) {
+	e := setup(t)
+	for _, screen := range []string{"800x600", "2000x2000"} {
+		e.post(t, `{"url":"/","screen":"`+screen+`"}`, nil)
+		e.post(t, `{"url":"/app/demo","name":"demo","screen":"`+screen+`"}`, nil)
+	}
+	if got := e.tracker.all(); len(got) != 0 {
+		t.Fatalf("tracked %+v, want nothing from a data centre's screen", got)
+	}
+	people := []string{"800x1280", "1600x1200", "1280x720", ""} // a tablet, old monitors, a browser that tells none
+	for _, screen := range people {
+		e.post(t, `{"url":"/","screen":"`+screen+`"}`, nil)
+	}
+	if got := e.tracker.all(); len(got) != len(people) {
+		t.Fatalf("tracked %d of the people's %d visits: %+v", len(got), len(people), got)
+	}
+}
+
 func TestCollectorDropsUnknownNamesAndQuery(t *testing.T) {
 	e := setup(t)
 	for _, b := range []string{

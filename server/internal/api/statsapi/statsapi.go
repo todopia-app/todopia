@@ -3,7 +3,8 @@
 // tags. The collector checks and trims a pageview or an allowed event and hands it to growth/funnel,
 // which adds the signed-in account's channel and forwards it to Umami with the visitor's address and
 // User-Agent. It always answers 204 with no body, so a client learns nothing and never retries. A request without a
-// User-Agent is dropped here; Umami's own bot check drops the known bots by theirs.
+// User-Agent or with a data centre's screen (botScreens) is dropped here; Umami's own bot check drops the known bots by
+// their User-Agent.
 package statsapi
 
 import (
@@ -50,6 +51,11 @@ var (
 	screenRE   = regexp.MustCompile(`^[0-9]{1,5}x[0-9]{1,5}$`)
 	languageRE = regexp.MustCompile(`^[A-Za-z]{2,8}(-[A-Za-z0-9]{1,8}){0,3}$`)
 )
+
+// botScreens are the screens of browsers run by machines that pass for people: link checkers and crawlers in data
+// centres (Google's, Meta's, Amazon's) with an ordinary User-Agent. People do not have them: 800x600 is a headless
+// browser's default window, 2000x2000 no monitor's size. A visit with one is not counted; the page still answers it.
+var botScreens = map[string]bool{"800x600": true, "2000x2000": true}
 
 // Register mounts POST /api/e on mux (behind the session and visitor middleware of router.New).
 func Register(mux *http.ServeMux, d Deps) {
@@ -117,8 +123,11 @@ func collect(d Deps, r *http.Request) {
 
 // check turns a browser's body into an event, or false when it is not one we take: the URL must be
 // a path of this site (its query keeps only the UTM tags and ref), the referrer becomes its origin,
-// the name must be empty (a pageview) or in funnel.ClientEvents.
+// the name must be empty (a pageview) or in funnel.ClientEvents, the screen not a bot's.
 func check(b body) (umami.Event, bool) {
+	if botScreens[b.Screen] {
+		return umami.Event{}, false
+	}
 	if b.Name != "" && !funnel.ClientEvents[b.Name] {
 		return umami.Event{}, false
 	}

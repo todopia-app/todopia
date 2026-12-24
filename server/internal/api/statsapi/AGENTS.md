@@ -9,6 +9,9 @@
   - The rate limit is 60 a minute per IP.
   - A request without a User-Agent is dropped: Umami's bot check (`isbot`) passes an empty one, and the umami sender
     would replace it with the server's own. Known bots are Umami's to drop, by the forwarded User-Agent.
+  - A visit from a screen in `botScreens` (800x600, 2000x2000) is dropped: data centres' browsers with a person's
+    User-Agent (link checkers, crawlers; half of the bot visits in December 2026, owner 2026-12-24). Counting only:
+    nobody is blocked. No rule by country, network or length of stay: it would lose real people.
 
   The checked event, with the visitor's IP and User-Agent (router's visitor middleware) and the signed-in user if any,
   goes to `Tracker.Track` (`*funnel.Recorder`), which adds the account's channel and queues it for Umami.

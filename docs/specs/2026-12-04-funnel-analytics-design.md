@@ -106,6 +106,8 @@ backfilled from its data: a non-note task with a schedule, or an import run.
       `navigator.webdriver`; `lib/stats` sends nothing then. The e2e spec and the funnel walk, which stand for a person,
       hide the flag.
     - Pageviews are sent by script only, so a fetcher that runs no JavaScript is never counted.
+    - The collector drops a visit with a screen no person has (800x600, 2000x2000: `botScreens`, owner 2026-12-24): link
+      checkers and crawlers in data centres with a person's User-Agent. It only does not count them, nobody is blocked.
     - A bot that runs a real browser and hides both signs is still counted: visits are a floor of people, not an exact
       count. Sign-ups and money are exact (the server counts them, behind e-mail codes and payments).
   - **Session:** a signed-in session adds that account's `channel` to `data`.
