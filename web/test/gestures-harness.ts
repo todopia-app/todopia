@@ -34,6 +34,7 @@ export function useGestureHooks() {
     vi.mocked(bandChunk.loadedBand).mockRestore();
     mounted.unmount?.();
     mounted.unmount = undefined;
+    window.removeEventListener("pointermove", ownMouse, true); // a press a test left held
   });
 }
 
@@ -60,8 +61,17 @@ export const pointer = (type: string, x: number, y: number, o: PointerEventInit 
 
 export const at = (x: number, y: number) => document.elementFromPoint(x, y) ?? document.body;
 
+/**
+ * The browser's own mouse stays out of a simulated press: WebKit sends a real move to where its cursor rests when the
+ * content under it changes, with the same pointer id, and took a pointer resting in the edge strip away from it.
+ */
+const ownMouse = (e: Event) => {
+  if (e.isTrusted) e.stopImmediatePropagation();
+};
+
 /** A mouse press at (x, y) on the element there; `to` moves (and waits two frames), `up` releases. */
 export function press(x: number, y: number, o: PointerEventInit = {}) {
+  window.addEventListener("pointermove", ownMouse, true); // before the press: ahead of the gesture's listeners
   at(x, y).dispatchEvent(pointer("pointerdown", x, y, o));
   let cx = x;
   let cy = y;
@@ -74,6 +84,7 @@ export function press(x: number, y: number, o: PointerEventInit = {}) {
     },
     up(ux = cx, uy = cy, uo: PointerEventInit = {}) {
       document.body.dispatchEvent(pointer("pointerup", ux, uy, uo));
+      window.removeEventListener("pointermove", ownMouse, true);
     },
   };
 }

@@ -26,10 +26,10 @@ installRibbonHarness();
 const ctrl = (down: boolean) =>
   window.dispatchEvent(new KeyboardEvent(down ? "keydown" : "keyup", { key: "Control", ctrlKey: down, bubbles: true }));
 
-/** A touch on the scroller with `n` fingers left down (only `touches.length` is read). */
+/** A touch on the scroller with `n` fingers left down, all at the scroller's corner. */
 function touch(el: HTMLElement, type: "touchstart" | "touchend", n: number) {
   const e = new Event(type, { bubbles: true });
-  Object.defineProperty(e, "touches", { value: { length: n } });
+  Object.defineProperty(e, "touches", { value: Array.from({ length: n }, () => ({ clientX: 0, clientY: 0 })) });
   el.dispatchEvent(e);
 }
 
