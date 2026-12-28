@@ -6,6 +6,9 @@
 #                                # without NOTE nothing is posted, so routine deploys stay quiet
 #   scripts/deploy.sh bootstrap  # deploy/bootstrap.sh: one-time, idempotent host setup
 #
+# PROD_DEPLOY in .env (a command) replaces deploy/release.sh, for a production that is not the systemd host of deploy/:
+# it is run as it is, with NOTE and TP_RELEASE_REF in its environment.
+#
 # `make deploy` / `make bootstrap` with no HOST call it. Reads PROD_SSH_HOST, PROD_SSH_USER and
 # PROD_SSH_KEY from .env in the repository root; from a git worktree, from the main checkout's
 # (see .env.example and deploy/AGENTS.md, Access).
@@ -19,6 +22,9 @@ if [ ! -f "$env_file" ]; then
   echo "deploy: no .env with PROD_SSH_* (see .env.example)" >&2
   exit 1
 fi
+# shellcheck disable=SC1090
+own="$(. "$env_file" >/dev/null; printf '%s' "${PROD_DEPLOY:-}")"
+if [ -n "$own" ] && [ "${1:-}" != bootstrap ]; then exec bash -c "$own"; fi
 # Read only the three PROD_* keys and the three LEGAL_* values: a subshell sources the file and prints just those,
 # so no other secret in .env (or a stray TP_* setting) reaches release.sh, go build or pnpm.
 # shellcheck disable=SC1090

@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # The weekly funnel per channel (funnel analytics spec §6), the numbers of docs/growth/funnel.md's table:
 #
-#   scripts/funnel-report.sh 2026-12-07 2026-12-13            # production's Umami, over ssh (PROD_SSH_* from .env)
+#   scripts/funnel-report.sh 2026-12-07 2026-12-13            # production's Umami, over ssh (PROD_SSH_* from .env; or PROD_PSQL, a
+#                                                             # command that takes psql's database and arguments)
 #   scripts/funnel-report.sh 2026-12-07 2026-12-13 --local    # the dev stand's (make stats-up), website domain localhost
 #
 # Both dates are inclusive, UTC. Read-only: it runs deploy/funnel-report.sql through psql on Umami's database, then,
@@ -30,17 +31,21 @@ env_file=.env
 [ -f "$env_file" ] || { echo "funnel-report: no .env with PROD_SSH_* (see .env.example)" >&2; exit 1; }
 # Only the three PROD_* keys and the Discord bot's two leave the subshell that reads .env (as scripts/deploy.sh does).
 # shellcheck disable=SC1090
-vars="$(. "$env_file" >/dev/null; printf 'PROD_SSH_HOST=%q\nPROD_SSH_USER=%q\nPROD_SSH_KEY=%q\nDISCORD_BOT_TOKEN=%q\nDISCORD_GUILD_ID=%q\n' \
-  "${PROD_SSH_HOST:-}" "${PROD_SSH_USER:-}" "${PROD_SSH_KEY:-}" "${DISCORD_BOT_TOKEN:-}" "${DISCORD_GUILD_ID:-}")"
+vars="$(. "$env_file" >/dev/null; printf 'PROD_PSQL=%q\nPROD_SSH_HOST=%q\nPROD_SSH_USER=%q\nPROD_SSH_KEY=%q\nDISCORD_BOT_TOKEN=%q\nDISCORD_GUILD_ID=%q\n' \
+  "${PROD_PSQL:-}" "${PROD_SSH_HOST:-}" "${PROD_SSH_USER:-}" "${PROD_SSH_KEY:-}" "${DISCORD_BOT_TOKEN:-}" "${DISCORD_GUILD_ID:-}")"
 eval "$vars"
-: "${PROD_SSH_HOST:?PROD_SSH_HOST is not set in $env_file}"
-: "${PROD_SSH_USER:?PROD_SSH_USER is not set in $env_file}"
-: "${PROD_SSH_KEY:?PROD_SSH_KEY is not set in $env_file}"
-key="${PROD_SSH_KEY/#\~/$HOME}"
+if [ -n "$PROD_PSQL" ]; then
+  bash -c "$PROD_PSQL \"\$@\"" psql umami -v ON_ERROR_STOP=1 -v domain=todopia.app -v from="$from" -v to="$to" <deploy/funnel-report.sql
+else
+  : "${PROD_SSH_HOST:?PROD_SSH_HOST is not set in $env_file}"
+  : "${PROD_SSH_USER:?PROD_SSH_USER is not set in $env_file}"
+  : "${PROD_SSH_KEY:?PROD_SSH_KEY is not set in $env_file}"
+  key="${PROD_SSH_KEY/#\~/$HOME}"
 
-# shellcheck disable=SC2029  # the dates are checked above and expanded locally on purpose
-ssh -i "$key" -o BatchMode=yes "$PROD_SSH_USER@$PROD_SSH_HOST" \
-  "sudo -u postgres psql -d umami -v ON_ERROR_STOP=1 -v domain=todopia.app -v from=$from -v to=$to -f -" <deploy/funnel-report.sql
+  # shellcheck disable=SC2029  # the dates are checked above and expanded locally on purpose
+  ssh -i "$key" -o BatchMode=yes "$PROD_SSH_USER@$PROD_SSH_HOST" \
+    "sudo -u postgres psql -d umami -v ON_ERROR_STOP=1 -v domain=todopia.app -v from=$from -v to=$to -f -" <deploy/funnel-report.sql
+fi
 
 if [ -n "$DISCORD_BOT_TOKEN" ]; then
   echo

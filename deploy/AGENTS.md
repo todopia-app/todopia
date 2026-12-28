@@ -93,7 +93,7 @@ WebKit does not run with every push (ADR 0091), so a release ships only a commit
 Production access comes from the gitignored `.env` (names in `.env.example`; from a git worktree the main checkout's
 `.env` is used): `PROD_SSH_HOST`, `PROD_SSH_USER`, `PROD_SSH_KEY` (a path, `~` allowed). `scripts/deploy.sh` reads
 them, exports `TP_SSH_KEY` and runs `release.sh` (or `bootstrap.sh` with the `bootstrap` argument) on
-`$PROD_SSH_USER@$PROD_SSH_HOST`; `make deploy` and `make bootstrap` with no `HOST` call it. `make deploy NOTE="…"` posts the
+`$PROD_SSH_USER@$PROD_SSH_HOST`; `make deploy` and `make bootstrap` with no `HOST` call it. With `PROD_DEPLOY` in the `.env` (production is not the systemd host of this directory) `make deploy` runs that command instead, and `PROD_PSQL` is the funnel report's psql. `make deploy NOTE="…"` posts the
 note to Discord's #announcements after a successful release (`DISCORD_RELEASES_WEBHOOK`; the note is checked before the
 release; a failed post never fails the release); without `NOTE` nothing is posted. When `TP_SSH_KEY` is set,
 every `ssh`, `scp` and `rsync -e` in the two scripts uses `-i "$TP_SSH_KEY" -o BatchMode=yes` (no password prompts);
