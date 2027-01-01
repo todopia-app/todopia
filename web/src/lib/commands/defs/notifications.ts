@@ -1,3 +1,4 @@
+import { t, tk } from "../../core/i18n";
 import type { PushOutcome } from "../../model/notifications.svelte";
 import { messageFor } from "../notice-messages";
 import type { Command, CommandContext, EffectOutcome } from "../types";
@@ -18,8 +19,8 @@ function shown(ctx: CommandContext, p: Promise<PushOutcome>): Promise<EffectOutc
 export const enable: Command<"notifications.enable"> = {
   id: "notifications.enable",
   server: true,
-  title: "Turn on notifications in this browser",
-  keywords: ["notifications", "reminder", "push", "alert"],
+  title: t("Turn on notifications in this browser"),
+  keywords: tk("notifications, reminder, push, alert"),
   // Denied stays available: the browser answers at once, and the notice says where to change it.
   when: (ctx) => ctx.notifications.state === "off" || ctx.notifications.state === "denied",
   run: (ctx) => ({ kind: "effect", done: shown(ctx, ctx.notifications.enable()) }),
@@ -28,8 +29,8 @@ export const enable: Command<"notifications.enable"> = {
 export const disable: Command<"notifications.disable"> = {
   id: "notifications.disable",
   server: true,
-  title: "Turn off notifications in this browser",
-  keywords: ["notifications", "reminder", "push", "alert"],
+  title: t("Turn off notifications in this browser"),
+  keywords: tk("notifications, reminder, push, alert"),
   when: (ctx) => ctx.notifications.state === "on",
   run: (ctx) => ({ kind: "effect", done: shown(ctx, ctx.notifications.disable()) }),
 };

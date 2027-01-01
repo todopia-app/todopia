@@ -24,18 +24,53 @@ import (
 // an access_until of NULL or one after now is access; access ends at access_until itself), as the sync engine's
 // push gate decides.
 func Writable(ctx context.Context, qs *q.Queries, ws uuid.UUID, now time.Time) (bool, error) {
-	ent, err := qs.GetEntitlementByWorkspace(ctx, pgtype.UUID{Bytes: ws, Valid: true})
-	found := err == nil
-	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
-		return false, fmt.Errorf("billingapi: entitlement: %w", err)
+	ent, found, err := entitlement(ctx, qs, ws)
+	if err != nil {
+		return false, err
 	}
 	return engine.HasAccess(ent, found, now), nil
 }
 
+// entitlement is the workspace's entitlement row, if it has one.
+func entitlement(ctx context.Context, qs *q.Queries, ws uuid.UUID) (q.Entitlement, bool, error) {
+	ent, err := qs.GetEntitlementByWorkspace(ctx, pgtype.UUID{Bytes: ws, Valid: true})
+	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		return q.Entitlement{}, false, fmt.Errorf("billingapi: entitlement: %w", err)
+	}
+	return ent, err == nil, nil
+}
+
 // PaymentRequired answers 402 {"error":"payment_required"}, never stored.
-func PaymentRequired(w http.ResponseWriter) {
+func PaymentRequired(w http.ResponseWriter) { refuse(w, "payment_required") }
+
+func refuse(w http.ResponseWriter, code string) {
 	w.Header().Set("Content-Type", "application/json")
 	w.Header().Set("Cache-Control", "no-store")
 	w.WriteHeader(http.StatusPaymentRequired)
-	_, _ = w.Write([]byte(`{"error":"payment_required"}` + "\n"))
+	_, _ = w.Write([]byte(`{"error":"` + code + `"}` + "\n"))
+}
+
+// AtChill reports whether the workspace has access at the Chill level only (ADR 0110): engine.HasAccess without
+// engine.HasFull.
+func AtChill(ctx context.Context, qs *q.Queries, ws uuid.UUID, now time.Time) (bool, error) {
+	ent, found, err := entitlement(ctx, qs, ws)
+	return err == nil && engine.HasAccess(ent, found, now) && !engine.HasFull(ent, found, now), err
+}
+
+// Full answers whether the workspace has the full version (engine.HasFull, ADR 0110), for what only it has: external
+// calendars, AI assistants and imports. Not full writes the refusal: 402 payment_required without access at all, 402
+// full_version at the Chill level. A failing read is returned, nothing written.
+func Full(ctx context.Context, w http.ResponseWriter, qs *q.Queries, ws uuid.UUID, now time.Time) (bool, error) {
+	ent, found, err := entitlement(ctx, qs, ws)
+	switch {
+	case err != nil:
+		return false, err
+	case engine.HasFull(ent, found, now):
+		return true, nil
+	case engine.HasAccess(ent, found, now):
+		refuse(w, "full_version")
+	default:
+		PaymentRequired(w)
+	}
+	return false, nil
 }

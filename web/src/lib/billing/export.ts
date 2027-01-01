@@ -1,8 +1,10 @@
+import { site } from "../core/site";
 import { fromBinary, toJson, type JsonValue } from "@bufbuild/protobuf";
 import {
   AttachmentSchema,
   GoalCheckinSchema,
   GoalSchema,
+  LifeRecordSchema,
   ListSchema,
   TagSchema,
   TaskSchema,
@@ -11,6 +13,7 @@ import {
   type Attachment,
   type Goal,
   type GoalCheckin,
+  type LifeRecord,
   type List,
   type Tag,
   type Task,
@@ -48,6 +51,8 @@ export interface ExportSource {
   readonly goals: ReadonlyMap<string, Goal>;
   /** Every check-in, those trashed with their goal included. */
   readonly checkins: ReadonlyMap<string, GoalCheckin>;
+  /** The life pages' records (ADR 0096); their pictures stay out, as attachments' bytes do. */
+  readonly lifeRecords: ReadonlyMap<string, LifeRecord>;
   trashBatches(): readonly string[];
   inBatch(batch: string): { readonly goals: readonly Goal[] };
   attachments(): Iterable<Attachment>;
@@ -75,7 +80,7 @@ const OPTS = { alwaysEmitImplicit: false } as const;
 /** The file's name for the day `now` (local): `todopia-export-YYYY-MM-DD.json`. */
 export function exportFileName(now: Date): string {
   const p = (n: number) => String(n).padStart(2, "0");
-  return `todopia-export-${now.getFullYear()}-${p(now.getMonth() + 1)}-${p(now.getDate())}.json`;
+  return `${site.key === "todopia" ? "todopia" : "chill-planner"}-export-${now.getFullYear()}-${p(now.getMonth() + 1)}-${p(now.getDate())}.json`;
 }
 
 export async function buildExport(
@@ -144,10 +149,20 @@ export async function buildExport(
     settings: await json(UserSettingsSchema, source.settings.values()),
     goals: await json(GoalSchema, goalsOf(source)),
     goalCheckins: await json(GoalCheckinSchema, source.checkins.values()),
+    lifeRecords: await json(LifeRecordSchema, source.lifeRecords.values(), (j) => (j.data = readable(j.data))),
     // Metadata only: the waveform is a drawing aid, not data.
     attachments: await json(AttachmentSchema, source.attachments() as Iterable<Attachment>, (j) => delete j.waveform),
   };
   return { blob: new Blob([JSON.stringify(data)], { type: "application/json" }), complete, tasks: tasks.size };
+}
+
+/** A record's words as JSON inside the JSON, not as a text of it; one that cannot be read stays as it is. */
+function readable(data: JsonValue | undefined): JsonValue {
+  try {
+    return JSON.parse(String(data)) as JsonValue;
+  } catch {
+    return data ?? null;
+  }
 }
 
 /** Every goal the store holds: the live ones, then those in the trash, batch by batch. */

@@ -6,8 +6,11 @@
 const DEFAULT_URL = "https://cdn.paddle.com/paddle/v2/paddle.js";
 export const PADDLE_JS_URL: string = (import.meta.env.VITE_PADDLE_JS_URL as string | undefined) || DEFAULT_URL;
 
-/** The events a checkout reports (Paddle.js `eventCallback`); only these change the paywall. */
-export type CheckoutEvent = "checkout.loaded" | "checkout.updated" | "checkout.completed" | "checkout.closed" | "checkout.error";
+/**
+ * The events a checkout reports (Paddle.js `eventCallback`); only these change the paywall. `checkout.declined` is the other
+ * till's alone (`dodo.ts`): its form does not say that the card was refused, Paddle's does.
+ */
+export type CheckoutEvent = "checkout.loaded" | "checkout.updated" | "checkout.completed" | "checkout.closed" | "checkout.error" | "checkout.declined";
 
 /**
  * The order summary of a checkout event's data (https://developer.paddle.com/paddlejs/general/checkout-loaded: numbers in

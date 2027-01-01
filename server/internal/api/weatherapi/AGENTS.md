@@ -3,7 +3,7 @@
 - **What:** the HTTP surface of the weather feature (spec `docs/specs/2026-11-30-weather-design.md` §7):
   `GET /api/weather/forecast?lat=&lon=&tz=`, `GET /api/weather/places?q=` and `GET /api/weather/places/near?lat=&lon=`.
   `Register(mux, Deps{Metno, Places, Limits, Log, Now})`; `router.New` mounts it when `Deps.Weather` is set
-  (`cmd/server` always does). `days.go` is the pure summary of MET's steps into local days.
+  (`cmd/server` always does). `metno.Days` is the pure summary of MET's steps into local days (`platform/metno/days.go`, which the assistants' `get_weather` reads too).
 - **Layer:** 6 (api).
 - **May import:** `platform/metno` (`Step`, `Sky`, the errors), `platform/places`, `platform/ratelimit`, `identity/session`.
   Tests also import `platform/db/dbtest` and `platform/db/q`.

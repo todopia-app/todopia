@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from "../core/i18n";
   import Button from "./Button.svelte";
   import Icon from "./Icon.svelte";
   import IconButton from "./IconButton.svelte";
@@ -36,7 +37,7 @@
       {#if n.actionLabel}
         <Button variant="ghost" onclick={() => onaction(n.id)}>{n.actionLabel}</Button>
       {/if}
-      <IconButton label="Dismiss" onclick={() => ondismiss(n.id)}>
+      <IconButton label={t("Dismiss")} onclick={() => ondismiss(n.id)}>
         <Icon name="x" size={16} />
       </IconButton>
     </div>

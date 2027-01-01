@@ -616,6 +616,24 @@ func TestNormalizeNote(t *testing.T) {
 			t.Fatalf("%+v", x)
 		}
 	})
+	t.Run("only a note is pinned", func(t *testing.T) {
+		for st, want := range map[task.Status]bool{task.StatusNote: true, task.StatusTodo: false, task.StatusBacklog: false, task.StatusDone: false, task.StatusWontDo: false} {
+			x := base()
+			x.Status, x.Pinned = st, true
+			task.Normalize(&x, nil, okList, now)
+			if x.Status != st || x.Pinned != want {
+				t.Errorf("%s: status %s, pinned %v, want %v", st, x.Status, x.Pinned, want)
+			}
+		}
+		// A pinned note that one device pins while another gives it a date becomes a task: the pin goes.
+		x := base()
+		x.Status, x.Pinned = task.StatusNote, true
+		allDay(&x)
+		task.Normalize(&x, nil, okList, now)
+		if x.Status != task.StatusTodo || x.Pinned {
+			t.Errorf("a dated note: %+v", x)
+		}
+	})
 	t.Run("a todo is untouched by the note rules", func(t *testing.T) {
 		x := base()
 		x.Priority, x.HeaderSortKey = 3, "a0"

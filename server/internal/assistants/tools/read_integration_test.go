@@ -71,7 +71,7 @@ type taskDetail struct {
 	ZoneNote    string       `json:"zone_note"`
 	Task        taskAnswer   `json:"task"`
 	Subtasks    []taskAnswer `json:"subtasks"`
-	Attachments []string     `json:"attachments"`
+	Attachments []fileAnswer `json:"attachments"`
 }
 
 type batchAnswer struct {
@@ -902,8 +902,8 @@ func TestGetTaskDetails(t *testing.T) {
 		got.Subtasks[1].Subtasks != 1 || got.Subtasks[0].Parent != trip.String() || got.Subtasks[0].Description != "" {
 		t.Fatalf("subtasks %+v", got.Subtasks)
 	}
-	if !slices.Equal(got.Attachments, []string{"ticket.pdf", "map.png"}) {
-		t.Fatalf("attachments %q", got.Attachments)
+	if !slices.Equal(got.Attachments, []fileAnswer{{ticket.String(), "ticket.pdf", "application/pdf", 10}, {photo.String(), "map.png", "application/pdf", 10}}) {
+		t.Fatalf("attachments %+v", got.Attachments)
 	}
 }
 

@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { CheckinSource, EntityKind, Op, ScheduleKind, TaskStatus } from "../core/pb/todopia/sync/v1/entities_pb";
+import { CheckinSource, EntityKind, GoalMeasure, Op, ScheduleKind, TaskStatus } from "../core/pb/todopia/sync/v1/entities_pb";
 import { goal, goalCheckin, task } from "../../../test/sync-fixtures";
 import type { GoalFields } from "./goal";
-import { createCheckin, createGoal, openSteps, purgeCheckin, roundValue, setStepKey, setTaskGoal, stepDropKeys, trashGoal, updateCheckin, updateGoal } from "./goal-edit";
+import { createCheckin, createGoal, openSteps, purgeCheckin, roundValue, setStepKey, setTaskGoal, pressed, pressSize, stepDropKeys, trashGoal, updateCheckin, updateGoal } from "./goal-edit";
 
 // Goal and check-in builders (goals spec §4, ADR 0069). Masks mirror `server/internal/sync/entity/goal.go` and
 // `goal_checkin.go`; a check-in's `goal_id` is create-only. The read rule's cases are `goal-math.test.ts`'s
@@ -17,7 +17,7 @@ const FIELDS: GoalFields = {
   startDate: "2026-12-01",
   targetValue: 500,
   deadline: "2027-06-30",
-  milestones: [100, 250],
+  milestones: [100, 250], measure: GoalMeasure.UNSPECIFIED, why: "", area: "",
 };
 
 describe("roundValue", () => {
@@ -48,7 +48,7 @@ describe("createGoal", () => {
     expect(m).toMatchObject({ clientMutId: "", id: "g1", entity: EntityKind.GOAL, op: Op.CREATE });
     expect(m.patch.case).toBe("goal");
     expect(m.patch.value).toMatchObject({ id: "g1", ...FIELDS, sortKey: "a" });
-    expect(m.mask?.paths).toEqual(["title", "color", "unit", "prefix", "start_value", "start_date", "target_value", "deadline", "milestones", "sort_key"]);
+    expect(m.mask?.paths).toEqual(["title", "color", "unit", "prefix", "start_value", "start_date", "target_value", "deadline", "milestones", "sort_key", "measure", "why", "area"]);
   });
 
   it("a fresh UUIDv7 id without one; the milestones are a copy", () => {
@@ -165,5 +165,27 @@ describe("the steps' own order (ADR 0069)", () => {
     expect(stepDropKeys(open, "a", null)).toBeNull();
     expect(stepDropKeys(open, "x", null)).toBeNull();
     expect(stepDropKeys(open, "a", "x")).toBeNull();
+  });
+});
+
+describe("a press of − or + (ADR 0100)", () => {
+  const to = (targetValue: number, over = {}) => goal("g", { startValue: 0, targetValue, milestones: [], ...over });
+
+  it("is a round number near 1 % of the way, never below 1 where the numbers are whole", () => {
+    expect(pressSize(to(100), 38)).toBe(1);
+    expect(pressSize(to(4200), 2650)).toBe(50);
+    expect(pressSize(to(50_000), 0)).toBe(500);
+    expect(pressSize(to(10), 4)).toBe(1);
+    expect(pressSize(to(21.1), 0)).toBe(0.2);
+    expect(pressSize(to(80, { startValue: 92.5 }), 90)).toBe(0.1);
+  });
+
+  it("goes toward the target and back, and stops at both ends", () => {
+    expect(pressed(to(100), 38, 1)).toBe(39);
+    expect(pressed(to(100), 38, -1)).toBe(37);
+    expect(pressed(to(4200), 4190, 1)).toBe(4200);
+    expect(pressed(to(4200), 20, -1)).toBe(0);
+    expect(pressed(to(80, { startValue: 92 }), 90, 1)).toBe(89);
+    expect(pressed(to(80, { startValue: 92 }), 92, -1)).toBe(92);
   });
 });

@@ -81,8 +81,8 @@ type Deps struct {
 	Connect Connector
 	Jobs    Jobs
 	Engine  Members
-	// DB is where the write gate reads the workspace's entitlement (billingapi.Writable): a connect
-	// needs access (billing spec §5.3).
+	// DB is where the write gate reads the workspace's entitlement (billingapi.Full): a connect
+	// needs the full version (ADR 0110).
 	DB q.DBTX
 	// Now is the write gate's clock (time.Now when nil).
 	Now func() time.Time
@@ -185,7 +185,7 @@ func (a *api) member(w http.ResponseWriter, r *http.Request, code string) (user,
 }
 
 // connect sends the browser to Google's consent screen for a new connection in ?ws= (spec §5.1); a
-// workspace without access (billing spec §5.3) is 402 payment_required.
+// workspace without access (billing spec §5.3) is 402 payment_required, one at the Chill level 402 full_version.
 func (a *api) connect(w http.ResponseWriter, r *http.Request) {
 	user, _ := session.UserID(r.Context())
 	if !a.allow(w, connectRule, user.String()) {
@@ -195,7 +195,7 @@ func (a *api) connect(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	if !a.writable(w, r, ws) {
+	if !a.full(w, r, ws, "connect_failed") {
 		return
 	}
 	to, err := a.d.Connect.Begin(r.Context(), user, ws)
@@ -210,17 +210,14 @@ func (a *api) connect(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, to, http.StatusFound)
 }
 
-// writable is the billing gate of a connect: a workspace without access gets 402 payment_required.
-func (a *api) writable(w http.ResponseWriter, r *http.Request, ws uuid.UUID) bool {
-	switch ok, err := billingapi.Writable(r.Context(), q.New(a.d.DB), ws, a.d.Now()); {
-	case err != nil:
-		a.fail(w, r, ws, "connect_failed", err)
-		return false
-	case !ok:
-		billingapi.PaymentRequired(w)
-		return false
+// full is the billing gate of a connect and a refresh: external calendars are the full version's (ADR 0110). A
+// workspace without access gets 402 payment_required, one at the Chill level 402 full_version.
+func (a *api) full(w http.ResponseWriter, r *http.Request, ws uuid.UUID, code string) bool {
+	ok, err := billingapi.Full(r.Context(), w, q.New(a.d.DB), ws, a.d.Now())
+	if err != nil {
+		a.fail(w, r, ws, code, err)
 	}
-	return true
+	return ok
 }
 
 // pasted reads the body {"url": …} of a link's routes; false (400 bad_request written) when it is none.
@@ -251,7 +248,7 @@ func (a *api) connectLink(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	user, ws, ok := a.member(w, r, "connect_failed")
-	if !ok || !a.writable(w, r, ws) {
+	if !ok || !a.full(w, r, ws, "connect_failed") {
 		return
 	}
 	address, ok := pasted(w, r)
@@ -273,7 +270,7 @@ func (a *api) connectICloud(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	user, ws, ok := a.member(w, r, "connect_failed")
-	if !ok || !a.writable(w, r, ws) {
+	if !ok || !a.full(w, r, ws, "connect_failed") {
 		return
 	}
 	var in struct{ Email, Password string }
@@ -298,7 +295,7 @@ func (a *api) replaceLink(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	user, ws, ok := a.member(w, r, "connect_failed")
-	if !ok || !a.writable(w, r, ws) {
+	if !ok || !a.full(w, r, ws, "connect_failed") {
 		return
 	}
 	id, ok := accountID(w, r)
@@ -380,10 +377,13 @@ func accountID(w http.ResponseWriter, r *http.Request) (uuid.UUID, bool) {
 }
 
 // refresh makes the account's jobs due now: 204; 429 within a minute of the last (per person and
-// account); 404 when the account is not the user's in ?ws=.
+// account); 404 when the account is not the user's in ?ws=; 402 without the full version, whose jobs wait unclaimed.
 func (a *api) refresh(w http.ResponseWriter, r *http.Request) {
 	user, ws, ok := a.member(w, r, "refresh_failed")
 	if !ok {
+		return
+	}
+	if !a.full(w, r, ws, "refresh_failed") {
 		return
 	}
 	id, ok := accountID(w, r)

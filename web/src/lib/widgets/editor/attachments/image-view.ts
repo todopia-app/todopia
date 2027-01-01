@@ -1,3 +1,4 @@
+import { t } from "../../../core/i18n";
 import type { Attachment } from "../../../core/pb/todopia/sync/v1/entities_pb";
 import { fileCard } from "./file-view";
 import { downloadOriginal, markUnpainted, openAttachment, previewless } from "./open";
@@ -117,13 +118,13 @@ export class ImageView extends AttachmentView {
     const port = this.port;
     this.bar.replaceChildren(
       ...(failed
-        ? [button("Retry upload", "refresh-cw", () => port?.retry(this.id))]
+        ? [button(t("Retry upload"), "refresh-cw", () => port?.retry(this.id))]
         : [
-            button("Open", "maximize-2", () => port && openAttachment(this.editor, port, this.id)),
-            button("Download", "download", () => port && downloadOriginal(port, this.id)),
+            button(t("Open"), "maximize-2", () => port && openAttachment(this.editor, port, this.id)),
+            button(t("Download"), "download", () => port && downloadOriginal(port, this.id)),
             ...(flat ? [] : [sizeMenu(this.editor, this.getPos)]),
           ]),
-      button("Remove", "trash-2", () => this.remove()),
+      button(t("Remove"), "trash-2", () => this.remove()),
     );
   }
 

@@ -6,3 +6,6 @@
 
 /** The device store's IndexedDB database, separate from `todopia` (owned by `sync/persistence.ts`). */
 export const BLOBS_DB = "todopia-blobs";
+
+/** The device's database of the life pages' pictures (`life/photo-disk.ts`), wiped with the attachments' at sign-out. */
+export const LIFE_PHOTOS_DB = "todopia-life-photos";

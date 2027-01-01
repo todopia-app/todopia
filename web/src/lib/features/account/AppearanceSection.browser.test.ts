@@ -46,6 +46,15 @@ describe("AppearanceSection", () => {
     await expect.poll(() => getComputedStyle(swatch).backgroundImage).not.toBe("none");
   });
 
+  it("the Language menu lists Auto and the languages by their own names and runs settings.language", async () => {
+    const s = await setup(true);
+    s.run.mockReturnValue("ran"); // the real one starts the page again
+    await userEvent.click(s.screen.getByRole("button", { name: "Language Auto" }));
+    await expect.element(s.screen.getByRole("menuitemradio", { name: "Auto" })).toHaveAttribute("aria-checked", "true");
+    await userEvent.click(s.screen.getByRole("menuitemradio", { name: "Русский" }));
+    expect(s.run).toHaveBeenCalledWith("settings.language", { language: "ru" });
+  });
+
   it("the Cursor control shows Medium by default and runs settings.cursorSize (including Off), not undoable", async () => {
     const s = await setup(true);
     await expect.element(s.screen.getByRole("radiogroup", { name: "Cursor" })).toBeVisible();

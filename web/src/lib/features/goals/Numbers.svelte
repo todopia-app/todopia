@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from "../../core/i18n";
   import type { NumberCard } from "./page";
 
   // The goal page's three numbers (goals spec §6.2): `numberCards` words them; a strip at the foot of the hero card,
@@ -6,7 +7,7 @@
   let { cards }: { cards: NumberCard[] } = $props();
 </script>
 
-<section class="numbers" aria-label="Numbers">
+<section class="numbers" aria-label={t("Numbers")}>
   {#each cards as c (c.label)}
     <div class="stat" data-number={c.label}>
       <p class="label">{c.label}</p>

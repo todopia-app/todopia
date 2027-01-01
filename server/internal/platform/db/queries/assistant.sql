@@ -192,10 +192,22 @@ SELECT * FROM task_tag WHERE workspace_id = @workspace_id AND id = ANY(@ids::uui
 SELECT * FROM goal g WHERE g.workspace_id = @workspace_id AND g.id = ANY(@ids::uuid[]);
 
 -- name: AssistantUndoGoalHolding :many
--- The undo (ruling R50): of the goals @ids an action created or restored, those with a live check-in now: the numbers the
--- person logged, which would go to Trash with the goal (no tool writes a check-in). A goal's tasks stay where they are.
+-- The undo (ruling R50): of the goals @ids an action created or restored, those with a live check-in now that is not the
+-- action's own (@excluded): the numbers logged since, which would go to Trash with the goal. A goal's tasks stay where they are.
 SELECT DISTINCT c.goal_id FROM goal_checkin c
-WHERE c.workspace_id = @workspace_id AND c.goal_id = ANY(@ids::uuid[]) AND c.deleted_at IS NULL;
+WHERE c.workspace_id = @workspace_id AND c.goal_id = ANY(@ids::uuid[]) AND c.deleted_at IS NULL AND NOT (c.id = ANY(@excluded::uuid[]));
+
+-- name: AssistantUndoSettings :many
+-- The undo: the workspace's settings rows among @ids.
+SELECT * FROM user_settings WHERE workspace_id = @workspace_id AND id = ANY(@ids::uuid[]);
+
+-- name: AssistantUndoCalendars :many
+-- The undo: the workspace's connected calendars among @ids (one disconnected since has no row).
+SELECT * FROM external_calendar WHERE workspace_id = @workspace_id AND id = ANY(@ids::uuid[]);
+
+-- name: AssistantUndoCheckins :many
+-- The undo: the workspace's goal check-ins among @ids, in Trash with their goal or not.
+SELECT * FROM goal_checkin WHERE workspace_id = @workspace_id AND id = ANY(@ids::uuid[]);
 
 -- name: AssistantUndoHolding :many
 -- The undo (ruling R50): of the tasks @tasks, the lists @lists and the tags @tags an action created or restored, those
@@ -234,8 +246,9 @@ WHERE l.workspace_id = @workspace_id AND l.tag_id = ANY(@tags::uuid[]) AND t.del
 -- name: AssistantLists :many
 -- get_lists (assistants/tools): the workspace's live lists in sort order, each with its open tasks (to do, not in
 -- Trash, subtasks included).
-SELECT l.id, l.parent_id, l.name, l.color, l.kind, coalesce(o.n, 0)::bigint AS open_tasks
+SELECT l.id, l.parent_id, l.name, l.color, l.kind, g.id AS goal_id, coalesce(o.n, 0)::bigint AS open_tasks
 FROM list l
+LEFT JOIN goal g ON g.id = l.goal_id AND g.deleted_at IS NULL
 LEFT JOIN (SELECT t.list_id, count(*) AS n FROM task t
            WHERE t.workspace_id = $1 AND t.status = 'todo' AND t.deleted_at IS NULL
            GROUP BY t.list_id) o ON o.list_id = l.id
@@ -245,12 +258,15 @@ ORDER BY l.sort_key, l.id;
 -- name: AssistantGoals :many
 -- get_goals (assistants/tools): the workspace's live goals in the person's order, each with the number it is at (its
 -- check-in of the latest date, the last written of that day, goals spec §4.2; its start without one) and its steps: the
--- live tasks linked to it, open (to do, backlog) and done.
+-- live tasks linked to it, open (to do, backlog) and done, and the open ones that repeat (they never end, so a goal measured
+-- by its steps does not count them, ADR 0100).
 SELECT sqlc.embed(g),
        coalesce((SELECT c.value FROM goal_checkin c WHERE c.goal_id = g.id AND c.deleted_at IS NULL
                  ORDER BY c.date DESC, c.created_at DESC, c.id DESC LIMIT 1), g.start_value)::double precision AS current_value,
        (SELECT count(*) FROM task t WHERE t.goal_id = g.id AND t.workspace_id = g.workspace_id AND t.deleted_at IS NULL
           AND t.status IN ('todo', 'backlog'))::bigint AS open_steps,
+       (SELECT count(*) FROM task t WHERE t.goal_id = g.id AND t.workspace_id = g.workspace_id AND t.deleted_at IS NULL
+          AND t.status IN ('todo', 'backlog') AND t.rrule <> '')::bigint AS repeating_steps,
        (SELECT count(*) FROM task t WHERE t.goal_id = g.id AND t.workspace_id = g.workspace_id AND t.deleted_at IS NULL
           AND t.status = 'done')::bigint AS done_steps
 FROM goal g WHERE g.workspace_id = $1 AND g.deleted_at IS NULL
@@ -336,13 +352,10 @@ SELECT l.id, l.name, l.kind, l.parent_id, g.id AS live_goal_id
 FROM list l LEFT JOIN goal g ON g.id = l.goal_id AND g.deleted_at IS NULL
 WHERE l.workspace_id = $1 AND l.deleted_at IS NULL ORDER BY l.sort_key, l.id;
 
--- name: AssistantLiveGoalIDs :many
--- update_tasks: the workspace's live goals (a task linked to none of them takes its new list's goal, ADR 0076).
-SELECT id FROM goal WHERE workspace_id = $1 AND deleted_at IS NULL;
-
--- name: AssistantAttachmentNames :many
--- get_task: the names of the workspace's attachments among @ids (those a description refers to).
-SELECT id, name FROM attachment WHERE workspace_id = @workspace_id AND id = ANY(@ids::uuid[]);
+-- name: AssistantLiveGoals :many
+-- update_tasks: the workspace's live goals (a task linked to none of them takes its new list's goal, ADR 0076), and
+-- whether each is measured by its steps (the completed occurrence of a repeating one is no step, ADR 0100).
+SELECT id, (measure = 'steps')::boolean AS by_steps FROM goal WHERE workspace_id = $1 AND deleted_at IS NULL;
 
 -- name: AssistantTrashRoots :many
 -- get_trash: the root of each of the workspace's trash batches (ADR 0016, as the web's model/trash batchInfo: a list
@@ -440,3 +453,70 @@ UNION ALL
 SELECT 'parent'::text, t.parent_task_id, max(t.sort_key)::text,
        coalesce(max(t.sort_key) FILTER (WHERE t.deleted_at IS NULL), '')::text
 FROM task t WHERE t.workspace_id = @workspace_id AND t.parent_task_id = ANY(@parent_ids::uuid[]) GROUP BY t.parent_task_id;
+
+-- name: AssistantLifeRecords :many
+-- The life pages' records (ADR 0096) of whole collections, and those of names, a name being collection/key. Every row of
+-- a name: of two the one the server took last counts (planner/life).
+SELECT * FROM life_record
+WHERE workspace_id = @workspace_id
+  AND (collection = ANY(@collections::text[]) OR collection || '/' || key = ANY(@names::text[]));
+
+-- name: AssistantJournalDays :many
+-- The journal's days in a range, both ends included.
+SELECT * FROM life_record
+WHERE workspace_id = @workspace_id AND collection = 'moods' AND key BETWEEN @from_day::text AND @to_day::text;
+
+-- name: AssistantDoors :one
+-- What the person lets assistants see (ADR 0101); both false without a settings row.
+SELECT COALESCE(bool_or(assistants_money), false)::boolean AS money, COALESCE(bool_or(assistants_journal), false)::boolean AS journal
+FROM user_settings WHERE workspace_id = @workspace_id AND user_id = @user_id;
+
+-- name: AssistantChanges :many
+-- get_changes: what assistants changed for the account since @since, newest first, one page. Of a change that touched Money
+-- or the Journal (its life records' collections, and the person's own exchange rates) it says so, for a closed page's are
+-- left out. The steps themselves are not read.
+SELECT a.id, a.client_name, a.tool, a.summary, a.titles, a.created_at, a.undone_at,
+       EXISTS (SELECT 1 FROM jsonb_array_elements(a.steps) s,
+                      LATERAL (SELECT coalesce(s->'after'->'lifeRecord', s->'before'->'lifeRecord') AS r) l
+               WHERE l.r->>'collection' IN ('accounts', 'moves', 'tx', 'budgets')
+                  OR (l.r->>'collection' = 'doc' AND l.r->>'key' = 'rates'))::boolean AS money,
+       EXISTS (SELECT 1 FROM jsonb_array_elements(a.steps) s,
+                      LATERAL (SELECT coalesce(s->'after'->'lifeRecord', s->'before'->'lifeRecord') AS r) l
+               WHERE l.r->>'collection' = 'moods')::boolean AS journal
+FROM assistant_action a
+WHERE a.user_id = @user_id AND a.created_at >= @since
+ORDER BY a.created_at DESC, a.id DESC
+LIMIT @row_limit OFFSET @row_offset;
+
+-- name: AssistantGoalCheckins :many
+-- get_goals with one goal: its live check-ins, the latest first.
+SELECT * FROM goal_checkin WHERE workspace_id = @workspace_id AND goal_id = @goal_id AND deleted_at IS NULL
+ORDER BY date DESC, created_at DESC, id DESC LIMIT @row_limit;
+
+-- name: AssistantCheckinsOfGoals :many
+-- manage_goals: the live check-ins of the goals a call logs on.
+SELECT * FROM goal_checkin WHERE workspace_id = @workspace_id AND goal_id = ANY(@goal_ids::uuid[]) AND deleted_at IS NULL
+ORDER BY date DESC, created_at DESC, id DESC;
+
+-- name: AssistantGoalSteps :many
+-- manage_goals: the live open steps of the goals whose steps a call orders.
+SELECT * FROM task WHERE workspace_id = @workspace_id AND goal_id = ANY(@goal_ids::uuid[]) AND deleted_at IS NULL
+  AND status IN ('todo', 'backlog', 'note')
+ORDER BY id;
+
+-- name: AssistantSiblings :many
+-- update_tasks: the live tasks beside which a patch places its task: those at the top level of @list_ids and the subtasks
+-- of @parent_ids, in the person's order.
+SELECT id, list_id, parent_task_id, sort_key FROM task
+WHERE workspace_id = @workspace_id AND deleted_at IS NULL
+  AND ((parent_task_id IS NULL AND list_id = ANY(@list_ids::uuid[])) OR parent_task_id = ANY(@parent_ids::uuid[]))
+ORDER BY sort_key, id;
+
+-- name: AssistantCalendars :many
+-- update_calendars: the workspace's connected calendars with the service each comes from.
+SELECT sqlc.embed(c), a.provider FROM external_calendar c JOIN calendar_account a ON a.id = c.account_id
+WHERE c.workspace_id = $1 ORDER BY a.created_at, a.id, c.sort_key, c.id;
+
+-- name: AssistantAttachments :many
+-- get_task, read_attachment and manage_attachments: the workspace's attachments among @ids.
+SELECT * FROM attachment WHERE workspace_id = @workspace_id AND id = ANY(@ids::uuid[]);

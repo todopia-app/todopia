@@ -562,6 +562,8 @@ func kindOf(m proto.Message) pb.EntityKind {
 		return pb.EntityKind_ENTITY_KIND_GOAL
 	case *pb.GoalCheckin:
 		return pb.EntityKind_ENTITY_KIND_GOAL_CHECKIN
+	case *pb.LifeRecord:
+		return kindLife
 	}
 	return pb.EntityKind_ENTITY_KIND_TASK
 }
@@ -726,8 +728,8 @@ func (w *world) scenarioRecreate(rt *rapid.T, c *simClient, rows map[string]prot
 func (w *world) recreate(rt *rapid.T, c *simClient, rows map[string]proto.Message, lists, tasks []string) {
 	var ids []string
 	for id, kind := range c.purged {
-		if kind == pb.EntityKind_ENTITY_KIND_GOAL || kind == pb.EntityKind_ENTITY_KIND_GOAL_CHECKIN {
-			continue // the goal family draws fresh ids
+		if kind == pb.EntityKind_ENTITY_KIND_GOAL || kind == pb.EntityKind_ENTITY_KIND_GOAL_CHECKIN || kind == kindLife {
+			continue // the goal and the life families draw fresh ids
 		}
 		if _, inUse := rows[id]; !inUse { // not re-created by a pending CREATE
 			ids = append(ids, id)
@@ -926,6 +928,8 @@ func TestConvergence(t *testing.T) {
 				op = rapid.SampledFrom(attOps).Draw(rt, "attop")
 			case i%9 == 5: // the goal family (ADR 0069)
 				op = "goal:" + rapid.SampledFrom(goalOps).Draw(rt, "goalop")
+			case i%13 == 2: // the life records (ADR 0096)
+				op = "life:" + rapid.SampledFrom(lifeOps).Draw(rt, "lifeop")
 			default:
 				op = rapid.SampledFrom(ops).Draw(rt, "op")
 			}
@@ -933,6 +937,10 @@ func TestConvergence(t *testing.T) {
 			lists, tasks := liveIDs(rows)
 			if g, ok := strings.CutPrefix(op, "goal:"); ok {
 				w.goalStep(rt, c, rows, lists, tasks, g)
+				continue
+			}
+			if l, ok := strings.CutPrefix(op, "life:"); ok {
+				w.lifeStep(rt, c, rows, l)
 				continue
 			}
 			switch op {
@@ -1131,6 +1139,11 @@ func missing() []string {
 			miss("no acked %s in the whole run", k)
 		}
 	}
+	for _, op := range []string{"CREATE", "UPDATE", "PURGE"} { // a life record is never trashed
+		if stats.acked["OP_"+op+"/ENTITY_KIND_LIFE_RECORD"] == 0 {
+			miss("no acked %s LIFE_RECORD in the whole run", op)
+		}
+	}
 	if stats.acked["OP_CREATE/ENTITY_KIND_ATTACHMENT"] == 0 { // a client only CREATEs an attachment
 		miss("no acked CREATE ATTACHMENT in the whole run")
 	}
@@ -1142,7 +1155,7 @@ func missing() []string {
 		hitNoteToTodo, hitNoteCleared, hitCoverCreate, hitCoverSet, hitCoverReplace, hitCoverClear, hitCoverRace, hitCoverNone, hitListCover, hitRepeatSet, hitRepeatNormalized, hitRepeatNested, hitRepeatExdates, hitRepeatPartial, hitRemindersSet, hitRemindersNormalized, hitSettingsSameField, hitSettingsOtherField, hitIdempotentLink, hitIdempotentLater, hitCascade + "ENTITY_KIND_TASK", hitCascade + "ENTITY_KIND_TAG",
 		hitRestoreLinks + "ENTITY_KIND_TASK", hitRestoreLinks + "ENTITY_KIND_TAG",
 		hitBatchPurge + "ENTITY_KIND_LIST", hitBatchPurge + "ENTITY_KIND_TASK", hitBatchPurge + "ENTITY_KIND_TAG", hitBatchPurgeNested, hitBatchPurgeLinks,
-		hitBatchPurge + "ENTITY_KIND_GOAL", hitGoalPurgeLinks, hitGoalPurgeIns, hitGoalSameDay} {
+		hitBatchPurge + "ENTITY_KIND_GOAL", hitGoalPurgeLinks, hitGoalPurgeIns, hitGoalSameDay, hitLifeSameKey} {
 		if stats.checkHits[k] == 0 {
 			miss("no %s in the whole run", k)
 		}
@@ -1192,6 +1205,8 @@ func newRow(rt *rapid.T, kind pb.EntityKind) proto.Message {
 		return &pb.Goal{}
 	case pb.EntityKind_ENTITY_KIND_GOAL_CHECKIN:
 		return &pb.GoalCheckin{}
+	case kindLife:
+		return &pb.LifeRecord{}
 	}
 	rt.Fatalf("change of unknown kind %d", kind)
 	return nil
@@ -1627,6 +1642,7 @@ func (w *world) dbRows(rt *rapid.T) map[string]proto.Message {
 		out[m.Id] = m
 	}
 	w.dbGoalRows(rt, out)
+	w.dbLifeRows(rt, out)
 	return out
 }
 

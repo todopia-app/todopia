@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t, tx } from "../../core/i18n";
   import { CoverSource, type TaskCover } from "../../core/pb/todopia/sync/v1/entities_pb";
   import type { Commands } from "../../commands";
   import { clampFocus, ownCover } from "../../model/cover";
@@ -131,30 +132,29 @@
       bind:this={surface}
       type="button"
       class="surface"
-      aria-label="Reposition the cover: drag the photo or use the arrow keys, Enter to save, Escape to cancel"
+      aria-label={t("Reposition the cover: drag the photo or use the arrow keys, Enter to save, Escape to cancel")}
       onpointerdown={onPointerDown}
       onpointermove={onPointerMove}
       onpointerup={onPointerUp}
       onpointercancel={onPointerCancel}
     ></button>
     <div class="acts">
-      <button type="button" class="chip" onclick={() => finish(true)}>Done</button>
+      <button type="button" class="chip" onclick={() => finish(true)}>{t("Done")}</button>
     </div>
   {:else}
     <div class="acts hidden" class:stacked={canUseList}>
-      <button type="button" class="chip" onclick={() => commands.run("task.pickCover", { id: task.id })}>Change</button>
+      <button type="button" class="chip" onclick={() => commands.run("task.pickCover", { id: task.id })}>{t("Change")}</button>
       {#if !inherited}
-        <button type="button" class="chip" onclick={start}>Reposition</button>
+        <button type="button" class="chip" onclick={start}>{t("Reposition")}</button>
       {/if}
       {#if canUseList}
-        <button type="button" class="chip" onclick={() => commands.run("task.useListCover", { id: task.id })}>Use list cover</button>
+        <button type="button" class="chip" onclick={() => commands.run("task.useListCover", { id: task.id })}>{t("Use list cover")}</button>
       {/if}
     </div>
   {/if}
   {#if credit}
     <p class="credit">
-      Photo by <a href={credit.profile} target="_blank" rel="noopener noreferrer">{credit.name}</a> on
-      <a href={credit.unsplash} target="_blank" rel="noopener noreferrer">Unsplash</a>
+      {#each tx("Photo by {name} on {site}") as p, i (i)}{#if typeof p === "string"}{p}{:else if p.slot === "name"}<a href={credit.profile} target="_blank" rel="noopener noreferrer">{credit.name}</a>{:else}<a href={credit.unsplash} target="_blank" rel="noopener noreferrer">Unsplash</a>{/if}{/each}
     </p>
   {/if}
 </div>

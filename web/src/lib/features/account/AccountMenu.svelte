@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from "../../core/i18n";
   import type { Commands } from "../../commands";
   import { CommandMenu } from "../../widgets";
   import { Avatar, ICONS } from "../../ui";
@@ -23,7 +24,7 @@
   bind:this={button}
   type="button"
   class="avatar-trigger"
-  aria-label="Account menu"
+  aria-label={t("Account menu")}
   aria-haspopup="menu"
   aria-expanded={open}
   onclick={() => (open = !open)}
@@ -48,7 +49,7 @@
     top={card}
     entries={[
       ...(plan ? [{ id: "nav.settingsSection" as const, args: { section: "plan" }, label: plan.label, hint: plan.mark, pill: true, icon: plan.icon }] : []),
-      { id: "theme.pick", icon: ICONS.theme, label: "Theme" },
+      { id: "theme.pick", icon: ICONS.theme, label: t("Theme") },
       { id: "nav.settings", icon: ICONS.settings },
       { divider: true },
       { id: "account.signOut", icon: LOG_OUT },

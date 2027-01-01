@@ -1,0 +1,27 @@
+/* Light: a quiet page, neutral with a drop of warmth, and sage for what one presses; flowers and habits are what is bright. */
+:is(:root[data-theme="light"], :root:not([data-theme])) .life {
+  --background: #f8f7f4;
+  --muted: #f4f3ef;
+  --card: #fffffe;
+  --foreground: #2f332f;
+  --muted-foreground: #676963;
+  --border: #e4e3dc;
+  --secondary: #f4f3ef;
+  --secondary-foreground: #2f332f;
+  --accent: #e9e8e2;
+  --accent-foreground: #2f332f;
+  --sidebar-accent: #e9e8e2;
+  --sidebar-accent-foreground: #2f332f;
+  --card-foreground: #2f332f;
+  --popover-foreground: #2f332f;
+  --primary: #2f332f;
+  --life-accent: #587b68;
+  --life-on-accent: #fff;
+  --life-accent-ink: #4e705e;
+  --nav-today: #587b68;
+  --life-page: radial-gradient(1100px 620px at 88% -8%, #f1f0eb, transparent), linear-gradient(180deg, #f8f7f4, #f1f0eb);
+}
+/* The mix of ui.css comes out pink on a card this near to white. */
+:is(:root[data-theme="light"], :root:not([data-theme])) .life .pp {
+  --row2: #faf9f7;
+}

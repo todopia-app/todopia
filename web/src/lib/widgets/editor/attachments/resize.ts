@@ -1,5 +1,6 @@
 import type { Editor } from "@tiptap/core";
 import { NodeSelection } from "@tiptap/pm/state";
+import { t, tc } from "../../../core/i18n";
 import type { ImageSize } from "./port";
 import { withWidth } from "./markdown";
 import { el, plainButton, svg } from "./view";
@@ -72,10 +73,10 @@ export function handles(dom: HTMLElement, editor: Editor, getPos: () => number |
 }
 
 const PRESETS: readonly [ImageSize, string][] = [
-  ["small", "Small"],
-  ["medium", "Medium"],
-  ["full", "Full width"],
-  ["default", "Default size"],
+  ["small", t("Small")],
+  ["medium", tc("size", "Medium")],
+  ["full", t("Full width")],
+  ["default", t("Default size")],
 ];
 
 /**
@@ -91,8 +92,8 @@ export function sizeMenu(editor: Editor, getPos: () => number | undefined): HTML
   list.popover = "auto";
   // Not `button()`: its click handler prevents the default, which is the popover toggle here.
   const more = plainButton("att-btn");
-  more.setAttribute("aria-label", "Image size");
-  more.title = "Image size";
+  more.setAttribute("aria-label", t("Image size"));
+  more.title = t("Image size");
   more.innerHTML = svg("more-horizontal");
   more.setAttribute("aria-haspopup", "menu");
   more.popoverTargetElement = list;

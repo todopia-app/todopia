@@ -19,6 +19,7 @@
     search,
     zones,
     goalId,
+    beside = true,
     logAsk,
     userId,
     theme,
@@ -33,6 +34,8 @@
     /** The app's drop zones: steps and the sidebar trade tasks by drag. */
     zones?: DropZones<DragItem>;
     goalId: string;
+    /** In the calendar's area, beside the sidebar; else a page of its own (ADR 0100). */
+    beside?: boolean;
     /** The last `ui.logProgress` request, a new object each time; one for another goal is not this page's. */
     logAsk?: { goalId: string };
     /** The signed-in user (the page follows their settings), the theme on screen (its icon is the road's mascot) and
@@ -46,8 +49,10 @@
 
   const live = $derived(liveGoal(engine, goalId) !== undefined);
 
+  // A link opens the page before a new device has its data (ADR 0100): the workspace's lists tell that it is here.
+  const hasData = $derived(engine.lists.size > 0);
   $effect(() => {
-    if (!live) untrack(onclose);
+    if (!live && hasData) untrack(onclose);
   });
 
   // The device's today, read again at the next local midnight (a page left open overnight) and when the tab comes back
@@ -78,6 +83,6 @@
 
 {#if live}
   {#key goalId}
-    <GoalPage {engine} {commands} {search} {zones} {goalId} {today} {userId} {theme} {fanfare} {fanfareSoon} onlog={(open) => (opener = open)} />
+    <GoalPage {engine} {commands} {search} {zones} {goalId} {beside} {today} {userId} {theme} {fanfare} {fanfareSoon} onlog={(open) => (opener = open)} />
   {/key}
 {/if}

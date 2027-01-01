@@ -1,0 +1,295 @@
+/* Christmas: a house on Christmas Eve. Pine cards with a thread of gold, cranberry for what matters, frost and snow
+   where the light pages have meadows, firs instead of flowers on the habits, a string of lights under the bookshelf. */
+:root[data-theme="christmas"] :is(.life, .pp) {
+  --cell-share: 80%;
+  --life-accent: #c4303a;
+  --life-on-accent: #fff;
+  --life-accent-ink: #efc36b;
+  --life-serif: "Merriweather Variable", Georgia, serif;
+  --life-page: radial-gradient(1200px 700px at 82% -12%, #1c4a3a, transparent 70%), radial-gradient(900px 800px at 0% 100%, #3b1a22, transparent 68%), #0c281f;
+  --nav-ground: #12382c;
+  --nav-lit-ink: #0c281f;
+  --nav-today: #ee6f74;
+  --nav-calendar: #7fb4e6;
+  --nav-goals: #6fc796;
+  --nav-journal: #c3a0ee;
+  --nav-library: #e7a368;
+  --nav-money: #79c98c;
+  --nav-vision: #f0808a;
+  --nav-notes: #efc36b;
+  --nav-reset: #93b7f0;
+  --nav-trophies: #efc36b;
+  --nav-areas: #74c6c0;
+  --gold-thread: inset 0 0 0 1px rgb(239 195 107 / 0.16);
+}
+
+/* Under .pp: the shell round the pages has a .bar of its own. */
+:root[data-theme="christmas"] .life .pp {
+  --row: #1d4b3b;
+  --row2: #184032;
+
+  .card,
+  .hero {
+    box-shadow: var(--gold-thread), 0 14px 30px -16px rgb(0 0 0 / 0.65);
+  }
+  h1,
+  h2,
+  .goal h3,
+  .note h3 {
+    font-weight: 480;
+    letter-spacing: -0.02em;
+  }
+
+  /* ---------- Today: the hour of the scene ---------- */
+  .scrub {
+    color: #fff4de;
+    background: rgb(9 34 30 / 0.58);
+    box-shadow: inset 0 0 0 1px rgb(239 195 107 / 0.4);
+  }
+  .scrub input[type="range"]::-webkit-slider-runnable-track {
+    background: linear-gradient(90deg, #9cc6dc, #fbe3ad 45%, #e08a6c 68%, #27506a);
+  }
+  .scrub input[type="range"]::-webkit-slider-thumb {
+    background: #fff4de;
+  }
+
+  .pv {
+    background: linear-gradient(180deg, #14474f, #2c6a6c);
+  }
+
+  /* ---------- Today: habits, a fir for each ---------- */
+  .habit {
+    --fill: color-mix(in srgb, var(--c), #14392d 46%);
+  }
+  .hbg {
+    background: linear-gradient(170deg, color-mix(in srgb, var(--c), #173f32 86%), color-mix(in srgb, var(--c), #12342a 92%));
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c), transparent 66%);
+  }
+  .fill {
+    background: linear-gradient(180deg, var(--fill), color-mix(in srgb, var(--c), #102f27 62%));
+  }
+  .done .glow {
+    opacity: 0.5 !important;
+    background: radial-gradient(color-mix(in srgb, var(--c), #ffe3a0 50%), transparent 68%);
+  }
+  .done .ic {
+    background: color-mix(in srgb, var(--c), #14342a 48%);
+  }
+  .hm i,
+  .nsg i {
+    border-radius: 50%;
+  }
+  .nsg i {
+    aspect-ratio: 1;
+  }
+  .nsg .y {
+    color: #0d2a20;
+    background: #83c79a;
+  }
+
+  /* ---------- Today: water, frost on the window ---------- */
+  .water {
+    color: #ecf7f6;
+    background:
+      radial-gradient(60% 34% at 0% 100%, rgb(226 244 246 / 0.24), transparent 72%),
+      radial-gradient(56% 30% at 100% 100%, rgb(226 244 246 / 0.2), transparent 72%),
+      linear-gradient(180deg, #17454d, #1a5661 52%, #226b77);
+  }
+  .water > p,
+  .wset,
+  .wedit {
+    color: #bfdde0;
+  }
+  .water > p b,
+  .wedit input {
+    color: #fff;
+  }
+  .pour {
+    color: #0d3239;
+    background: linear-gradient(180deg, #d9eef0, #a9d3d9);
+    box-shadow: 0 7px 16px -7px #0a2529;
+  }
+
+  /* ---------- Today: the day, over snowy hills ---------- */
+  .sched {
+    color: #fff4de;
+    background:
+      radial-gradient(32% 66% at 62% 78%, rgb(255 186 120 / 0.85), rgb(255 170 120 / 0) 72%),
+      linear-gradient(180deg, transparent 34%, rgb(255 232 208 / 0.2) 80%, transparent),
+      linear-gradient(90deg, #3a6584, #3d7191 24%, #4a7894 38%, #72719a 52%, #6f5a86 62%, #3a4470 74%, #17364a 86%, #0c2a33);
+  }
+  .sched .clear {
+    color: #fff4de;
+  }
+  .sky::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 17%;
+    height: 74px;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 560 74'%3E%3Cg fill='%231d4a4a'%3E%3Cpath d='M20 74l14-34h-6l12-24 12 24h-6l14 34zM52 74l10-24h-4l9-18 9 18h-4l10 24zM486 74l15-38h-7l13-28 13 28h-7l15 38zM524 74l10-26h-4l9-19 9 19h-4l10 26z'/%3E%3C/g%3E%3Cg%3E%3Cpath d='M330 74V50l17-15 17 15v24z' fill='%238d4038'/%3E%3Cpath d='M325 53l22-20 22 20' fill='none' stroke='%23e6eff4' stroke-width='6' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M376 74V52h44v22z' fill='%236d5146'/%3E%3Cpath d='M371 53l10-17h34l10 17z' fill='%23dbe7ee' stroke='%23dbe7ee' stroke-width='4' stroke-linejoin='round'/%3E%3Cpath d='M432 74V34h16v40z' fill='%23c9b79c'/%3E%3Cpath d='M428 34l12-34 12 34z' fill='%233d6a68'/%3E%3Cg fill='%23ffd884'%3E%3Cpath d='M337 54h7v8h-7zM350 54h7v8h-7zM383 58h8v8h-8zM396 58h8v8h-8zM437 42h6v11h-6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E") 78% 100% / auto 74px no-repeat;
+  }
+  .hill stop:nth-child(1) {
+    stop-color: #7396ae;
+  }
+  .hill stop:nth-child(2) {
+    stop-color: #6d8fa8;
+  }
+  .hill stop:nth-child(3) {
+    stop-color: #846f8f;
+  }
+  .hill stop:nth-child(4) {
+    stop-color: #3a5a72;
+  }
+  .hill stop:nth-child(5) {
+    stop-color: #1b4150;
+  }
+  .tix span {
+    text-shadow: 0 1px 3px rgb(8 26 36 / 0.9), 0 0 8px rgb(8 26 36 / 0.6);
+  }
+  .ev {
+    color: #3a201f;
+    background: #fff6e6;
+  }
+  .ev.past {
+    background: rgb(255 246 230 / 0.84);
+  }
+  .ev small {
+    color: #6d5650;
+  }
+  .o {
+    border-color: #a08478;
+  }
+  .rnd.w {
+    color: #8f1f2a;
+    background: #fff4de;
+  }
+
+  /* ---------- Today: breathing, a bauble ---------- */
+  .breath {
+    color: #fdeedd;
+    background: radial-gradient(90% 70% at 50% 46%, #7d2833, transparent 75%), linear-gradient(170deg, #581d28, #40151f);
+  }
+  .breath .ch > p {
+    color: #e8bdb4;
+  }
+  .lamp i {
+    background: rgb(239 195 107 / 0.2);
+  }
+  .lamp i:last-of-type {
+    background: radial-gradient(circle at 36% 30%, #fff3d4, #f3cd80 72%, #dfae58);
+  }
+  .lamp b {
+    color: #4a1720;
+  }
+  .breath .seg button {
+    color: #f0cfc4;
+  }
+
+  /* ---------- Today: sleep, a night of snow ---------- */
+  .sleep0 {
+    color: #eef6fb;
+    background: linear-gradient(180deg, #14314a, #235069);
+  }
+  .sleep0 p,
+  .sleep0 .ch > p,
+  .nights > button {
+    color: #cfe0ea;
+  }
+  .nights i {
+    background: linear-gradient(#cfe4ef, #8db8d0);
+  }
+  .nights .t i {
+    background: linear-gradient(#f6d58c, #d2434c);
+  }
+  .win0 > i {
+    background: linear-gradient(90deg, #8db8d0, #f6d58c);
+  }
+  .win0 button {
+    color: #235069;
+    background: #fff6e6;
+  }
+  .win0 button + button {
+    color: #b5661f;
+  }
+  .frz i {
+    color: #d5edf5;
+    background: #24566a;
+  }
+
+  /* ---------- Books: a log wall, a string of lights ---------- */
+  .lib {
+    --board-top: #e2ad73;
+    --board: #b9804b;
+    --board-low: #7c4d2b;
+    color: #fdf0dc;
+    background:
+      radial-gradient(46% 60% at 88% 92%, rgb(255 190 104 / 0.26), transparent 70%),
+      repeating-linear-gradient(180deg, rgb(0 0 0 / 0.2) 0 2px, rgb(255 220 180 / 0.05) 2px 5px, transparent 5px 46px),
+      linear-gradient(180deg, #5b3426, #43251c);
+  }
+  .shelf:not(:last-child)::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -38px;
+    height: 30px;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 30'%3E%3Cpath d='M0 2q30 20 60 0t60 0' fill='none' stroke='%23a9b98a' stroke-width='1.500'/%3E%3Cg%3E%3Cpath d='M12 9.500q3.500 5 0 9-3.500-4 0-9z' fill='%23ffd884'/%3E%3Cpath d='M30 12.500q3.500 5 0 9-3.500-4 0-9z' fill='%23f2656d'/%3E%3Cpath d='M48 9.500q3.500 5 0 9-3.500-4 0-9z' fill='%238fdcb4'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 120px 30px repeat-x;
+  }
+  .lib h2 .chip,
+  .lib h4 .chip {
+    color: #4a1720;
+    background: #f6dfae;
+  }
+
+  /* ---------- Countdown: the journey starts at night ---------- */
+  /* The night pictures (their words are light already) stay as they are. */
+  .trip:not([data-night]) {
+    color: #fff4de;
+  }
+  .trip:not([data-night])::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: linear-gradient(100deg, #7d3040 14%, #b5626a 56%, #f0b9a4);
+    mix-blend-mode: multiply;
+    box-shadow: var(--gold-thread);
+  }
+
+  /* ---------- Boards and paper ---------- */
+  .pol,
+  .vi:not(.wd) {
+    background: #fff6e6;
+  }
+  .wd {
+    background: #f3dcae;
+  }
+  .vb {
+    background: radial-gradient(rgb(239 195 107 / 0.2) 1px, transparent 1.4px) 0 0/22px 22px, #143c2f;
+  }
+  .goal {
+    background: radial-gradient(320px 220px at 100% 0, color-mix(in srgb, var(--c), transparent 80%), transparent), var(--card);
+  }
+  .gi,
+  .goal small em,
+  .note small em {
+    color: color-mix(in srgb, var(--c), #fff 46%);
+  }
+}
+
+:root[data-theme="christmas"] .pp {
+  .modal,
+  .toast,
+  .timer,
+  .menu {
+    box-shadow: var(--gold-thread), 0 34px 80px -24px rgb(0 0 0 / 0.75);
+  }
+  .veil {
+    background: rgb(6 24 19 / 0.72);
+  }
+  .btn:not(.ghost2),
+  .task.first {
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.22), 0 8px 18px -8px rgb(150 24 34 / 0.9);
+  }
+}

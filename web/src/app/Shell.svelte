@@ -24,12 +24,14 @@
     type Overlay,
     type Pane,
     type PickListOptions,
+    type Route,
     type SelectionGroup,
     type SelectionItem,
     type SelectionSurface,
     type SidePanel,
     type UiPorts,
   } from "../lib/commands";
+  import { site } from "../lib/core/site";
   import { loadUuid5 } from "../lib/core/uuid5-chunk";
   import { AccountMenu } from "../lib/features/account";
   import { Calendar, loadBand, loadDraft, loadNight, loadTaskMenu } from "../lib/features/calendar";
@@ -60,7 +62,7 @@
   import { computerNotice, onFirstTask } from "./first-task";
   import { loadPalette } from "./palette-chunk";
   import { createPanel, guardPanel } from "./panel.svelte";
-  import { preloadAllWhenIdle, preloadWhenIdle } from "./preload";
+  import { preloadAllWhenIdle, preloadWhenIdle, releasePreloads } from "./preload";
   import { loadMessages, rejectNotice } from "./reject";
   import { revealQuery } from "./reveal";
   import { createRouter } from "./router.svelte";
@@ -77,7 +79,7 @@
   import { loadThemeWindow } from "./theme-window-chunk";
   import { loadOnboarding } from "./onboarding-chunk";
   import { loadTour, shouldAutoOpenTour } from "./tour-rule";
-  import { readThemeMirror, safeLocalStorage, writeThemeMirror } from "./theme-mirror";
+  import { readThemeMirror, safeLocalStorage, safeSessionStorage, writeThemeMirror } from "./theme-mirror";
   import { createSystemScheme, createThemeApplier, shouldWriteMirror, themeTarget } from "./theme.svelte";
   import { loadSettings } from "./settings-chunk";
   import { createCompletionCue, createDayClosedCue, createPreviewCue } from "./completion-cue";
@@ -91,6 +93,13 @@
   import { createHeadingFolds } from "./heading-folds";
   import { loadTrash } from "./trash-chunk";
   import { loadedGoals, loadGoals } from "./goal-chunk";
+  import { lang, mirrorLanguage, t } from "../lib/core/i18n";
+  import type { LifePage as LifePageId } from "../lib/life/pages";
+  import { isWide, lastPage, rememberPage, rememberWide, tabThenDevice } from "./last-page";
+  import { earlyKeys } from "./early-keys.svelte";
+  import { loadLife } from "./life-chunk";
+  import NavBar from "./nav/NavBar.svelte";
+  import NavRail from "./nav/NavRail.svelte";
   import { loadBillingBar } from "./billing-chunk";
 
   // The signed-in app (spec M1c §4.4): top bar, the main area (the calendar, M3a) with the
@@ -121,6 +130,7 @@
   /** This device's folded headings of descriptions (owner 2026-11-24). */
   const headingFolds = createHeadingFolds(device);
   const isDemo = untrack(() => demo);
+  const pageStore = tabThenDevice(isDemo ? null : (safeSessionStorage() ?? null), device);
   const staged = untrack(() => scene);
 
   // The result of an OAuth link flow comes in the start URL (`/app?linked=` / `?error=`): read it
@@ -133,7 +143,7 @@
   // A mount that starts on a plan's checkout never opens the welcome tour by itself: it would flash before the paywall
   // and come back after it.
   const startedOnPlan = pendingPlan !== null;
-  const router = createRouter(window, isDemo ? "/app/demo" : "/app/", staged?.pages);
+  const router = createRouter(window, isDemo ? "/app/demo" : "/app/", staged?.pages, () => lastPage(pageStore));
   onDestroy(router.dispose);
   if (location.search) history.replaceState(history.state, "", location.pathname + location.hash);
   // A consent request remembered before the sign-in (`connect-intent.ts`, AI assistants spec §1.2) opens its route, once.
@@ -150,7 +160,7 @@
   // The server needs a newer build (billing spec §5.3): the engine halted and keeps edits locally until a reload.
   $effect(() => {
     if (account.upgradeRequired)
-      untrack(() => notices.push({ message: "todopia was updated — reload to continue", action: { label: "Reload", command: "app.reload" } }));
+      untrack(() => notices.push({ message: t("todopia was updated — reload to continue"), action: { label: t("Reload"), command: "app.reload" } }));
   });
 
   // Pointer or keyboard on <html> (`data-input`): the focus rings and selection outlines are for the keyboard.
@@ -251,11 +261,11 @@
   // The right panel (lists, backlog, trash) as a wide screen's slot: hidden by the stored flag (a
   // narrow screen always has its Lists pane), `slotWidth` its width (the panel's `--sidebar-w`). A drag shows its width live
   // (`liveWidth`, once a frame) and commits it on release through the command; the CSS keeps the
-  // calendar at least 360 px and the panel within 240-560 (the same bounds as the handle's).
+  // calendar beside the side menu (`--nav-w`) at least 360 px and the panel within 240-560 (the same bounds as the handle's).
   const slotHidden = $derived(!narrow && view.hidden);
   let liveWidth = $state<number>();
   const slotWidth = $derived(
-    `max(${SIDEBAR_MIN_WIDTH}px, min(${liveWidth ?? view.width}px, 100vw - ${CALENDAR_MIN_WIDTH}px))`,
+    `max(${SIDEBAR_MIN_WIDTH}px, min(${liveWidth ?? view.width}px, 100vw - var(--nav-w) - ${CALENDAR_MIN_WIDTH}px))`,
   );
 
   // The calendar's per-device view state, handed to commands as `ctx.calendar` (Day on a narrow
@@ -299,7 +309,7 @@
   });
   // A dialog's chunk could not load (offline: before the hosts' idle preload, or the consent route's chunk): say so
   // instead of doing nothing silently.
-  const cantOpen = () => notices.push({ message: "Couldn't open the dialog. Check your connection and try again.", tone: "error" });
+  const cantOpen = () => notices.push({ message: t("Couldn't open the dialog. Check your connection and try again."), tone: "error" });
   async function ensureHosts(): Promise<boolean> {
     if (Hosts) return true;
     try {
@@ -369,7 +379,9 @@
   let goalsFailed = $state(false);
   // The goal dialog (goals plan Task 9): the chunk's `GoalDialog`, asked for by `ui.goalDialog` with or without the page
   // open; the chunk loads first when it is not in (a failed load says so).
-  let goalAsk = $state.raw<{ id?: string }>();
+  let goalAsk = $state.raw<Parameters<UiPorts["goalDialog"]>[0]>();
+  /** The goal in view: beside the sidebar, or on a page of its own among the life pages (`/app/goals/<id>`, ADR 0100). */
+  const pageGoal = $derived(router.route.name === "page" ? router.route.goal : undefined);
   function mountGoals() {
     goalsFailed = false;
     loadGoals().then(
@@ -378,7 +390,7 @@
     );
   }
   $effect(() => {
-    if (openedGoal !== undefined && !Goals && !loadedGoals()) untrack(mountGoals);
+    if ((openedGoal ?? pageGoal) !== undefined && !Goals && !loadedGoals()) untrack(mountGoals);
   });
   // The external event whose popover is open (`openEvent`, spec 2026-11-27 §5.4); the task editor opening closes it.
   const events = createEventPort();
@@ -477,6 +489,7 @@
   const ui: UiPorts = {
     route: () => router.route,
     navigate: (r) => router.navigate(r),
+    back: () => router.navigate(base),
     confirm: async (o) => ((await ensureHosts()) ? (confirmHost?.confirm(o) ?? false) : false),
     // In a microtask: this runs inside a command's `run`, and moving the focus there would blur the
     // focused field, whose blur may commit (a rename) and so nest `commands.run` (ADR 0005). A
@@ -527,7 +540,7 @@
           // scrolls it into view once its ribbon has re-measured).
           else if (t.kind === "calendarDraft") calendarHost?.openDraftAtSlot();
           // The narrow pane switch runs `nav.calendar` too: its arrow keys keep the focus on it.
-          else if (!(document.activeElement as HTMLElement | null)?.closest('[role="radiogroup"][aria-label="Pane"]')) calendarHost?.focusScroller();
+          else if (!(document.activeElement as HTMLElement | null)?.closest(`[role="radiogroup"][aria-label="${CSS.escape(PANE_LABEL)}"]`)) calendarHost?.focusScroller();
           return;
         }
         // The sidebar is `display: none` while the calendar pane shows: show it first, synchronously
@@ -568,10 +581,11 @@
       logAsk = undefined;
     },
     closeGoal: () => {
-      openedGoal = undefined;
+      if (pageGoal !== undefined) router.navigate({ name: "page", page: "goals" });
+      else openedGoal = undefined;
       logAsk = undefined;
     },
-    goal: () => openedGoal,
+    goal: () => pageGoal ?? openedGoal,
     goalDialog: (o) => {
       goalAsk = o;
       if (!Goals && !loadedGoals()) mountGoals();
@@ -628,8 +642,17 @@
     attach: (kind) => editorHost?.attach(kind),
   };
 
+  // The pages beside the calendar (ADR 0097). `base`: the place on screen, the calendar (`home`) or a page; the settings
+  // and an assistant's consent page lie over it and go back to it.
+  let base = $state.raw<Route>(untrack(() => (router.route.name === "page" ? router.route : router.route.name === "home" ? { name: "home" } : (lastPage(pageStore) ?? { name: "home" }))));
+  $effect.pre(() => {
+    const shown = router.route;
+    if (shown.name === "home" || shown.name === "page") untrack(() => ((base = shown), rememberPage(pageStore, shown)));
+  });
+  const onPage = $derived(base.name === "page" ? base : undefined);
+
   /** A phone's calendar with its lists beneath: not under a goal's page, nor for the backlog or the trash. */
-  const sheeted = $derived(narrow && staged === undefined && panel.current === "lists" && (pane === "lists" || openedGoal === undefined));
+  const sheeted = $derived(narrow && staged === undefined && onPage === undefined && panel.current === "lists" && (pane === "lists" || openedGoal === undefined));
   const sheetAt = $derived<SheetAt>(pane === "lists" ? "full" : sheetOpen ? "half" : "strip");
   /** The sheet's places are the commands': the whole lists, the calendar, the lists under it. */
   const setSheet = (at: SheetAt) => {
@@ -638,7 +661,7 @@
     if (sheetOpen !== (at === "half")) commands?.run("sidebar.toggleHidden");
   };
   // A phone's back gesture closes, one at a time, what the shell shows over the calendar (dialogs and popovers ask for their own).
-  const backs = $derived(narrow && staged === undefined && (openedGoal !== undefined || panel.current !== "lists" || pane === "lists" || sheetOpen));
+  const backs = $derived(narrow && staged === undefined && onPage === undefined && (openedGoal !== undefined || panel.current !== "lists" || pane === "lists" || sheetOpen));
   $effect(() => {
     if (!backs) return;
     return onBack(() => {
@@ -666,13 +689,107 @@
     return (el?.closest("[data-surface]")?.getAttribute("data-surface") ?? undefined) as SelectionSurface | undefined;
   }
 
+  const PANE_LABEL = t("Pane");
   const PANES: readonly SegmentedOption<Pane>[] = [
-    { value: "lists", label: "Lists" },
-    { value: "calendar", label: "Calendar" },
+    { value: "lists", label: t("Lists") },
+    { value: "calendar", label: t("Calendar") },
   ];
 
   const engine = $derived(account.engine);
   const route = $derived(router.route);
+
+  /** The calendar and the lists mount on their first visit, then stay: a start on Today never builds them. */
+  let calendarSeen = $state(untrack(() => base.name === "home"));
+  $effect.pre(() => {
+    if (base.name === "home") calendarSeen = true;
+  });
+  /** A page was open: the calendar then arrives as the pages do. At the app's start it stands there at once. */
+  let wasOnPage = $state(false);
+  $effect(() => {
+    if (onPage) wasOnPage = true;
+  });
+  /** The place changed since the start: a page then takes the focus, as after any click on a link. */
+  let pagesOpened = $state(false);
+  $effect(() => {
+    void base;
+    return () => void (pagesOpened = true);
+  });
+  let navWide = $state(isWide(device));
+  /** The menu folds or unfolds: only then the frame glides with it. The menu itself comes at once, with the account's settings. */
+  let navFolds = $state(false);
+  const setNavWide = (wide: boolean) => ((navFolds = true), (navWide = wide), rememberWide(device, wide));
+  const navShown = $derived(!isDemo && !!engine && !preferences(engine, account.account?.userId).navHidden);
+  /** The menu's foot, where the gear is. */
+  let navFoot = $state<HTMLElement | null>(null);
+  const barOff = $derived(onPage !== undefined && navShown);
+  /** What the menu takes of the window's left, in px (`NavRail`: its width and its margin). */
+  const navTakes = $derived(!navShown || narrow ? 0 : navWide ? 216 : 64);
+
+  let Life = $state.raw<typeof import("../lib/features/life")>();
+  let life = $state.raw<import("../lib/features/life").LifeSession>();
+  let lifeFailed = $state(false);
+  /** What of the life pages opens over everything: quick add, the money's forms. */
+  const lifeOverlay = $derived(overlay === "jot" || overlay === "account" || overlay === "transfer" ? overlay : null);
+  /** The session starts with the first page or the first jotted line, once this device has the account's rows. */
+  const lifeWanted = $derived(onPage !== undefined || lifeOverlay !== null);
+  $effect(() => {
+    if (!lifeWanted || life || lifeFailed || !engine || !commands || inboxId(engine) === undefined) return;
+    const [e, c] = [engine, commands];
+    untrack(() => void openLife(e, c));
+  });
+  async function openLife(e: SyncEngine, c: NonNullable<typeof commands>) {
+    try {
+      const m = await loadLife();
+      const [session] = await Promise.all([
+        m.startLife({
+          engine: e,
+          commands: c,
+          language: lang(),
+          habits: () => {
+            const { hour12, weekStart } = preferences(e, account.account?.userId);
+            return { hour12, firstDay: weekStart % 7 };
+          },
+          taskMinutes: () => preferences(e, account.account?.userId).defaultDurationMin,
+          weather: () => {
+            const { weather, weatherPlace, temperatureUnit } = preferences(e, account.account?.userId);
+            return weatherPlace && { ...weatherPlace, unit: temperatureUnit, isShown: weather !== "off" };
+          },
+          onproblem: (what) => notices.push({ message: LIFE_PROBLEMS[what], tone: "error" }),
+        }),
+        onPage && m.preparePage(onPage.page, themeId),
+      ]);
+      if (engine !== e || life) return session.dispose();
+      Life = m;
+      life = session;
+    } catch (error) {
+      console.warn("app: the life pages did not load", error);
+      if (onPage) lifeFailed = true; // the page says so, with Retry
+      if (lifeOverlay) {
+        overlay = null;
+        cantOpen();
+      }
+    }
+  }
+  const earlyJot = earlyKeys({ isOpen: () => overlay === "jot", isLoading: () => !life, close: () => (overlay = null) });
+  // What hangs on a calendar's card goes with the calendar (as for a goal's page, `ui.openGoal`).
+  $effect(() => {
+    if (onPage === undefined) return;
+    untrack(() => {
+      if (editorHost?.inCalendar()) editor.port.closeEditor();
+      events.close();
+    });
+  });
+  // The first page is drawn, or it is the calendar after all: now the rest may load.
+  $effect(() => {
+    if (life || lifeFailed || base.name === "home") requestAnimationFrame(() => releasePreloads());
+  });
+  const LIFE_PROBLEMS = {
+    full: t("Your storage is full: this picture stays on this device only."),
+    refused: t("This picture could not be saved to your account; it stays on this device only."),
+    "too-large": t("This text is too long to be saved."),
+  };
+  /** A pointer or the focus on a page's place in the menu: fetch what it needs before the click. */
+  const nearPage = (page: LifePageId) => void loadLife().then((m) => m.preparePage(page, themeId)).catch(() => {});
 
   // The Title case preference (a synced setting) as one attribute on the root element, which
   // `app.css` turns into `text-transform: capitalize` for every `[data-task-title]`. On `<html>` so
@@ -739,6 +856,7 @@
   // a failed load (offline) is tried again on the next change, as every chunk of the shell.
   const appIconStyle = $derived(engine ? preferences(engine, account.account?.userId).appIcon : "plastic");
   $effect(() => {
+    if (site.mark) return; // the site wears its own (`site-dress.ts`)
     const style = appIconStyle;
     const choice = themeChoice ?? bootTheme;
     const dark = scheme.dark;
@@ -755,11 +873,18 @@
   $effect(() => {
     if (shouldWriteMirror(themeChoice)) writeThemeMirror(device ?? undefined, themeChoice);
   });
+  // A language chosen on another device: this one starts in it next time, never under the person's hands (ADR 0098 §4).
+  $effect(() => {
+    const row = engine?.settingsOf(account.account?.userId ?? "");
+    if (row && !isDemo) mirrorLanguage(row.language);
+  });
   /** A try-on (`null` ends it): the theme window's and Settings → Appearance's tiles. */
   function setPreviewTheme(id: string | null) {
     previewTheme = id;
     if (id !== null) themeApplier.retry();
   }
+  // For `scripts/life-shots.mjs`: any theme on a dev stand without changing the account's; a build leaves it out.
+  if (import.meta.env.DEV) Object.assign(globalThis, { tpPreviewTheme: setPreviewTheme });
   // The top bar's theme window (a lazy chunk, preloaded at idle): the Theme button toggles it.
   let themeAnchor = $state<HTMLElement | null>(null);
   let calendarsSlot = $state<HTMLElement | undefined>(undefined);
@@ -907,7 +1032,7 @@
           console.warn("app: the billing bar did not load", e);
           if (overlay !== "paywall") return;
           overlay = null;
-          notices.push({ message: "Couldn't open the plans. Check your connection and try again.", tone: "error" });
+          notices.push({ message: t("Couldn't open the plans. Check your connection and try again."), tone: "error" });
         },
       );
   });
@@ -945,6 +1070,8 @@
     preloadWhenIdle(() => Promise.resolve(r.attachments.start())); // a no-op once disposed
     return () => {
       off();
+      life?.dispose();
+      life = undefined;
       c.dispose();
       r.search.dispose();
       r.attachments.dispose();
@@ -1002,7 +1129,7 @@
   $effect(() => {
     if (goalsFailed && goalAsk !== undefined && !Goals && !loadedGoals()) {
       goalAsk = undefined;
-      notices.push({ message: "The goal dialog could not load.", tone: "error" });
+      notices.push({ message: t("The goal dialog could not load."), tone: "error" });
     }
   });
   guardSelection(selection, () => route, () => engine);
@@ -1073,7 +1200,7 @@
     // gesture's and a lifted card's `Esc` prevent the default, so they never reach here. A popover on the goal page
     // takes `Esc` on the window too, after this listener (registered later): an open one keeps the page.
     if (e.key !== "Escape" || e.isComposing || ownsEscape(e.target)) return;
-    if (openedGoal !== undefined && (!narrow || pane === "calendar") && !popoverOpen() && !document.querySelector("[data-popover]")) {
+    if ((pageGoal !== undefined || (openedGoal !== undefined && (!narrow || pane === "calendar"))) && !popoverOpen() && !document.querySelector("[data-popover]")) {
       e.preventDefault();
       commands.run("goal.close");
       return;
@@ -1108,32 +1235,41 @@
   onpointerdowncapture={selection.press}
   onpointerupcapture={selection.release}
   onpointercancelcapture={selection.release}
-  onkeydowncapture={selection.key}
+  onkeydowncapture={(e) => {
+    // What was typed on a life page a moment ago is part of what ⌘Z takes back.
+    if (e.metaKey || e.ctrlKey) life?.flush();
+    selection.key();
+  }}
   onclick={selection.click}
   oncontextmenucapture={(e) => selection.menu(e.target)}
 />
 
-<div class="shell" style:--foot={sheeted ? `${STRIP_PX}px` : undefined} style:--lists="{LISTS * 100}%" data-testid="shell" bind:this={shellEl}>
-  <header class="bar" class:demo={isDemo} bind:this={barEl}>
+<div class="shell" class:life={onPage !== undefined} class:returns={wasOnPage} class:with-nav={navShown} style:--nav-w="{navTakes}px" style:--foot={sheeted ? `${STRIP_PX}px` : undefined} style:--lists="{LISTS * 100}%" data-testid="shell" bind:this={shellEl}>
+  {#if navShown && commands && !narrow}
+    <NavRail {commands} at={base} wide={navWide} inSettings={route.name === "settings"} bind:foot={navFoot} onwide={setNavWide} onnear={nearPage} />
+  {/if}
+  <div class="frame" class:folds={navFolds} ontransitionend={(e) => e.target === e.currentTarget && (navFolds = false)}>
+  <!-- The bar is the calendar's: a page has all it needs in the menu (owner 2027-01-01). Without the menu it stays, or nothing would lead back. -->
+  <header class="bar" class:demo={isDemo} class:off={barOff} bind:this={barEl}>
     <span class="wordmark"
       ><MascotSlot
         bind:this={mascotSlot}
-        on={mascotPrefs?.mascot ?? true}
+        on={(mascotPrefs?.mascot ?? true) && !barOff && !site.mark}
         sounds={mascotPrefs?.mascotSounds ?? true}
         lighting={mascotPrefs?.mascotLighting ?? "soft"}
         theme={themeId}
         iconStyle={appIconStyle}
         still={isDemo}
-      /><span class="wordmark-text">todopia</span></span
+      /><span class="wordmark-text">{site.name}</span></span
     >
     {#if !narrow || !staged}
       <!-- The calendar's toolbar (UX polish 2026-11-19: one row of chrome, not two; a phone's too, in short, 2026-12-23). -->
-      <div class="bar-calendar" class:in-goal={openedGoal !== undefined} class:away={narrow && pane !== "calendar"} bind:this={barCalendar}></div>
+      <div class="bar-calendar" class:off={onPage !== undefined} class:in-goal={openedGoal !== undefined} class:away={narrow && pane !== "calendar"} bind:this={barCalendar}></div>
     {/if}
     {#if narrow && commands && staged}
       <!-- A landing scene shows one or the other whole; a phone has its lists in a sheet under the calendar (`ListsSheet`). -->
       <Segmented
-        label="Pane"
+        label={PANE_LABEL}
         options={PANES}
         value={pane}
         onselect={(p) => commands.run(p === "lists" ? "nav.lists" : "nav.calendar")}
@@ -1147,39 +1283,40 @@
           class:warn={!engine.durable}
           data-sync={engine.status}
           data-pending={engine.pending}
-          title={engine.durable ? undefined : "Changes are not saved on this device"}
+          title={engine.durable ? undefined : t("Changes are not saved on this device")}
         >
-          {syncLabel(engine.status, engine.pending) || (engine.durable ? "" : "Not saved on this device")}
+          {syncLabel(engine.status, engine.pending) || (engine.durable ? "" : t("Not saved on this device"))}
         </span>
       {/if}
       {#if Bill && access && commands}<Bill.TrialChip {access} {commands} />{/if}
       {#if commands}
         {#if narrow}
-          <IconButton label="Search or run a command" onclick={() => commands.run("app.palette")}><Icon name="search" /></IconButton>
+          <IconButton label={t("Search or run a command")} onclick={() => commands.run("app.palette")}><Icon name="search" /></IconButton>
         {:else}
           <!-- The app's tools (quiet UI): uniform 15px icon buttons — command palette, calendars, theme, settings. -->
           <span class="tools">
-            <IconButton label="Commands and search" shortcut={commands.keyFor("app.palette")} onclick={() => commands.run("app.palette")}
+            <IconButton label={t("Commands and search")} shortcut={commands.keyFor("app.palette")} onclick={() => commands.run("app.palette")}
               ><Icon name="command" size={15} /></IconButton
             >
             <!-- Wide-screen slot for the calendar's Calendars toggle (portalled from Calendar.svelte so the button,
                  attention dot and popover anchor stay in one place). -->
-            <span class="calendars-slot" bind:this={calendarsSlot}></span>
+            <span class="calendars-slot" class:off={onPage !== undefined} bind:this={calendarsSlot}></span>
             <span class="theme-anchor" bind:this={themeAnchor}
-              ><IconButton label="Theme" onclick={toggleThemes}><Icon name="theme" size={15} /></IconButton></span
+              ><IconButton label={t("Theme")} onclick={toggleThemes}><Icon name="theme" size={15} /></IconButton></span
             >
             <!-- The gear opens the settings screen, as everyone expects (top bar controls 2026-11-30), and from there leads back. -->
-            {#if route.name === "settings" || commands.available("nav.settings")}
+            <!-- With the side menu it is the menu's, at its foot. -->
+            {#if !navShown && (route.name === "settings" || commands.available("nav.settings"))}
               {@const inSettings = route.name === "settings"}
-              <IconButton label={inSettings ? "Back to planner" : "Settings"}
+              <IconButton label={inSettings ? t("Back to planner") : t("Settings")}
                 shortcut={inSettings ? undefined : commands.keyFor("nav.settings")} active={inSettings} onclick={() => commands.run(inSettings ? "nav.home" : "nav.settings")}
                 ><Icon name="settings" size={15} /></IconButton
               >
             {/if}
             <!-- The sidebar's toggle, the last of the tools, the account at the bar's edge (owner 2026-12-22): drawn lit while
                  the panel shows; none on a narrow screen (the Pane switch). It stays over the settings dialog, where the
-                 command is off, so the bar does not jump (owner 2026-11-30). -->
-            {#if route.name === "settings" || commands.available("sidebar.toggleHidden")}
+                 command is off, so the bar does not jump (owner 2026-11-30), unless they lie over a page, which has no panel. -->
+            {#if (route.name === "settings" && onPage === undefined) || commands.available("sidebar.toggleHidden")}
               <span class="sidebar-toggle"
                 ><IconButton label={commands.title("sidebar.toggleHidden")}
                   shortcut={commands.keyFor("sidebar.toggleHidden")} active={!slotHidden} onclick={() => commands.run("sidebar.toggleHidden")}
@@ -1197,7 +1334,7 @@
         {:else if isDemo}
           <!-- The demo's way out (ADR 0042): the landing frames it, so the account opens in the whole tab. -->
           <!-- eslint-disable-next-line svelte/no-useless-mustaches -- the mustache keeps the space Svelte trims at a tag's start -->
-          <a class="signup" href="/app/signup" target="_top">Sign up<span class="signup-free">{" free"}</span></a>
+          <a class="signup" href="/app/signup" target="_top">{t("Sign up")}<span class="signup-free">{" "}{t("free")}</span></a>
         {:else if commands}
           <AccountMenu email={account.account?.email ?? ""} {commands} plan={Bill && access ? Bill.accountPlan(access) : undefined} />
         {/if}
@@ -1209,7 +1346,28 @@
 
   {#if engine && commands && zones && runtime}
     {#key commands}
-      <div class="body" class:resizing={liveWidth !== undefined} class:sidebar-hidden={slotHidden} class:sheeted class:sheet-open={sheeted && sheetAt === "half" && listsSheet?.isRested() === true}>
+      {#snippet goalHost(goalId: string, beside: boolean)}
+        {@const G = Goals ?? loadedGoals()}
+        {#if G}
+          <G.GoalHost {engine} {commands} search={runtime.search} zones={beside ? zones : undefined} {goalId} {beside} {logAsk} userId={account.account?.userId} theme={themeId} fanfare={goalFanfare} fanfareSoon={goalFanfareSoon} onclose={ui.closeGoal} />
+        {:else if goalsFailed}
+          <p class="goal-wait" role="alert">{t("Goal could not load.")} <button type="button" onclick={mountGoals}>{t("Retry")}</button></p>
+        {:else}
+          <p class="goal-wait" role="status">{t("Loading…")}</p>
+        {/if}
+      {/snippet}
+      {#snippet goalPage()}{#if onPage?.goal !== undefined}{@render goalHost(onPage.goal, false)}{/if}{/snippet}
+      {#if onPage}
+        <div class="life-slot">
+          {#if Life && life}
+            <Life.LifePage session={life} {commands} page={onPage.page} area={onPage.area} theme={themeId} arrived={pagesOpened} within={onPage.goal === undefined ? undefined : goalPage} />
+          {:else if lifeFailed}
+            <p class="goal-wait" role="alert">{t("This page could not load.")} <button type="button" onclick={() => (lifeFailed = false)}>{t("Retry")}</button></p>
+          {/if}
+        </div>
+      {/if}
+      {#if calendarSeen}
+      <div class="body" hidden={onPage !== undefined} class:resizing={liveWidth !== undefined} class:sidebar-hidden={slotHidden} class:sheeted class:sheet-open={sheeted && sheetAt === "half" && listsSheet?.isRested() === true}>
         <main class="main" class:covered={sheeted && covered} hidden={narrow && pane !== "calendar" && !sheeted}>
           {#snippet mottoCenter(settle: () => void)}
             {#if Motto && showMotto}<Motto bind:this={mottoLine} text={motto} {commands} />{/if}
@@ -1240,23 +1398,14 @@
               openOn={calendarOpenOn}
             />
           </div>
-          {#if openedGoal !== undefined}
-            {@const G = Goals ?? loadedGoals()}
-            {#if G}
-              <G.GoalHost {engine} {commands} search={runtime.search} {zones} goalId={openedGoal} {logAsk} userId={account.account?.userId} theme={themeId} fanfare={goalFanfare} fanfareSoon={goalFanfareSoon} onclose={ui.closeGoal} />
-            {:else if goalsFailed}
-              <p class="goal-wait" role="alert">Goal could not load. <button type="button" onclick={mountGoals}>Retry</button></p>
-            {:else}
-              <p class="goal-wait" role="status">Loading…</p>
-            {/if}
-          {/if}
+          {#if openedGoal !== undefined}{@render goalHost(openedGoal, true)}{/if}
         </main>
         {#if Resizer && !narrow && !view.hidden}
-          <Resizer {commands} width={liveWidth ?? view.width} onlive={(px) => (liveWidth = px)} />
+          <Resizer beside={navTakes} {commands} width={liveWidth ?? view.width} onlive={(px) => (liveWidth = px)} />
         {/if}
         <!-- The sidebar stays mounted under the trash (its DOM state: drafts, scroll, windowing). -->
         <ListsSheet bind:this={listsSheet} on={sheeted} at={sheetAt} onat={setSheet} dragging={sheetDrag} storage={device}
-          away={sheetAway} label="Inbox" count={sidebar?.inboxCount() ?? 0} {zones}
+          away={sheetAway} label={t("Inbox")} count={sidebar?.inboxCount() ?? 0} {zones}
           ondropped={(y, top) => calendarHost?.keepAbove(y, top)}>
         <Sidebar
           bind:this={sidebar}
@@ -1288,6 +1437,7 @@
           <Hosts.TrashHost bind:this={trashHost} {engine} {commands} width={slotWidth} hidden={(narrow && pane !== "lists") || slotHidden} />
         {/if}
       </div>
+      {/if}
       <TaskEditorHost bind:this={editorHost} {engine} {commands} {notifications} folds={headingFolds} isCollapsed={view.isCollapsed} attachments={runtime.attachments} notify={ui.notify} {editor} {narrow} {zones} userId={account.account?.userId} picked={editorPicked} onunpick={unpickEditor} />
       <EventPopoverHost {engine} {events} zone={deviceZone()} hour12={preferences(engine, account.account?.userId).hour12} />
       <!-- The settings screen is a dialog over the planner (settings polish 2026-11-21): the planner stays
@@ -1313,6 +1463,17 @@
     {/key}
   {/if}
 
+  {#if navShown && commands && narrow}
+    <NavBar {commands} at={base} onnear={nearPage} />
+  {/if}
+  </div>
+
+  {#if Life && life && commands}
+    {#key life}
+      <Life.LifeOverlays session={life} theme={themeId} open={lifeOverlay} typed={earlyJot.text} onclose={() => (overlay = null)} onaccount={() => commands?.run("nav.page", { page: "money" })} />
+    {/key}
+  {/if}
+
   {#if Hosts}
     <Hosts.ConfirmHost bind:this={confirmHost} />
     <Hosts.ListPickerHost bind:this={pickerHost} {engine} />
@@ -1327,7 +1488,7 @@
     {@const G = Goals ?? loadedGoals()}
     {#if G}
       {#key goalAsk}
-        <G.GoalDialog {engine} {commands} id={goalAsk.id} userId={account.account?.userId} onclose={() => (goalAsk = undefined)} />
+        <G.GoalDialog {engine} {commands} id={goalAsk.id} area={goalAsk.area} onpage={onPage !== undefined} userId={account.account?.userId} onclose={() => (goalAsk = undefined)} />
       {/key}
     {/if}
   {/if}
@@ -1345,14 +1506,14 @@
     {/key}
   {/if}
   {#if WelcomeTour && overlay === "onboarding" && runtime}
-    <WelcomeTour commands={runtime.commands} theme={themeId} onclose={() => (overlay = null)} />
+    <WelcomeTour commands={runtime.commands} theme={themeId} money={() => import("./tour-money").then((m) => m.openTourMoney())} onclose={() => (overlay = null)} />
   {/if}
   {#if Connect && route.name === "connect"}
-    <Connect request={route.request} onclose={() => router.navigate({ name: "home" })} />
+    <Connect request={route.request} onclose={() => router.navigate(base)} />
   {/if}
   {#if ThemeWindow && overlay === "themes" && runtime && !narrow}
     <ThemeWindow
-      anchor={themeAnchor}
+      anchor={barOff ? navFoot : themeAnchor}
       commands={runtime.commands}
       choice={themeChoice ?? bootTheme}
       systemDark={scheme.dark}
@@ -1374,10 +1535,57 @@
 <style>
   .shell {
     display: flex;
-    flex-direction: column;
     height: 100dvh;
     background: var(--theme-sidebar-bg, color-mix(in oklch, var(--sidebar) 48%, var(--background)));
     color: var(--foreground);
+  }
+  /* The top bar over the calendar or a page; the side menu stands beside both. */
+  .frame {
+    display: flex;
+    /* All that the menu leaves, by number: a dialog's host whose styles are still on the way would stand in this row for a
+       moment and narrow the calendar in the middle of a jump (Safari, 2027-01-01). */
+    flex: none;
+    width: calc(100% - var(--nav-w));
+    flex-direction: column;
+  }
+  /* With the menu's own (`NavRail`). */
+  @media (prefers-reduced-motion: no-preference) {
+    .folds {
+      transition: width 260ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+  }
+  /* A life page: its look (`features/life/look`) colours the whole window, the menu and the bar with it. */
+  .shell.life {
+    background: var(--life-page, var(--background));
+    --nav-bar: var(--card);
+  }
+  .life-slot {
+    flex: 1;
+    min-height: 0;
+  }
+  /* No bar over the page: it begins where the menu does, clear of a phone's notch. */
+  .with-nav .life-slot {
+    --page-top: max(var(--space-2), env(safe-area-inset-top, 0px));
+  }
+  /* The installed app's title bar (ADR 0079): the window is held by the strip its buttons stand in. */
+  @media (display-mode: window-controls-overlay) {
+    .with-nav .life-slot {
+      display: flex;
+      flex-direction: column;
+      --page-top: 0px;
+    }
+    .with-nav .life-slot::before {
+      content: "";
+      flex: none;
+      height: max(var(--space-2), env(titlebar-area-height, 0px));
+      -webkit-app-region: drag;
+    }
+  }
+  .body[hidden],
+  .bar.off,
+  .calendars-slot.off,
+  .bar-calendar.off {
+    display: none;
   }
   .bar {
     display: flex;
@@ -1406,7 +1614,7 @@
   @media (display-mode: window-controls-overlay) {
     .bar {
       height: max(2.75rem, env(titlebar-area-height, 0px));
-      padding-left: calc(env(titlebar-area-x, 0px) + var(--space-2));
+      padding-left: calc(max(env(titlebar-area-x, 0px) - var(--nav-w), 0px) + var(--space-2));
       padding-right: calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100vw) + var(--space-2));
       -webkit-app-region: drag;
     }
@@ -1552,6 +1760,33 @@
     display: flex;
     flex: 1;
     min-height: 0;
+  }
+  /* The calendar stays mounted under a page; each time it is shown again the browser starts this anew. The movement of
+     `pp-page` (`features/life/ui/ui.css`). */
+  .shell.returns :is(.body, .bar:not(.off)) {
+    animation: arrive 600ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  @keyframes arrive {
+    from {
+      opacity: 0;
+      transform: translateY(12px);
+    }
+  }
+  /* A phone's sheet of lists is measured and fixed in there: nothing moves under it. */
+  @media (max-width: 767px) {
+    .shell.returns :is(.body, .bar:not(.off)) {
+      animation-name: appear;
+    }
+  }
+  @keyframes appear {
+    from {
+      opacity: 0;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .shell.returns :is(.body, .bar) {
+      animation: none;
+    }
   }
   /* A drag shows its width live: no text selection, and the cursor stays a resize cursor over everything. */
   .body.resizing {

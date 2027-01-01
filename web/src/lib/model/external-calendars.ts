@@ -1,4 +1,5 @@
 import { create } from "@bufbuild/protobuf";
+import { t, tn } from "../core/i18n";
 import {
   CalendarAccountState,
   CalendarLoadState,
@@ -61,7 +62,7 @@ const isHue = (s: string): s is Hue => (HUES as readonly string[]).includes(s);
 export function eventLook(e: ExternalEvent, c: ExternalCalendar): { hue: Hue; hollow: boolean; title: string } {
   const hue = isHue(e.color) ? e.color : isHue(c.color) ? c.color : "neutral";
   const hollow = e.response === EventResponse.TENTATIVE || e.response === EventResponse.NEEDS_ACTION;
-  return { hue, hollow, title: e.busyOnly ? "Busy" : e.title };
+  return { hue, hollow, title: e.busyOnly ? t("Busy") : e.title };
 }
 
 /** The Calendars window's groups: every account (by creation) with its calendars (by order). */
@@ -121,12 +122,12 @@ export const CALENDARS_HELP = "https://todopia.app/help/calendars";
 
 /** An account's last successful fetch, for Settings → Connected calendars ("Updated 2 min ago"). */
 export function updatedAgo(lastMs: number | undefined, nowMs: number): string {
-  if (lastMs === undefined) return "Not updated yet";
+  if (lastMs === undefined) return t("Not updated yet");
   const min = Math.floor(Math.max(0, nowMs - lastMs) / 60_000);
-  if (min < 1) return "Updated just now";
-  if (min < 60) return `Updated ${min} min ago`;
+  if (min < 1) return t("Updated just now");
+  if (min < 60) return t("Updated {min} min ago", { min });
   const h = Math.floor(min / 60);
-  if (h < 24) return `Updated ${h} h ago`;
+  if (h < 24) return t("Updated {h} h ago", { h });
   const d = Math.floor(h / 24);
-  return `Updated ${d} ${d === 1 ? "day" : "days"} ago`;
+  return tn(d, "Updated {n} day ago", "Updated {n} days ago");
 }

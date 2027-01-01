@@ -1,5 +1,7 @@
 # api/billingapi
 
+- **Pay first** (`guest.go`, ADR 0111), mounted only for a site with `Deps.PayFirst`: `POST /api/billing/buy` (the checkout of Chill, without an account or the signed-in one's own), `GET /api/billing/purchase` (`{state, email}`, the address masked, for the browser with the cookie) and `POST /api/billing/purchase/claim` (signed in). The cookie `tp_purchase` is HttpOnly, its path `/api/billing`; it is no session.
+- **Two tills** (ADR 0113): `Deps.Till` is the site's. At Dodo the offer is `OfferDodo` (`404 not_sold` while that till is shut), and the checkout and `buy` answer `{"provider":"dodo","checkout_url","environment":"test"|"live",…}`; their bodies may say the page's `language`, for Dodo's form. `POST /api/billing/dodo/webhook` (`Deps.DodoWebhook`, on every site) is checked by the Standard Webhooks signature, with Paddle's answers. `GET /api/billing/receipts` → `{"tills":["dodo","paddle"]}`, the latest first, and `POST /api/billing/portal {"till":"dodo"}` (no body = Paddle) work on both sites: the receipts are where the money went. Tests: `guest_integration_test.go`, `cmd/server/sites_integration_test.go` `TestTheSiteDecidesTheTill`.
 - **What:** the HTTP surface of billing (spec `docs/specs/2026-12-04-billing-design.md` §5.3, §5.5, §5.6, ADR 0064).
   - `access.go`: the write gate the other API packages share, `Writable(ctx, qs, ws, now)` and
     `PaymentRequired(w)` (`402 {"error":"payment_required"}`); see `api/AGENTS.md`.

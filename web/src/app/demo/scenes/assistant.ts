@@ -1,7 +1,7 @@
 import { create } from "@bufbuild/protobuf";
 import { tick } from "svelte";
 import { uuidv7 } from "../../../lib/core/id";
-import { EntityKind, Op } from "../../../lib/core/pb/todopia/sync/v1/entities_pb";
+import { EntityKind, GoalMeasure, Op } from "../../../lib/core/pb/todopia/sync/v1/entities_pb";
 import { MutationSchema, type Mutation } from "../../../lib/core/pb/todopia/sync/v1/sync_pb";
 import { atWallTime, deviceZone, isoDate, localDay, nowInstant } from "../../../lib/core/time";
 import { createGoal } from "../../../lib/model/goal-edit";
@@ -165,7 +165,7 @@ export function assistantHands(s: Stage, engine: SyncEngine) {
         const { days, ...fields } = GOAL;
         const deadline = today.add({ days });
         back.unshift({ id, undo: () => create(MutationSchema, { id, entity: EntityKind.GOAL, op: Op.PURGE }) });
-        write(createGoal({ id, ...fields, prefix: "", milestones: [], startDate: isoDate(today), deadline: isoDate(deadline), sortKey: "a" }));
+        write(createGoal({ id, ...fields, prefix: "", milestones: [], measure: GoalMeasure.UNSPECIFIED, why: "", area: "", startDate: isoDate(today), deadline: isoDate(deadline), sortKey: "a" }));
         await openGoal(id);
         did({ title: GOAL.title, when: `by ${deadline.toLocaleString("en", { month: "long" })}`, subs: [] });
         await s.wait(1300);
@@ -185,7 +185,7 @@ export function assistantHands(s: Stage, engine: SyncEngine) {
       // From the goal's page each step goes to its time.
       await s.wait(1100);
       const steps = back.map((b) => b.id).filter((id) => id !== goalId);
-      await moving(steps, () => document.querySelector<HTMLElement>(".goal-page .back")?.click());
+      await moving(steps, () => document.querySelector<HTMLElement>(".goal-page .goal-back")?.click());
     },
   };
 }

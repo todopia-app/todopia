@@ -1,6 +1,7 @@
 <script lang="ts">
+  import { t } from "../../core/i18n";
   import type { Commands } from "../../commands";
-  import { goalProgress, goalsInOrder } from "../../model/goal";
+  import { goalProgress, isBySteps, goalsInOrder } from "../../model/goal";
   import { hueOf } from "../../model/list";
   import { pinnedGoalIds } from "../../model/settings";
   import type { SyncEngine } from "../../sync";
@@ -39,8 +40,9 @@
 
   const items = $derived(
     goalsInOrder(engine).map((g): GoalItem => {
-      const { progress } = goalProgress(engine, g);
-      return { g, hue: hueOf(g.color), progress, percent: Math.round(progress * 100) };
+      const { progress, current, of } = goalProgress(engine, g);
+      const percent = Math.round(progress * 100);
+      return { g, hue: hueOf(g.color), progress, percent, far: isBySteps(g) ? `${current} / ${of}` : `${percent}%` };
     }),
   );
   const open = $derived(items.filter((i) => i.progress < 1));
@@ -67,17 +69,17 @@
   <header class="head">
     <h3 id="goals-title" class="heading">
       <button type="button" class="toggle" aria-expanded={!collapsed} onclick={() => commands.run("sidebar.toggleCollapsed", { key: "goals" })}>
-        <span class="chev"><Icon name={collapsed ? "chevron-right" : "chevron-down"} size={14} /></span>Goals
+        <span class="chev"><Icon name={collapsed ? "chevron-right" : "chevron-down"} size={14} /></span>{t("Goals")}
       </button>
     </h3>
-    <IconButton label="New goal" onclick={() => commands.run("goal.new")}><Icon name="plus" size={14} /></IconButton>
+    <IconButton label={t("New goal")} onclick={() => commands.run("goal.new")}><Icon name="plus" size={14} /></IconButton>
   </header>
   {#if !collapsed}
     {#if items.length > 0}
       {#if Rows}
         <Rows {engine} {commands} {open} {reached} {pinned} {activeGoalId} {goalBar} />
       {:else if failed}
-        <button type="button" class="quiet empty" onclick={load}>Goals could not load · Retry</button>
+        <button type="button" class="quiet empty" onclick={load}>{t("Goals could not load · Retry")}</button>
       {:else}
         <!-- The rows' room while their chunk loads: one slot per open goal (as tall as a row) and one for "Reached". -->
         <div class="slots" aria-hidden="true">
@@ -87,7 +89,7 @@
       {/if}
     {/if}
     {#if synced}
-      <button type="button" class="quiet" class:empty={items.length === 0} onclick={() => commands.run("goal.new")}><Icon name="plus" size={14} />Add a goal</button>
+      <button type="button" class="quiet" class:empty={items.length === 0} onclick={() => commands.run("goal.new")}><Icon name="plus" size={14} />{t("Add a goal")}</button>
     {/if}
   {/if}
 </section>

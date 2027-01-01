@@ -15,6 +15,8 @@ import AssistantsSection from "./AssistantsSection.svelte";
 const ORIGIN = "https://todopia.app";
 const ADDRESS = `${ORIGIN}/mcp`;
 const NOW = Date.parse("2026-12-14T12:00:00Z");
+/** Both private pages closed to assistants, as on a new account. */
+const CLOSED = { money: false, journal: false };
 const ok = <T,>(value: T): AssistantResult<T> => ({ ok: true, value });
 
 const grant = (id: string, over: Partial<Grant> = {}): Grant => ({
@@ -42,7 +44,7 @@ const action = (id: string, over: Partial<Action> = {}): Action => ({
 
 const page20 = (from: number, next: string): ActionPage => ({ actions: Array.from({ length: 20 }, (_, i) => action(`a${from + i}`)), next });
 
-function setup(over: { client?: Partial<AssistantsClient>; grants?: Grant[]; actions?: ActionPage; commandsRun?: (id: string, a?: unknown) => unknown } = {}) {
+function setup(over: { client?: Partial<AssistantsClient>; grants?: Grant[]; actions?: ActionPage; chill?: boolean; commandsRun?: (id: string, a?: unknown) => unknown } = {}) {
   const client = {
     request: vi.fn(),
     decide: vi.fn(),
@@ -53,13 +55,13 @@ function setup(over: { client?: Partial<AssistantsClient>; grants?: Grant[]; act
     ...over.client,
   } as unknown as AssistantsClient & { grants: ReturnType<typeof vi.fn>; actions: ReturnType<typeof vi.fn> };
   const commandsRun = vi.fn(over.commandsRun ?? (() => "ran"));
-  const commands = { run: commandsRun, title: (id: string) => id } as unknown as Commands;
+  const commands = { run: commandsRun, title: (id: string) => id, available: () => over.chill ?? false } as unknown as Commands;
   const writeText = vi.fn(async (_s: string) => {});
   return { client, commandsRun, commands, clipboard: { writeText } };
 }
 
 async function mount(s: ReturnType<typeof setup>) {
-  return render(AssistantsSection, { props: { commands: s.commands, client: s.client, origin: ORIGIN, now: () => NOW, clipboard: s.clipboard } });
+  return render(AssistantsSection, { props: { sees: CLOSED, commands: s.commands, client: s.client, origin: ORIGIN, now: () => NOW, clipboard: s.clipboard } });
 }
 
 const deferred = <T,>() => {
@@ -198,6 +200,31 @@ describe("Connect", () => {
   });
 });
 
+describe("What assistants may see", () => {
+  it("Money and the Journal are closed, each says in a line what it opens, and its switch runs the command", async () => {
+    const { client, commands, commandsRun, clipboard } = setup();
+    const screen = await render(AssistantsSection, { props: { sees: { money: false, journal: true }, commands, client, origin: ORIGIN, now: () => NOW, clipboard } });
+    const list = screen.getByRole("list", { name: "What assistants may see" });
+    const money = list.getByRole("switch", { name: "Money" });
+    await expect.element(money).not.toBeChecked();
+    await expect.element(money).toHaveAccessibleDescription("They see your accounts and everything you spend and earn, and can write it down for you.");
+    const journal = list.getByRole("switch", { name: "Journal" });
+    await expect.element(journal).toBeChecked();
+    await userEvent.click(money);
+    expect(commandsRun).toHaveBeenCalledWith("settings.assistantsSee", { page: "money", on: true });
+    await userEvent.click(journal);
+    expect(commandsRun).toHaveBeenLastCalledWith("settings.assistantsSee", { page: "journal", on: false });
+  });
+
+  it("needs no connection to the server", async () => {
+    const offline = { ok: false, code: "offline" } as const;
+    const { client, commands, clipboard } = setup({ client: { grants: vi.fn(async () => offline), actions: vi.fn(async () => offline) } });
+    const screen = await render(AssistantsSection, { props: { sees: CLOSED, commands, client, origin: ORIGIN, now: () => NOW, clipboard } });
+    await expect.element(screen.getByText("AI assistants need a connection.")).toBeVisible();
+    await expect.element(screen.getByRole("switch", { name: "Money" })).toBeEnabled();
+  });
+});
+
 describe("Connected", () => {
   it("lists each connection with what it may do, when it connected and was last used, and its Disconnect", async () => {
     const s = setup({ grants: [grant("g1"), grant("g2", { name: "Claude Code", known: "claude-code", native: true, write: false })] });
@@ -288,6 +315,12 @@ describe("Recent changes", () => {
     expect(screen.getByRole("alert").elements()).toHaveLength(0);
   });
 
+  it("what was deleted for good is listed without an Undo", async () => {
+    const screen = await mount(setup({ actions: { actions: [action("a1", { tool: "delete_forever", summary: "Deleted 2 items for good", titles: ["Old plan"], final: true })], next: "" } }));
+    await expect.element(screen.getByText("Deleted 2 items for good", { exact: true })).toBeVisible();
+    expect(screen.getByRole("button", { name: /^Undo/ }).elements()).toHaveLength(0);
+  });
+
   it("Undo runs assistants.undo with the change, and the row reads 'Undone'", async () => {
     const d = deferred<{ ok: true }>();
     const s = setup({ actions: { actions: [action("a1", { summary: "Moved 30 tasks to tomorrow" })], next: "" }, commandsRun: () => d.promise });
@@ -343,10 +376,17 @@ describe("the default client", () => {
   it("talks to the server over fetch", async () => {
     const f = vi.fn(async (url: string) => new Response(JSON.stringify(url.endsWith("/grants") ? [] : { actions: [], next: "" }), { status: 200 }));
     vi.stubGlobal("fetch", f);
-    const screen = await render(AssistantsSection, { props: { commands: setup().commands } });
+    const screen = await render(AssistantsSection, { props: { sees: CLOSED, commands: setup().commands } });
     await expect.poll(() => f.mock.calls.length).toBe(2);
     expect(f.mock.calls.map((c) => c[0]).sort()).toEqual(["/api/assistants/actions", "/api/assistants/grants"]);
     await expect.element(screen.getByText("No assistant connected yet.")).toBeVisible();
     await screen.unmount();
+  });
+
+  it("on Chill one line stands in the place of the connect panel, and says that a connection is paused (ADR 0110)", async () => {
+    const s = setup({ grants: [grant("g1")], chill: true });
+    await mount(s);
+    await expect.element(page.getByText("AI assistants are in the full version.", { exact: false })).toBeVisible();
+    await expect.element(page.getByText("What you connected is paused, not deleted.", { exact: false })).toBeVisible();
   });
 });

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from "../../core/i18n";
   import { errorText, type AssistantResult, type Grant } from "../../assistants";
   import { Button } from "../../ui";
   import AssistantMark from "./AssistantMark.svelte";
@@ -15,31 +16,31 @@
     ondisconnect,
   }: { result: AssistantResult<Grant[]>; busy: string | undefined; now: number; ondisconnect: (g: Grant) => void } = $props();
 
-  const label = (g: Grant) => (g.native ? `${g.name} · on a computer` : g.name);
+  const label = (g: Grant) => (g.native ? t("{name} · on a computer", { name: g.name }) : g.name);
   const when = (g: Grant) => {
     const used = Date.parse(g.lastUsedAt);
-    const connected = `Connected ${dayMonth(Date.parse(g.createdAt), now)}`;
-    return Number.isNaN(used) ? connected : `${connected} · last used ${ago(used, now)}`;
+    const connected = t("Connected {date}", { date: dayMonth(Date.parse(g.createdAt), now) });
+    return Number.isNaN(used) ? connected : `${connected} · ${t("last used {ago}", { ago: ago(used, now) })}`;
   };
 </script>
 
 <div class="part">
-  <h4 class="title">Connected</h4>
+  <h4 class="title">{t("Connected")}</h4>
   {#if !result.ok}
     <p class="alert" role="alert">{errorText(result.code)}</p>
   {:else if result.value.length === 0}
-    <p class="empty-card">No assistant connected yet.</p>
+    <p class="empty-card">{t("No assistant connected yet.")}</p>
   {:else}
-    <ul class="card" aria-label="Connected assistants">
+    <ul class="card" aria-label={t("Connected assistants")}>
       {#each result.value as g (g.id)}
         <li class="row" data-grant={g.id}>
           <AssistantMark known={g.known} />
           <span class="text">
             <span class="name">{label(g)}</span>
-            <span class="note">{g.write ? "Can view and change" : "Can view"}</span>
+            <span class="note">{g.write ? t("Can view and change") : t("Can view")}</span>
             <span class="note">{when(g)}</span>
           </span>
-          <Button disabled={busy === g.id} onclick={() => ondisconnect(g)}>Disconnect<span class="sr"> {label(g)}</span></Button>
+          <Button disabled={busy === g.id} onclick={() => ondisconnect(g)}>{t("Disconnect")}<span class="sr"> {label(g)}</span></Button>
         </li>
       {/each}
     </ul>

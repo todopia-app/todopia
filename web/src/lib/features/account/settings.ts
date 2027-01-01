@@ -1,3 +1,4 @@
+import { formatList } from "../../core/i18n";
 import type { AuthErrorCode, Result, ProviderName } from "../../auth";
 import { providerName, type EffectOutcome, type RunOutcome } from "../../commands";
 
@@ -20,10 +21,7 @@ export function providerRows(enabled: readonly ProviderName[], linked: readonly 
 }
 
 /** "Google", "Google and GitHub", "Google, GitHub and LinkedIn". */
-export function joinNames(names: readonly string[]): string {
-  if (names.length <= 1) return names.join("");
-  return `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
-}
+export const joinNames = (names: readonly string[]): string => formatList(names);
 
 /** The outcome of `commands.run`: a command without an effect promise (or not run) is a success with nothing to show. */
 export function settle(r: RunOutcome): Promise<EffectOutcome> {

@@ -51,7 +51,7 @@ describe("trashEntries' work", () => {
       return jsWork(() => trashEntries(e, NOW));
     };
     const [half, full] = [await work(102), await work(204)];
-    expect.soft(full).toBeLessThanOrEqual(22_000);
+    expect.soft(full).toBeLessThanOrEqual(26_000); // the words through `core/i18n` are about 2,500 of them
     expect.soft(full / half).toBeLessThan(2.3);
   });
 });

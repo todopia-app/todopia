@@ -285,6 +285,13 @@ func changeFromRecord(c q.Change) (*pb.Change, error) {
 		}
 		out.Row = &pb.Change_GoalCheckin{GoalCheckin: m}
 		return out, nil
+	case pb.EntityKind_ENTITY_KIND_LIFE_RECORD:
+		m := new(pb.LifeRecord)
+		if err := proto.Unmarshal(c.Row, m); err != nil {
+			return nil, fmt.Errorf("decode change row: %w", err)
+		}
+		out.Row = &pb.Change_LifeRecord{LifeRecord: m}
+		return out, nil
 	}
 	fd := oneofArm(out.ProtoReflect().Descriptor(), "row", out.Entity)
 	if fd == nil {

@@ -1,5 +1,6 @@
 import { ListKind } from "../core/pb/todopia/sync/v1/entities_pb";
 import { liveLists } from "../model/list";
+import { listTitle } from "../model/list-name";
 import type { SyncEngine } from "../sync";
 
 // What the `ListPicker` shows (M2b spec §5.2): the live lists as a flat, ordered array, and the
@@ -19,7 +20,7 @@ type Tree = Pick<SyncEngine, "lists" | "listsIn" | "tasksIn">;
 export function listEntries(e: Tree): ListEntry[] {
   const out: ListEntry[] = [];
   const inbox = e.listsIn(null).find((l) => l.kind === ListKind.INBOX && !l.deletedAt);
-  if (inbox) out.push({ id: inbox.id, name: inbox.name, path: [], depth: 1 });
+  if (inbox) out.push({ id: inbox.id, name: listTitle(inbox), path: [], depth: 1 });
   const seen = new Set<string>();
   const walk = (parentId: string | null, path: string[]) => {
     for (const l of liveLists(e, parentId)) {

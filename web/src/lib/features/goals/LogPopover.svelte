@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount, untrack } from "svelte";
+  import { t } from "../../core/i18n";
   import { Popover } from "../../ui";
   import { editableValue, parseValue, type LogHint } from "./page";
 
@@ -70,7 +71,7 @@
     <p class="label">{label}</p>
     <div class="field-wrap">
       {#if prefix}<span class="affix prefix" aria-hidden="true">{prefix}</span>{/if}
-      <input bind:this={input} bind:value={text} class="field" type="text" inputmode="decimal" autocomplete="off" aria-label="Value" {onkeydown} />
+      <input bind:this={input} bind:value={text} class="field" type="text" inputmode="decimal" autocomplete="off" aria-label={t("Value")} {onkeydown} />
       {#if unit}<span class="affix unit" aria-hidden="true">{unit}</span>{/if}
     </div>
     <p class="hint" aria-live="polite">
@@ -79,8 +80,8 @@
       {/if}
     </p>
     <div class="actions">
-      <button type="button" class="cancel" onclick={onclose}>Cancel</button>
-      <button type="button" class="save" disabled={value === undefined} onclick={save}>Save <kbd aria-hidden="true">↵</kbd></button>
+      <button type="button" class="cancel" onclick={onclose}>{t("Cancel")}</button>
+      <button type="button" class="save" disabled={value === undefined} onclick={save}>{t("Save")} <kbd aria-hidden="true">↵</kbd></button>
     </div>
   </div>
 </Popover>

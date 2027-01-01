@@ -36,11 +36,11 @@ func ensureDevAccount(ctx context.Context, acc config.DevAccount, accounts *acco
 			return fmt.Errorf("dev account: access: %w", err)
 		}
 	}
+	snap, err := eng.Bootstrap(ctx, me.WorkspaceID)
+	if err != nil {
+		return fmt.Errorf("dev account: read the workspace: %w", err)
+	}
 	if created {
-		snap, err := eng.Bootstrap(ctx, me.WorkspaceID)
-		if err != nil {
-			return fmt.Errorf("dev account: read the new workspace: %w", err)
-		}
 		muts, err := devSeed(snap, time.Now(), localZone())
 		if err != nil {
 			return fmt.Errorf("dev account: example plan: %w", err)

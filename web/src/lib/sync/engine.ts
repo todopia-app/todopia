@@ -11,6 +11,7 @@ import {
   type ExternalEvent,
   type Goal,
   type GoalCheckin,
+  type LifeRecord,
   type List,
   type Tag,
   type Task,
@@ -43,6 +44,7 @@ import {
   externalEventStore,
   goalCheckinStore,
   goalStore,
+  lifeRecordStore,
   listStore,
   LiveRows,
   settingsStore,
@@ -189,11 +191,15 @@ export interface SyncEngine {
   readonly checkins: ReadonlyMap<string, GoalCheckin>;
   /** Reactive index read: the live check-ins of a goal (those trashed with it left out), in no particular order. Fresh array per call. */
   checkinsOf(goalId: string): readonly GoalCheckin[];
+  /** Reactive index read: the live tasks linked to a goal (its steps, notes and closed ones too), by sort key. Fresh array per call. */
+  stepsOf(goalId: string): readonly Task[];
   /**
    * Every settings row this device has received (the member's own, one per workspace). Same proxy
    * rules as `lists`. Settings rows are created by the server and only updated by clients.
    */
   readonly settings: ReadonlyMap<string, UserSettings>;
+  /** The life pages' records by id (ADR 0096); two of one collection and key may be here (`life/book.ts` picks). */
+  readonly lifeRecords: ReadonlyMap<string, LifeRecord>;
   /** Reactive. The settings row of a member, undefined until the bootstrap delivered it. */
   settingsOf(userId: string): UserSettings | undefined;
   /**
@@ -397,6 +403,7 @@ const SNAPSHOT_ROWS: Readonly<Record<Kind, (s: Snapshot) => readonly Entity[]>> 
   tag: (s) => s.tags,
   goal: (s) => s.goals,
   goal_checkin: (s) => s.goalCheckins,
+  life_record: (s) => s.lifeRecords,
   task_tag: (s) => s.taskTags,
   user_settings: (s) => s.userSettings,
   attachment: (s) => s.attachments,
@@ -419,6 +426,7 @@ class Engine implements SyncEngine {
   readonly #goals = goalStore();
   readonly #liveGoals = new LiveRows(this.#goals.visible);
   readonly #goalCheckins = goalCheckinStore();
+  readonly #lifeRecords = lifeRecordStore();
   readonly #taskTags = taskTagStore();
   readonly #settings = settingsStore();
   readonly #attachments = attachmentStore();
@@ -432,6 +440,7 @@ class Engine implements SyncEngine {
     tag: this.#tags,
     goal: this.#goals,
     goal_checkin: this.#goalCheckins,
+    life_record: this.#lifeRecords,
     task_tag: this.#taskTags,
     user_settings: this.#settings,
     attachment: this.#attachments,
@@ -601,6 +610,12 @@ class Engine implements SyncEngine {
   }
   checkinsOf(goalId: string): readonly GoalCheckin[] {
     return this.#goalCheckins.in("goal", goalId).filter((c) => c.deletedAt === undefined);
+  }
+  stepsOf(goalId: string): readonly Task[] {
+    return this.#tasks.in("goal", goalId).filter((t) => t.deletedAt === undefined);
+  }
+  get lifeRecords(): ReadonlyMap<string, LifeRecord> {
+    return this.#lifeRecords.visible;
   }
   get settings(): ReadonlyMap<string, UserSettings> {
     return this.#settings.visible;

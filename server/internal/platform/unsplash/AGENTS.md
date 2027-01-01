@@ -1,6 +1,6 @@
 # platform/unsplash
 
-- **What:** the Unsplash API client for task covers (spec task cover §7.3, A19-A23, B6-B7): `New(Config{AccessKey, APIBase, HTTP, Now})`, `Configured`, `Search(ctx, q, page) (Page, error)`, `Track(ctx, downloadLocation)` (the download trigger), `CheckDownloadLocation(photoID, loc)`. Errors: `ErrNotConfigured` (no key), `ErrUpstream` (unreachable, non-2xx, undecodable), `*QuotaError{RetryAfter}`.
+- **What:** the Unsplash API client for task covers (spec task cover §7.3, A19-A23, B6-B7): `New(Config{AccessKey, APIBase, HTTP, Now})`, `Configured`, `Search(ctx, q, page) (Page, error)`, `Photo(ctx, id) (Photo, error)` (one photo, checked as a search's; `ErrNoPhoto`), `Track(ctx, downloadLocation)` (the download trigger), `CheckDownloadLocation(photoID, loc)`. Errors: `ErrNotConfigured` (no key), `ErrUpstream` (unreachable, non-2xx, undecodable), `*QuotaError{RetryAfter}`.
 - **Layer:** 1 (platform).
 - **May import:** standard library only.
 - **Must not import:** any other `todopia/server/internal/...` block (the planner's cover rule is applied above, in `api/coverapi`).

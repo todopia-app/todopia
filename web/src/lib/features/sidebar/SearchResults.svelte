@@ -1,11 +1,13 @@
 <script lang="ts">
   import { onDestroy, onMount, tick, untrack } from "svelte";
+  import { t } from "../../core/i18n";
   import { deviceZone } from "../../core/time";
   import { plainTitle } from "../../core/title-links";
   import type { Commands, SelectionGroup, SelectionItem } from "../../commands";
   import type { DragItem, DropTarget } from "../../model/drop";
   import { preferences } from "../../model/settings";
   import { closedSet, isClosed } from "../../model/task";
+  import { inboxId } from "../../model/tasks";
   import { liveTags } from "../../model/tag";
   import type { Search, SearchResult } from "../../search";
   import { markTerms } from "../../search/highlight";
@@ -61,6 +63,7 @@
   const groupClosed = $derived(group && closedSet(group.items.map((i) => e.tasks.get(i.id))));
   const zone = deviceZone();
   const hour12 = $derived(preferences(e, userId).hour12);
+  const inbox = $derived(inboxId(e));
 
   const parsed = $derived(parseQuery(query));
   const tags = $derived(liveTags(e));
@@ -296,9 +299,9 @@
     <p class="chips">{#each chips as c (c.id)}<span class="chip">#{c.name}</span>{/each}</p>
   {/if}
   {#if unknownTag !== undefined}
-    <p class="status" role="status">No tag matches #{unknownTag}</p>
+    <p class="status" role="status">{t("No tag matches #{tag}", { tag: unknownTag })}</p>
   {:else if answer !== undefined && rows.length === 0}
-    <p class="status" role="status">No tasks match “{query.trim()}”</p>
+    <p class="status" role="status">{t("No tasks match “{query}”", { query: query.trim() })}</p>
   {/if}
   <div
     bind:this={scroller}
@@ -308,7 +311,7 @@
     class:copying={drag.copy}
     onscroll={() => scroller && (scrollTop = scroller.scrollTop)}
   >
-    <div class="rows" role="list" aria-label="Search results" style:height="{rows.length * rowHeight}px">
+    <div class="rows" role="list" aria-label={t("Search results")} style:height="{rows.length * rowHeight}px">
       {#each shown as s (s.row.key)}
         {@const r = s.row}
         <div
@@ -322,22 +325,22 @@
           data-task-id={r.kind === "task" ? r.id : undefined}
         >
           {#if r.kind === "task"}
-            {@const t = e.tasks.get(r.id)}
-            {#if t}
+            {@const task = e.tasks.get(r.id)}
+            {#if task}
               {#snippet meta()}
-                {@const m = resultMeta(t, r.hit, e, zone, hour12)}
-                {#if m.backlog}<span class="backlog">Backlog</span>{/if}
+                {@const m = resultMeta(task, r.hit, e, zone, hour12, inbox)}
+                {#if m.backlog}<span class="backlog">{t("Backlog")}</span>{/if}
                 <span class="dot" style:--hue-ink="var(--pop-{m.hue}-ink)" aria-hidden="true"></span>
                 <span class="meta-text">
                   {#if "snippet" in m}{#each markSegments(m.snippet.text, m.snippet.ranges) as seg, i (i)}{#if seg.mark}<mark>{seg.text}</mark>{:else}{seg.text}{/if}{/each}{:else}{m.text}{/if}
                 </span>
               {/snippet}
-              <div class="source" use:drag.source={{ item: { kind: "task", id: r.id, key: r.key }, enabled: !isClosed(t) && commands.canEdit }}>
+              <div class="source" use:drag.source={{ item: { kind: "task", id: r.id, key: r.key }, enabled: !isClosed(task) && commands.canEdit }}>
                 <TaskRow
                   bind:this={taskRows[r.key]}
-                  task={t}
+                  {task}
                   {commands}
-                  marks={markTerms(plainTitle(t.title), r.hit.terms)}
+                  marks={markTerms(plainTitle(task.title), r.hit.terms)}
                   {meta}
                   group={group?.ids.has(r.id) ? group.items : undefined}
                   {groupClosed}
@@ -348,17 +351,17 @@
           {:else if r.kind === "toggle"}
             <button type="button" class="toggle" aria-expanded={r.open} onclick={() => (doneOpen = !doneOpen)}>
               <span class="chevron" class:open={r.open}><Icon name="chevron-right" size={16} /></span>
-              Completed ({r.count})
+              {t("Completed ({n})", { n: r.count })}
             </button>
           {:else}
-            <p class="more">{r.count} more — refine the search</p>
+            <p class="more">{t("{n} more — refine the search", { n: r.count })}</p>
           {/if}
         </div>
       {/each}
     </div>
   </div>
   {#if !search.archiveIndexed}
-    <p class="note">Older tasks are still loading</p>
+    <p class="note">{t("Older tasks are still loading")}</p>
   {/if}
 </div>
 <!-- Over the calendar the zone draws the ghost. -->

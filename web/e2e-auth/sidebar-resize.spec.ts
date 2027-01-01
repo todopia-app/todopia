@@ -104,7 +104,7 @@ test("a drag takes no focus, and Esc mid-drag drops it without closing what is o
 
 test("a window too narrow for the widest panel keeps the calendar 360 px wide", async ({ browser }) => {
   const { page } = await signedInPage(browser);
-  await page.setViewportSize({ width: 900, height: 800 });
+  await page.setViewportSize({ width: 964, height: 800 }); // the side menu (64), the calendar (360), the widest panel (540)
   await handle(page).focus();
   await page.keyboard.press("End");
   await expect(handle(page)).toHaveAttribute("aria-valuemax", "540");

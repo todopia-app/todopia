@@ -14,20 +14,24 @@
 
 <script lang="ts">
   import { onDestroy, onMount, tick, untrack, type ComponentProps } from "svelte";
-  import { createBillingApi, type BillingApi, type BillingError, type Product } from "../../billing/api";
+  import { t as tr, tn } from "../../core/i18n";
+  import { createBillingApi, type BillingApi, type BillingError, type Product, type Upgrade } from "../../billing/api";
+  import { loadDodo, openDodo } from "../../billing/dodo";
   import { closeCheckout, loadPaddle, openCheckout, type CheckoutEvent, type CheckoutTotals, type Paddle } from "../../billing/paddle";
+  import { site } from "../../core/site";
+  import { claimPurchase } from "../../billing/first";
   import type { Commands } from "../../commands";
   import { Plan, type Access } from "../../sync";
   import { Button, Dialog, Icon, IconButton } from "../../ui";
-  import { money, paidAccess } from "./purchase";
+  import { arrivedWith, money, ownsChill } from "./purchase";
   import { yearEndOf } from "./subscription";
   import PaywallMascot from "./PaywallMascot.svelte";
 
   // The paywall (billing spec §5.4, §5.5; billing UI polish §5–6; pay once, ADR 0088), a lazy dialog: "Keep todopia" —
   // one choice between the Founding Lifetime (the server's ladder) and one year, once, and one button. No subscription
   // is sold, switched or managed here (owner 2026-12-22); a Lifetime account has nothing to buy.
-  // Buying: the server creates the transaction, Paddle.js opens it inline in our checkout view (our order summary beside
-  // Paddle's form), and `checkout.completed` turns to "Thank you — activating…" until the entitlement arrives through
+  // Buying: the server creates the transaction at the site's till (ADR 0113), whose script opens it inline in our checkout view (our order summary beside
+  // its form), and `checkout.completed` turns to "Thank you — activating…" until the entitlement arrives through
   // sync (`access`), or after 60 s "Payment received — …"; then a quiet welcome with the theme's completion moment. Every
   // price is the server's (`GET /api/billing/offer`).
   let {
@@ -38,9 +42,11 @@
     onclose,
     api = createBillingApi(),
     paddle = { load: loadPaddle, open: openCheckout, close: closeCheckout },
+    dodo = { load: loadDodo, open: openDodo },
     slowMs = 60_000,
     loadMs = 15_000,
     mascotLoad,
+    first = site.codeOnly,
   }: {
     commands: Commands;
     access: { readonly current: Access };
@@ -51,11 +57,15 @@
     onclose: () => void;
     api?: BillingApi;
     paddle?: { load(token: string, env: "sandbox" | "production"): Promise<Paddle>; open: typeof openCheckout; close: typeof closeCheckout };
+    /** The other till (ADR 0113): the server says in a checkout's answer which of the two it is. */
+    dodo?: { load: typeof loadDodo; open: typeof openDodo };
     slowMs?: number;
     /** How long the checkout view waits for Paddle's form before offering a retry. */
     loadMs?: number;
     /** The mascot's engine module (`PaywallMascot`'s `load`); a fake in tests. */
     mascotLoad?: ComponentProps<typeof PaywallMascot>["load"];
+    /** The site sells Chill first (ADR 0111): a tile of its own, chosen; elsewhere it is one line under the plans. */
+    first?: boolean;
   } = $props();
 
   type Phase = "choose" | "opening" | "checkout" | "activating" | "done" | "slow";
@@ -64,8 +74,6 @@
   let buying = $state<Product | null>(null);
   /** What the done panel welcomes. */
   let bought = $state<Product>("year-pass");
-  /** A running year pass's end when another year is bought: the purchase has arrived once the end moves later. */
-  let untilBefore: number | null = null;
   let CheckoutView = $state(checkoutChunk.loaded()?.CheckoutView);
   let offer = $state<Offer | null>(lastOffer);
   /** The plans waited for long enough (`SHOW_AFTER_MS`): the dialog shows without them ("Loading…"). */
@@ -77,33 +85,43 @@
   /** Paddle's order summary and whether its form is in the frame. */
   let totals = $state<CheckoutTotals | null>(null);
   let loaded = $state(false);
-  /** The Paddle.js whose inline checkout is open, closed when the view goes. */
-  let open: Paddle | null = null;
+  /** How often a card was refused in this checkout, where the form itself does not say so (`dodo.ts`). */
+  let declined = $state(0);
+  /** Closes the till's form in our view; null when none is open. */
+  let shut: (() => void) | null = null;
   /** What the purchase must bring before "activating" ends. */
-  let arrived: (a: Access) => boolean = paidAccess;
+  let arrived: (a: Access) => boolean = () => false;
+  /** The access before the checkout: what was bought shows as a difference from it. */
+  let before: Access = untrack(() => access.current);
   let slowTimer: ReturnType<typeof setTimeout> | undefined;
   let alive = true;
   onDestroy(() => {
     alive = false;
     clearTimeout(slowTimer);
-    closePaddle();
+    closeTill();
   });
 
   const ids = $props.id();
   const a = $derived(access.current);
   const lifetime = $derived(a.plan === Plan.LIFETIME);
+  /** The account owns Chill (ADR 0110): the Lifetime costs the difference, which the server works out (`upgrade`). */
+  const chill = $derived(ownsChill(a));
+  let upgrade = $state<Upgrade | null>(null);
+  /** The Lifetime's price for this account; null until the server has said the difference. */
+  const lifetimePrice = $derived(!chill ? (offer?.lifetime.price ?? null) : (upgrade?.amount ?? null));
 
-  function closePaddle() {
-    const p = open;
-    open = null;
-    if (p) paddle.close(p);
+  function closeTill() {
+    const close = shut;
+    shut = null;
+    close?.();
   }
 
   async function loadOffer() {
     offerFailed = false;
-    const r = await api.offer();
+    const [r, u] = await Promise.all([api.offer(), chill ? api.upgrade() : null]);
     if (!alive) return;
-    if (!r.ok) {
+    if (u?.ok) upgrade = u.value;
+    if (!r.ok || (u && !u.ok)) {
       offerFailed = true;
       return;
     }
@@ -119,20 +137,22 @@
   function say(error: BillingError) {
     message =
       error === "network"
-        ? "Checkout needs a connection. Try again when you're online."
+        ? tr("Checkout needs a connection. Try again when you're online.")
         : error === "lifetime_closed"
-          ? "Lifetime Pro has just sold out."
+          ? tr("Lifetime Pro has just sold out.")
           : error === "has_subscription"
-            ? "An old subscription on this account still renews. Write to hello@todopia.app."
+            ? tr("An old subscription on this account still renews. Write to hello@todopia.app.")
             : error === "has_lifetime"
-              ? "You have Lifetime already — thank you."
+              ? tr("You have Lifetime already — thank you.")
               : error === "plan_retired"
-                ? "This plan is no longer sold. Reload to see today's plans."
-                : error === "pass_ahead"
-                  ? "You already have more than a year ahead."
+                ? tr("This plan is no longer sold. Reload to see today's plans.")
+                : error === "has_chill"
+                  ? tr("You have Chill already — thank you.")
+                  : error === "pass_ahead"
+                  ? tr("You already have more than a year ahead.")
                   : error === "contact_support"
-                    ? "Something's off with this account's billing. Write to hello@todopia.app."
-                    : "Couldn't open the checkout. Try again in a minute.";
+                    ? tr("Something's off with this account's billing. Write to hello@todopia.app.")
+                    : tr("Couldn't open the checkout. Try again in a minute.");
   }
 
   function activating(until: (a: Access) => boolean) {
@@ -148,22 +168,22 @@
     if (!alive) return;
     if (t) totals = t;
     if (e === "checkout.loaded") loaded = true;
+    else if (e === "checkout.declined") declined++;
     else if (e === "checkout.completed") {
-      const before = untilBefore;
-      activating(before === null ? paidAccess : (x) => paidAccess(x) && (x.accessUntilMs ?? 0) > before);
-      closePaddle();
+      activating(arrivedWith(bought, before));
+      closeTill();
     }
     // Closed, or failed (Paddle's `checkout.error`): back to the plans. After a completed payment it changes nothing.
     else if ((e === "checkout.closed" || e === "checkout.error") && phase === "checkout") {
       phase = "choose";
-      if (e === "checkout.error") message = "Couldn't open the checkout. Try again in a minute.";
-      closePaddle();
+      if (e === "checkout.error") message = tr("Couldn't open the checkout. Try again in a minute.");
+      closeTill();
     }
   }
 
   function back() {
     phase = "choose";
-    closePaddle();
+    closeTill();
   }
 
   async function buy(product: Product) {
@@ -171,7 +191,7 @@
     if (phase !== "choose") return;
     message = null;
     buying = product;
-    untilBefore = product === "year-pass" && a.plan === Plan.YEAR_PASS && a.canEdit ? a.accessUntilMs : null;
+    before = a;
     phase = "opening";
     const r = await api.checkout(product);
     if (!alive) return;
@@ -181,16 +201,25 @@
       phase = "choose";
       return;
     }
-    let p: Paddle;
+    const s = r.value;
+    let start: () => () => void;
     try {
-      // Paddle.js and our checkout view, together.
-      const [loadedPaddle, view] = await Promise.all([paddle.load(r.value.clientToken, r.value.environment), checkoutChunk.load()]);
-      p = loadedPaddle;
+      // The till's script and our checkout view, together.
+      const [opens, view] = await Promise.all([
+        s.till === "dodo"
+          ? dodo.load().then((sdk) => () => dodo.open(sdk, s, onEvent))
+          : paddle.load(s.clientToken, s.environment).then((p) => () => {
+              paddle.open(p, s.transactionId, s.email, onEvent, { dark, locale: document.documentElement.lang });
+              return () => paddle.close(p);
+            }),
+        checkoutChunk.load(),
+      ]);
+      start = opens;
       CheckoutView = view.CheckoutView;
     } catch (e) {
       console.error("paywall: the checkout did not load", e);
       if (!alive) return;
-      message = "Couldn't load the checkout. Check your connection and try again.";
+      message = tr("Couldn't load the checkout. Check your connection and try again.");
       phase = "choose";
       return;
     }
@@ -198,11 +227,11 @@
     bought = product;
     totals = null;
     loaded = false;
+    declined = 0;
     phase = "checkout";
-    await tick(); // the frame's element is in the page before Paddle.js looks for it
+    await tick(); // the frame's element is in the page before the till's script looks for it
     if (!alive || phase !== "checkout") return;
-    open = p;
-    paddle.open(p, r.value.transactionId, r.value.email, onEvent, { dark, locale: document.documentElement.lang });
+    shut = start();
   }
 
   /** A new checkout of the same product (the view's [Try again] when Paddle's form did not load). */
@@ -225,29 +254,35 @@
     const wait = setTimeout(() => (waited = true), SHOW_AFTER_MS);
     onDestroy(() => clearTimeout(wait));
     void loadOffer();
+    // Where one pays before there is an account, a purchase of this browser that has not reached it is claimed once more: it
+    // arrives through sync, and nobody pays twice (ADR 0111).
+    if (site.codeOnly && !chill) void claimPurchase();
     // Never a checkout the server refuses: a Lifetime account has nothing more to buy.
     if (plan && !lifetime) void buy(plan);
   });
 
   let mascot = $state<{ react(kind: "hop" | "nod"): void; setAdoring(adoring: boolean): void }>();
   /** When a year bought now ends, "Dec 2027": it starts where a running pass ends, else today (ADR 0088). */
-  const yearEnd = $derived(yearEndOf(a.plan === Plan.YEAR_PASS && a.canEdit && a.accessUntilMs !== null ? a.accessUntilMs : Date.now()));
+  const yearEnd = $derived(yearEndOf(a.plan === Plan.YEAR_PASS && a.level === "full" && a.canEdit ? (a.fullUntilMs ?? a.accessUntilMs ?? Date.now()) : Date.now()));
   /** What the person picked; the choice shown is the year whenever the Lifetime is closed (fresh plans can reopen it:
    *  a remembered closed ladder never sticks). */
-  let picked = $state<Product>("lifetime");
-  const choice = $derived<Product>(offer && !offer.lifetime.open ? "year-pass" : picked);
+  let picked = $state<Product>(untrack(() => (first ? "chill" : "lifetime")));
+  const chillTile = $derived(first && offer?.chill !== undefined && !chill);
+  const choice = $derived<Product>(picked === "chill" && chillTile ? "chill" : offer && (!offer.lifetime.open || lifetimePrice === null) ? "year-pass" : picked === "chill" ? "lifetime" : picked);
   /** A tile picked: the choice, and the mascot's answer to it (only when it changes). */
   function pick(p: Product) {
     if (choice === p) return;
     picked = p;
-    mascot?.react(p === "lifetime" ? "hop" : "nod");
+    mascot?.react(p === "year-pass" ? "nod" : "hop");
   }
   const busy = $derived(phase === "opening");
-  const label = (p: Product, text: string) => (busy && buying === p ? "Opening checkout…" : text);
+  const label = (p: Product, text: string) => (busy && buying === p ? tr("Opening checkout…") : text);
   const welcome = $derived(
-    bought === "lifetime"
-      ? { title: "Welcome, founder", line: "Lifetime is yours. Thank you for backing todopia early." }
-      : { title: "A year of Pro is yours", line: "Everything is unlocked, on every device. Nothing renews by itself." },
+    bought === "chill"
+      ? { title: tr("Chill is yours"), line: tr("Yours for good") }
+      : bought === "lifetime"
+        ? { title: tr("Welcome, founder"), line: tr("Lifetime is yours. Thank you for backing todopia early.") }
+        : { title: tr("A year of Pro is yours"), line: tr("Everything is unlocked, on every device. Nothing renews by itself.") },
   );
 </script>
 
@@ -255,25 +290,32 @@
   <!-- The simple paywall (owner 2026-12-21): one choice, one button, the money back, one warm touch; nothing else. -->
   <Dialog labelledby="{ids}-keep" size="sm" sheet dataAttrs={{ "data-paywall": "" }} {onclose}>
     <div class="pw">
-      <div class="close"><IconButton label="Close" onclick={onclose}><Icon name="x" size={16} /></IconButton></div>
+      <div class="close"><IconButton label={tr("Close")} onclick={onclose}><Icon name="x" size={16} /></IconButton></div>
       <div class="mascot"><PaywallMascot bind:this={mascot} {dark} size={104} load={mascotLoad} /></div>
-      <h2 id="{ids}-keep">Keep todopia</h2>
-      <p class="sub">Pay once. No subscription, ever.</p>
+      <h2 id="{ids}-keep">{chill ? tr("The full version") : tr("Keep todopia")}</h2>
+      <p class="sub">{chill ? tr("The full version adds calendars from other apps, AI assistants, imports and more room for files.") : tr("Pay once. No subscription, ever.")}</p>
       {#if message}
         <p class="message" role="alert">{message}</p>
       {/if}
       {#if offer}
         {@const l = offer.lifetime}
-        <div class="options" role="radiogroup" aria-label="Plan">
-          {#if l.open}
+        <div class="options" class:three={chillTile} role="radiogroup" aria-label={tr("Plan")}>
+          {#if chillTile && offer.chill}
+            <button type="button" role="radio" aria-checked={choice === "chill"} class="opt" data-plan="chill" onclick={() => pick("chill")}>
+              <span class="what"><span class="name">Chill</span><span class="note">{tr("Yours for good")}</span></span>
+              <span class="amt">{money(offer.chill.usd)}</span>
+              <span class="dot" aria-hidden="true"><Icon name="check" size={12} /></span>
+            </button>
+          {/if}
+          {#if l.open && lifetimePrice !== null}
             <button type="button" role="radio" aria-checked={choice === "lifetime"} class="opt" data-plan="lifetime" onclick={() => pick("lifetime")}>
-              <span class="what"><span class="name">Lifetime <span class="pill">Best value</span></span><span class="note">{l.left} left at this price{#if l.next !== null}<br />then {money(l.next)}{/if}</span></span>
-              <span class="amt">{money(l.price)}</span>
+              <span class="what"><span class="name">{tr("Lifetime")} <span class="pill">{tr("Best value")}</span></span><span class="note">{#if chill}{tr("You pay only the difference")}{:else}{tn(l.left, "{n} left at this price", "{n} left at this price")}{#if l.next !== null}<br />{tr("then {money}", { money: money(l.next) })}{/if}{/if}</span></span>
+              <span class="amt">{money(lifetimePrice)}</span>
               <span class="dot" aria-hidden="true"><Icon name="check" size={12} /></span>
             </button>
           {/if}
           <button type="button" role="radio" aria-checked={choice === "year-pass"} class="opt" data-plan="year-pass" onclick={() => pick("year-pass")}>
-            <span class="what"><span class="name">1 year</span><span class="note">Pro until {yearEnd}<br />then decide again</span></span>
+            <span class="what"><span class="name">{tr("1 year")}</span><span class="note">{tr("Pro until {date}", { date: yearEnd })}<br />{tr("then decide again")}</span></span>
             <span class="amt">{money(offer.pass.usd)}</span>
             <span class="dot" aria-hidden="true"><Icon name="check" size={12} /></span>
           </button>
@@ -287,29 +329,35 @@
           onfocusout={() => mascot?.setAdoring(false)}
         >
           <Button variant="primary" disabled={busy} onclick={() => buy(choice)}>
-            {label(choice, choice === "lifetime" ? `Get Lifetime — ${money(l.price)}` : `Get 1 year — ${money(offer.pass.usd)}`)}
+            {label(choice, choice === "chill" ? tr("Get Chill — {money}", { money: money(offer.chill!.usd) }) : choice === "lifetime" ? tr("Get Lifetime — {money}", { money: money(lifetimePrice ?? l.price) }) : tr("Get 1 year — {money}", { money: money(offer.pass.usd) }))}
           </Button>
         </div>
-        <p class="assure">30-day money back · Nothing renews by itself</p>
+        {#if chillTile}
+          <p class="assure">{tr("The full version adds calendars from other apps, AI assistants, imports and more room for files.")}</p>
+        {:else if offer.chill && !chill}
+          <!-- The smaller of the two levels, in words: everything but what only the full version has (ADR 0110). -->
+          <p class="assure">{tr("Or everything except calendars from other apps, AI assistants and imports:")} <button type="button" class="less" disabled={busy} data-plan="chill" onclick={() => buy("chill")}>{tr("Chill for {money}, once", { money: money(offer.chill.usd) })}</button></p>
+        {/if}
+        <p class="assure">{choice === "chill" ? tr("7-day money back · Nothing renews by itself") : tr("30-day money back · Nothing renews by itself")}</p>
         <figure class="maker">
-          <blockquote><span>I built todopia for my own busy days.</span> <span>I hope it makes yours lighter.</span></blockquote>
+          <blockquote><span>{tr("I built todopia for my own busy days.")}</span> <span>{tr("I hope it makes yours lighter.")}</span></blockquote>
           <figcaption><img class="avatar" src="/app/founder.webp" alt="" width="22" height="22" />Dima</figcaption>
         </figure>
       {:else if offerFailed}
-        <p class="message" role="alert">Plans need a connection.</p>
-        <Button onclick={loadOffer}>Try again</Button>
+        <p class="message" role="alert">{tr("Plans need a connection.")}</p>
+        <Button onclick={loadOffer}>{tr("Try again")}</Button>
       {:else}
-        <p class="sub" role="status">Loading…</p>
+        <p class="sub" role="status">{tr("Loading…")}</p>
       {/if}
-      {#if !a.canEdit}<Button variant="ghost" onclick={() => commands.run("data.export")}>Export my data</Button>{/if}
+      {#if !a.canEdit}<Button variant="ghost" onclick={() => commands.run("data.export")}>{tr("Export my data")}</Button>{/if}
     </div>
   </Dialog>
 {:else if (phase === "choose" || phase === "opening") && shown}
-  <Dialog title="Your plan" size="sm" sheet dataAttrs={{ "data-paywall": "" }} {onclose}>
-    <p class="lead" data-current="lifetime">You have Lifetime — thank you. There is nothing more to buy.</p>
+  <Dialog title={tr("Your plan")} size="sm" sheet dataAttrs={{ "data-paywall": "" }} {onclose}>
+    <p class="lead" data-current="lifetime">{tr("You have Lifetime — thank you. There is nothing more to buy.")}</p>
   </Dialog>
 {:else if phase === "checkout" && buying && CheckoutView}
-  <CheckoutView product={buying} {totals} {loaded} {loadMs} onback={back} onretry={retry} {onclose} />
+  <CheckoutView product={buying} {totals} {loaded} {declined} {loadMs} onback={back} onretry={retry} {onclose} />
 {:else if phase === "done"}
   <Dialog labelledby="{ids}-welcome" size="sm" dataAttrs={{ "data-paywall": "" }} {onclose}>
     <div class="welcome">
@@ -317,15 +365,15 @@
       <PaywallMascot {dark} size={112} cheer load={mascotLoad} />
       <h2 id="{ids}-welcome">{welcome.title}</h2>
       <p class="lead" role="status">{welcome.line}</p>
-      <Button variant="primary" onclick={onclose}>Start planning</Button>
+      <Button variant="primary" onclick={onclose}>{tr("Start planning")}</Button>
     </div>
   </Dialog>
 {:else if phase === "activating" || phase === "slow"}
-  <Dialog title="Your plan" size="sm" dataAttrs={{ "data-paywall": "" }} {onclose}>
+  <Dialog title={tr("Your plan")} size="sm" dataAttrs={{ "data-paywall": "" }} {onclose}>
     <p class="lead" role="status">
       {phase === "activating"
-        ? "Thank you — activating…"
-        : "Payment received — your plan will appear in a minute. You can close this."}
+        ? tr("Thank you — activating…")
+        : tr("Payment received — your plan will appear in a minute. You can close this.")}
     </p>
   </Dialog>
 {/if}
@@ -340,6 +388,16 @@
   }
   .message {
     color: var(--pop-red-ink);
+  }
+  .less {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--foreground);
+    font: inherit;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    cursor: var(--cursor-hand, pointer);
   }
   /* The simple paywall. */
   .pw {
@@ -378,6 +436,9 @@
     gap: var(--space-3);
     width: 100%;
     margin-top: var(--space-3);
+  }
+  .three {
+    grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr));
   }
   .opt {
     position: relative;

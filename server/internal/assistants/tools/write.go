@@ -126,6 +126,12 @@ func writeTool(name, title, description string, destructive bool) *mcp.Tool {
 // a backstop). An account without access gets errPaymentRequired, nothing written. actionID is uuid.Nil when nothing was
 // applied (the hook records no action then); results are the engine's, one per mutation, partial rejects included.
 func (t *toolset) push(ctx context.Context, c Caller, tool, summary string, muts []*pb.Mutation) (actionID uuid.UUID, results []*pb.MutationResult, err error) {
+	return t.pushAs(ctx, c, actions.Meta{Tool: tool, Summary: summary}, muts)
+}
+
+// pushAs is push with what the action's record says beside the caller: m's tool, summary and titles.
+func (t *toolset) pushAs(ctx context.Context, c Caller, m actions.Meta, muts []*pb.Mutation) (actionID uuid.UUID, results []*pb.MutationResult, err error) {
+	tool := m.Tool
 	if !c.Write {
 		return uuid.Nil, nil, errViewOnly
 	}
@@ -135,15 +141,15 @@ func (t *toolset) push(ctx context.Context, c Caller, tool, summary string, muts
 	if actionID, err = uuid.NewV7(); err != nil {
 		return uuid.Nil, nil, fmt.Errorf("%s: action id: %w", tool, err)
 	}
-	for _, m := range muts {
+	for _, mut := range muts {
 		cmid, err := uuid.NewV7()
 		if err != nil {
 			return uuid.Nil, nil, fmt.Errorf("%s: client_mut_id: %w", tool, err)
 		}
-		m.ClientMutId = cmid.String()
+		mut.ClientMutId = cmid.String()
 	}
-	actx := actions.WithMeta(ctx, actions.Meta{ID: actionID, GrantID: c.GrantID, ClientID: c.ClientID, ClientName: c.ClientName, Known: c.Known,
-		Tool: tool, Summary: summary})
+	m.ID, m.GrantID, m.ClientID, m.ClientName, m.Known = actionID, c.GrantID, c.ClientID, c.ClientName, c.Known
+	actx := actions.WithMeta(ctx, m)
 	if results, err = t.d.Engine.Apply(actx, c.WorkspaceID, c.UserID, muts); err != nil {
 		return uuid.Nil, nil, fmt.Errorf("%s: apply: %w", tool, err)
 	}

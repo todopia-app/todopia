@@ -1,5 +1,6 @@
-import { civilOfEpochDay, daysInMonth, epochDayOfIso, formatWeekday, weekdayOfEpochDay } from "../../core/time";
-import { formatRule, type Freq, type Rule, type Weekday } from "../../model/recurrence";
+import { t, tn } from "../../core/i18n";
+import { civilOfEpochDay, daysInMonth, epochDayOfIso, formatDate, formatDayOfYear, formatWeekday, formatWeekdayLong, parseIsoDate, weekdayOfEpochDay } from "../../core/time";
+import { cadenceLabel, formatRule, type Freq, type Rule, type Weekday } from "../../model/recurrence";
 
 // The repeat section's rule edits (M5b spec §6.2, plan R13): pure functions from a rule to the rule
 // the user's choice makes, and the names the section shows. A rule is always the canonical subset of
@@ -16,16 +17,35 @@ export interface PanelPreset {
 export type RuleEnd = { kind: "never" } | { kind: "on"; date: string } | { kind: "after"; n: number };
 
 const WEEKDAYS: readonly Weekday[] = [1, 2, 3, 4, 5];
-const DAY_NAMES = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
-const MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
-const ORDINALS = { 1: "first", 2: "second", 3: "third", 4: "fourth", [-1]: "last" } as const;
-const UNITS: Record<Freq, string> = { daily: "day", weekly: "week", monthly: "month", yearly: "year" };
 const BY_PARTS = ["byDay", "nth", "monthDay", "month", "wkst"] as const;
 
-const dayName = (d: Weekday) => DAY_NAMES[d - 1]!;
 /** "Monday" … "Sunday". */
-export const weekdayName = dayName;
-const monthShort = (m: number) => MONTH_NAMES[m - 1]!.slice(0, 3);
+export const weekdayName = (d: Weekday): string => formatWeekdayLong(d);
+
+type Nth = 1 | 2 | 3 | 4 | -1;
+
+/** A weekday's place in the month: one text per ordinal, as its form follows the weekday in many languages. */
+const MONTHLY_ON: Record<Nth, (weekday: string) => string> = {
+  1: (weekday) => t("Monthly on the first {weekday}", { weekday }),
+  2: (weekday) => t("Monthly on the second {weekday}", { weekday }),
+  3: (weekday) => t("Monthly on the third {weekday}", { weekday }),
+  4: (weekday) => t("Monthly on the fourth {weekday}", { weekday }),
+  [-1]: (weekday) => t("Monthly on the last {weekday}", { weekday }),
+};
+const ON_THE: Record<Nth, (weekday: string) => string> = {
+  1: (weekday) => t("On the first {weekday}", { weekday }),
+  2: (weekday) => t("On the second {weekday}", { weekday }),
+  3: (weekday) => t("On the third {weekday}", { weekday }),
+  4: (weekday) => t("On the fourth {weekday}", { weekday }),
+  [-1]: (weekday) => t("On the last {weekday}", { weekday }),
+};
+const EVERY_ON_THE: Record<Nth, (every: string, weekday: string) => string> = {
+  1: (every, weekday) => t("{every} on the first {weekday}", { every, weekday }),
+  2: (every, weekday) => t("{every} on the second {weekday}", { every, weekday }),
+  3: (every, weekday) => t("{every} on the third {weekday}", { every, weekday }),
+  4: (every, weekday) => t("{every} on the fourth {weekday}", { every, weekday }),
+  [-1]: (every, weekday) => t("{every} on the last {weekday}", { every, weekday }),
+};
 const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, Math.round(Number.isFinite(n) ? n : lo)));
 
 /** What the start says: its weekday, day of the month, month, and how far into the month the weekday falls. */
@@ -47,24 +67,24 @@ function startParts(start: string) {
 /** The presets the date panel offers for a start (`YYYY-MM-DD`): the palette's, plus the monthly choices the start allows. */
 export function panelPresets(start: string): PanelPreset[] {
   const s = startParts(start);
-  const weekday = dayName(s.weekday);
+  const weekday = weekdayName(s.weekday);
   const out: PanelPreset[] = [
-    { key: "daily", label: "Daily", rule: { freq: "daily", interval: 1 } },
-    { key: "weekly", label: `Weekly on ${weekday}`, rule: { freq: "weekly", interval: 1, byDay: [s.weekday] } },
-    { key: "weekdays", label: "Every weekday (Mon–Fri)", rule: { freq: "weekly", interval: 1, byDay: WEEKDAYS } },
-    { key: "monthly-day", label: `Monthly on day ${s.day}`, rule: { freq: "monthly", interval: 1, monthDay: s.day } },
+    { key: "daily", label: t("Daily"), rule: { freq: "daily", interval: 1 } },
+    { key: "weekly", label: t("Weekly on {weekday}", { weekday }), rule: { freq: "weekly", interval: 1, byDay: [s.weekday] } },
+    { key: "weekdays", label: t("Every weekday (Mon–Fri)"), rule: { freq: "weekly", interval: 1, byDay: WEEKDAYS } },
+    { key: "monthly-day", label: t("Monthly on day {day}", { day: s.day }), rule: { freq: "monthly", interval: 1, monthDay: s.day } },
   ];
   if (s.ordinal <= 4) {
     const n = s.ordinal as 1 | 2 | 3 | 4;
-    out.push({ key: "monthly-nth", label: `Monthly on the ${ORDINALS[n]} ${weekday}`, rule: { freq: "monthly", interval: 1, nth: { n, weekday: s.weekday } } });
+    out.push({ key: "monthly-nth", label: MONTHLY_ON[n](weekday), rule: { freq: "monthly", interval: 1, nth: { n, weekday: s.weekday } } });
   }
   if (s.last) {
-    out.push({ key: "monthly-last", label: `Monthly on the last ${weekday}`, rule: { freq: "monthly", interval: 1, nth: { n: -1, weekday: s.weekday } } });
+    out.push({ key: "monthly-last", label: MONTHLY_ON[-1](weekday), rule: { freq: "monthly", interval: 1, nth: { n: -1, weekday: s.weekday } } });
   }
-  if (s.day >= 29) out.push({ key: "monthly-lastday", label: "Monthly on the last day", rule: { freq: "monthly", interval: 1, monthDay: -1 } });
+  if (s.day >= 29) out.push({ key: "monthly-lastday", label: t("Monthly on the last day"), rule: { freq: "monthly", interval: 1, monthDay: -1 } });
   out.push({
     key: "yearly",
-    label: `Yearly on ${s.day} ${MONTH_NAMES[s.month - 1]}`,
+    label: t("Yearly on {date}", { date: formatDayOfYear(s.month, s.day) }),
     rule: { freq: "yearly", interval: 1, month: s.month, monthDay: s.day },
   });
   return out;
@@ -107,22 +127,19 @@ export function presetKeyOf(rule: Rule, start: string): string {
 export function describe(rule: Rule, start: string, mode: "due" | "completion" = "due"): string {
   const r = mode === "completion" ? rule : explicit(rule, start);
   const every = r.interval > 1;
-  const per = every ? `Every ${r.interval} ${UNITS[r.freq]}s` : { daily: "Daily", weekly: "Weekly", monthly: "Monthly", yearly: "Yearly" }[r.freq];
+  const per = cadenceLabel(r.freq, r.interval);
   let text = per;
   if (r.freq === "weekly" && r.byDay !== undefined) {
-    if (!every && r.byDay.join() === WEEKDAYS.join()) text = "Every weekday";
-    else text += ` on ${r.byDay.map(formatWeekday).join(", ")}`;
+    if (!every && r.byDay.join() === WEEKDAYS.join()) text = t("Every weekday");
+    else text = t("{every} on {days}", { every: per, days: r.byDay.map(formatWeekday).join(", ") });
   } else if (r.freq === "monthly") {
-    if (r.nth !== undefined) text += ` on the ${ORDINALS[r.nth.n]} ${dayName(r.nth.weekday)}`;
-    else if (r.monthDay !== undefined) text += r.monthDay === -1 ? " on the last day" : ` on day ${r.monthDay}`;
+    if (r.nth !== undefined) text = EVERY_ON_THE[r.nth.n](per, weekdayName(r.nth.weekday));
+    else if (r.monthDay !== undefined) text = r.monthDay === -1 ? t("{every} on the last day", { every: per }) : t("{every} on day {day}", { every: per, day: r.monthDay });
   } else if (r.freq === "yearly" && r.month !== undefined) {
-    text += ` on ${r.monthDay} ${monthShort(r.month)}`;
+    text = t("{every} on {date}", { every: per, date: formatDayOfYear(r.month, r.monthDay ?? 1, "short") });
   }
-  if (r.count !== undefined) text += `, ${r.count} ${r.count === 1 ? "time" : "times"}`;
-  if (r.until !== undefined) {
-    const c = civilOfEpochDay(epochDayOfIso(r.until)!);
-    text += `, until ${c.day} ${monthShort(c.month)} ${c.year}`;
-  }
+  if (r.count !== undefined) text = tn(r.count, "{rule}, {n} time", "{rule}, {n} times", { rule: text });
+  if (r.until !== undefined) text = t("{rule}, until {date}", { rule: text, date: formatDate(parseIsoDate(r.until)) });
   return text;
 }
 
@@ -197,11 +214,11 @@ export function monthlyChoices(rule: Rule, start: string): MonthlyChoice[] {
   const s = startParts(start);
   const n = rule.nth?.n;
   const out: MonthlyChoice[] = [];
-  out.push({ kind: "day", label: `On day ${rule.monthDay !== undefined && rule.monthDay > 0 ? rule.monthDay : s.day}`, checked: rule.nth === undefined && rule.monthDay !== -1 });
-  if (n !== undefined && n > 0) out.push({ kind: "nth", label: `On the ${ORDINALS[n]} ${dayName(rule.nth!.weekday)}`, checked: true });
-  else if (s.ordinal <= 4) out.push({ kind: "nth", label: `On the ${ORDINALS[s.ordinal as 1 | 2 | 3 | 4]} ${dayName(s.weekday)}`, checked: false });
-  if (n === -1) out.push({ kind: "lastWeekday", label: `On the last ${dayName(rule.nth!.weekday)}`, checked: true });
-  else if (s.last) out.push({ kind: "lastWeekday", label: `On the last ${dayName(s.weekday)}`, checked: false });
-  out.push({ kind: "last", label: "On the last day", checked: rule.monthDay === -1 });
+  out.push({ kind: "day", label: t("On day {day}", { day: rule.monthDay !== undefined && rule.monthDay > 0 ? rule.monthDay : s.day }), checked: rule.nth === undefined && rule.monthDay !== -1 });
+  if (n !== undefined && n > 0) out.push({ kind: "nth", label: ON_THE[n](weekdayName(rule.nth!.weekday)), checked: true });
+  else if (s.ordinal <= 4) out.push({ kind: "nth", label: ON_THE[s.ordinal as 1 | 2 | 3 | 4](weekdayName(s.weekday)), checked: false });
+  if (n === -1) out.push({ kind: "lastWeekday", label: ON_THE[-1](weekdayName(rule.nth!.weekday)), checked: true });
+  else if (s.last) out.push({ kind: "lastWeekday", label: ON_THE[-1](weekdayName(s.weekday)), checked: false });
+  out.push({ kind: "last", label: t("On the last day"), checked: rule.monthDay === -1 });
   return out;
 }

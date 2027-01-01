@@ -1,4 +1,5 @@
 import { InputRule, Mark, PasteRule, mergeAttributes, type Range } from "@tiptap/core";
+import { t } from "../../core/i18n";
 
 // Inline text highlighting (spec 2026-12-02-text-highlight-design.md): TickTick-compatible
 // `==text==` (default yellow, `#ffe500`) and `=={#rrggbb}text==` coloured highlights, plus read
@@ -20,12 +21,12 @@ export const DEFAULT_HIGHLIGHT_HEX = "#ffe500";
 
 /** Curated highlight palette offered in the editor's selection toolbar. */
 export const HIGHLIGHT_COLORS: readonly HighlightColor[] = [
-  { value: null, swatch: DEFAULT_HIGHLIGHT_HEX, label: "Yellow" },
-  { value: "#ff9f43", swatch: "#ff9f43", label: "Orange" },
-  { value: "#ff6b81", swatch: "#ff6b81", label: "Red" },
-  { value: "#4cd964", swatch: "#4cd964", label: "Green" },
-  { value: "#4da6ff", swatch: "#4da6ff", label: "Blue" },
-  { value: "#b388ff", swatch: "#b388ff", label: "Purple" },
+  { value: null, swatch: DEFAULT_HIGHLIGHT_HEX, label: t("Yellow") },
+  { value: "#ff9f43", swatch: "#ff9f43", label: t("Orange") },
+  { value: "#ff6b81", swatch: "#ff6b81", label: t("Red") },
+  { value: "#4cd964", swatch: "#4cd964", label: t("Green") },
+  { value: "#4da6ff", swatch: "#4da6ff", label: t("Blue") },
+  { value: "#b388ff", swatch: "#b388ff", label: t("Purple") },
 ];
 
 const HEX6 = /^#[0-9a-f]{6}$/i;

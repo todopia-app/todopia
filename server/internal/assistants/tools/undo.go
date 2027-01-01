@@ -18,20 +18,21 @@ const toolUndo = "undo_change"
 
 // UndoIn is undo_change's input.
 type UndoIn struct {
-	Action string `json:"action" jsonschema:"The id of the change to undo: the action_id its answer gave."`
+	Action string `json:"action" jsonschema:"The id of the change to undo: the action_id its answer or get_changes gave."`
 }
 
 // UndoOut is undo_change's answer: what went back and what stayed as the person changed it since.
 type UndoOut struct {
 	Summary    string   `json:"summary" jsonschema:"What the undo did, in one line to tell the person."`
-	Undone     int      `json:"undone" jsonschema:"How many tasks, lists, tags and goals are back as they were before the change."`
+	Undone     int      `json:"undone" jsonschema:"How many tasks, lists, tags, goals and other things are back as they were before the change."`
 	Kept       int      `json:"kept" jsonschema:"How many kept what the person (or anything else) changed since, so the undo left those changes as they are."`
 	KeptTitles []string `json:"kept_titles" jsonschema:"The titles of those kept, as they are now."`
 }
 
 var (
-	// errNoAction answers an action id that is malformed, unknown, another account's, or not this assistant's.
-	errNoAction error = &refusal{msg: "This assistant made no change with that id: each change's answer gives its action_id."}
+	// errNoAction answers an action id that is malformed, unknown or another account's.
+	errNoAction error = &refusal{msg: "No assistant made a change with that id: each change's answer and get_changes give its action_id."}
+	errFinal    error = &refusal{msg: "That change deleted for good: it cannot be undone."}
 	errUndone   error = &refusal{msg: "That change was undone already: a change is undone once."}
 	errTooOld   error = &refusal{msg: "That change is more than 30 days old, so it can no longer be undone."}
 	// errUndoPaid answers an undo the account's entitlement pauses (spec §3.3; ADR 0064): nothing was changed.
@@ -42,31 +43,30 @@ var (
 
 func addUndoChange(s *mcp.Server, t *toolset) {
 	add(s, t, writeTool(toolUndo, "Undo a change",
-		"Undoes one change this assistant made, by the action_id its answer gave, as the person can in todopia's Settings → "+
-			"AI assistants: what it created goes to Trash, what it moved to Trash comes back, what it changed goes back — "+
+		"Undoes one change an assistant made, by the action_id its answer or get_changes gave, as the person can in todopia's Settings → "+
+			"AI assistants: what it created goes to Trash (from the life pages it just goes), what it moved to Trash or removed comes back, what it changed goes back — "+
 			"except what the person changed since, which stays as they made it (the answer counts it). A change is undone once, "+
-			"within 30 days; there is no redo. Only this assistant's own changes.", false), t.undoChange)
+			"within 30 days; there is no redo. Undo another assistant's change only when the person asked for that one. What delete_forever deleted does not come back.", false), t.undoChange)
 }
 
-// undoChange undoes the caller's action (actions.Undo): only its assistant's — a hosted assistant's every connection
-// (its client's and, as a vendor may register a new client on each connection, ruling R51, any client's recorded under
-// its known assistant's key), one on a computer its own connection's (spec §4).
+// undoChange undoes an action of the account's (actions.Undo), whichever assistant made it, as Settings does (ADR 0103):
+// what one assistant may change, another may change back.
 func (t *toolset) undoChange(ctx context.Context, c Caller, in UndoIn) (UndoOut, error) {
 	id, err := uuid.Parse(strings.TrimSpace(in.Action))
 	if err != nil {
 		return UndoOut{}, errNoAction
 	}
-	only := actions.Only{ClientID: c.ClientID}
-	if c.Hosted {
-		only.Known = c.Known
-	} else {
-		only.GrantID = c.GrantID
+	open, err := readDoors(ctx, t.q, c)
+	if err != nil {
+		return UndoOut{}, fmt.Errorf("%s: %w", toolUndo, err)
 	}
-	out, err := actions.Undo(ctx, t.d.DB, t.d.Engine, t.d.Now(), c.UserID, id, only)
+	out, err := actions.Undo(ctx, t.d.DB, t.d.Engine, t.d.Now(), c.UserID, id, actions.Only{Allow: open.allowUndo})
 	var refused *actions.RefusedError
 	switch {
 	case errors.Is(err, actions.ErrNotYours):
 		return UndoOut{}, errNoAction
+	case errors.Is(err, actions.ErrFinal):
+		return UndoOut{}, errFinal
 	case errors.Is(err, actions.ErrAlreadyUndone):
 		return UndoOut{}, errUndone
 	case errors.Is(err, actions.ErrTooOld):
@@ -83,6 +83,9 @@ func (t *toolset) undoChange(ctx context.Context, c Caller, in UndoIn) (UndoOut,
 		t.d.Log.InfoContext(ctx, "assistants: undo refused", "tool", toolUndo, "user", c.UserID.String(), "rejects", rejects)
 		return UndoOut{}, refusedUndo(refused)
 	case err != nil:
+		if r, ok := asRefusal(err); ok { // a closed page's
+			return UndoOut{}, r
+		}
 		return UndoOut{}, fmt.Errorf("%s: %w", toolUndo, err)
 	}
 	return UndoOut{Summary: undoSummary(out), Undone: out.Undone, Kept: out.Kept, KeptTitles: out.KeptTitles}, nil

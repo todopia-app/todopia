@@ -1276,12 +1276,12 @@ export const notice = (page: Page, text: string) => page.getByText(text, { exact
  * Creates the list `name` (top level, the first hue) with `tasks` tasks titled `${name} ${i}` through
  * the server (`pushMutations`). Returns the list's id and the tasks' ids.
  */
-export async function seedList(page: Page, workspaceId: string, name: string, tasks: number): Promise<{ listId: string; taskIds: string[] }> {
+export async function seedList(page: Page, workspaceId: string, name: string, tasks: number, o: { status?: TaskStatus.BACKLOG | TaskStatus.NOTE; text?: string } = {}): Promise<{ listId: string; taskIds: string[] }> {
   const list = createListMutation({ name, parentId: null, color: HUES[0]!, sortKey: keyBetween(null, null) });
   list.clientMutId = uuidv7();
   let sortKey: string | null = null;
   const taskMutations = Array.from({ length: tasks }, (_, i) => {
-    const m = createTaskMutation({ listId: list.id, title: `${name} ${i + 1}`, sortKey: (sortKey = keyBetween(sortKey, null)) });
+    const m = createTaskMutation({ listId: list.id, title: `${name} ${i + 1}`, status: o.status, descriptionMd: o.text, sortKey: (sortKey = keyBetween(sortKey, null)) });
     m.clientMutId = uuidv7();
     return m;
   });

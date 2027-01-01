@@ -17,6 +17,7 @@ import {
   ExternalEventSchema,
   GoalCheckinSchema,
   GoalSchema,
+  LifeRecordSchema,
   ListSchema,
   Op,
   Plan,
@@ -35,6 +36,7 @@ import {
   type ExternalEvent,
   type Goal,
   type GoalCheckin,
+  type LifeRecord,
   type List,
   type Reminder as PbReminder,
   type Tag,
@@ -112,6 +114,11 @@ export function goalCheckin(id: string, goalId: string, over: Init<GoalCheckin> 
   return create(GoalCheckinSchema, { id, workspaceId: "w", goalId, date: "2026-12-10", value: 10, source: CheckinSource.MANUAL, ...over });
 }
 
+/** A record of the life pages (ADR 0096): `data` as an object is written as its JSON, a text as it is. */
+export function lifeRecord(id: string, collection: string, key: string, data: object | string, over: Init<LifeRecord> = {}): LifeRecord {
+  return create(LifeRecordSchema, { id, workspaceId: "w", collection, key, data: typeof data === "string" ? data : JSON.stringify(data), ...over });
+}
+
 /** A link row; tests use readable ids (the server derives the real id from the pair). */
 export function taskTag(taskId: string, tagId: string, over: Init<TaskTag> = {}): TaskTag {
   return create(TaskTagSchema, { id: `${taskId}:${tagId}`, workspaceId: "w", taskId, tagId, ...over });
@@ -178,6 +185,7 @@ export function mut(
     tag?: Init<Tag>;
     goal?: Init<Goal>;
     goalCheckin?: Init<GoalCheckin>;
+    lifeRecord?: Init<LifeRecord>;
     taskTag?: Init<TaskTag>;
     settings?: Init<UserSettings>;
     attachment?: Init<Attachment>;
@@ -214,6 +222,10 @@ export function mut(
   if (over.goalCheckin) {
     const value = create(GoalCheckinSchema, { id, workspaceId: "w", ...over.goalCheckin });
     return create(MutationSchema, { ...base, entity: EntityKind.GOAL_CHECKIN, patch: { case: "goalCheckin", value } });
+  }
+  if (over.lifeRecord) {
+    const value = create(LifeRecordSchema, { id, workspaceId: "w", ...over.lifeRecord });
+    return create(MutationSchema, { ...base, entity: EntityKind.LIFE_RECORD, patch: { case: "lifeRecord", value } });
   }
   if (over.taskTag) {
     const value = create(TaskTagSchema, { id, workspaceId: "w", ...over.taskTag });

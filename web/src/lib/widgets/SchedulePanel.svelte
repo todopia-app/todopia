@@ -26,6 +26,7 @@
 
 <script lang="ts">
   import { onMount, untrack } from "svelte";
+  import { t as tr } from "../core/i18n";
   import type { Commands } from "../commands";
   import { uuidv7 } from "../core/id";
   import { deviceZone, formatTime, isoDate, localDay, nowInstant, parseIsoDate } from "../core/time";
@@ -203,15 +204,15 @@
   });
 </script>
 
-<Popover {anchor} open label="Schedule" onclose={onclose}>
+<Popover {anchor} open label={tr("Schedule")} onclose={onclose}>
   <div bind:this={root} class="panel" role="presentation" tabindex="-1" {onkeydown}>
     {#if refused}
-      <p class="hint">Move the parent task out of the backlog first</p>
+      <p class="hint">{tr("Move the parent task out of the backlog first")}</p>
     {/if}
     <div class="quick">
-      <button type="button" class="qbtn" disabled={refused} onclick={() => quick("today")}>Today</button>
-      <button type="button" class="qbtn" disabled={refused} onclick={() => quick("tomorrow")}>Tomorrow</button>
-      <button type="button" class="qbtn" disabled={refused} onclick={() => quick("nextWeek")}>Next week</button>
+      <button type="button" class="qbtn" disabled={refused} onclick={() => quick("today")}>{tr("Today")}</button>
+      <button type="button" class="qbtn" disabled={refused} onclick={() => quick("tomorrow")}>{tr("Tomorrow")}</button>
+      <button type="button" class="qbtn" disabled={refused} onclick={() => quick("nextWeek")}>{tr("Next week")}</button>
     </div>
     <!-- The grid has no disabled state of its own: `inert` takes its days out of reach. -->
     <div class="grid" class:off={refused} inert={refused}>
@@ -225,7 +226,7 @@
       />
     </div>
     <label class="row switch">
-      <span>All day</span>
+      <span>{tr("All day")}</span>
       <input type="checkbox" role="switch" checked={allDay} disabled={refused} onchange={onallday} />
     </label>
     {#if wall}
@@ -233,18 +234,18 @@
            a screen reader and the tests; the arrow says it to the eye. -->
       <div class="times">
         <div class="field">
-          <TimeField label="Starts" value={wall.startMinute} hour12={prefs.hour12} suggestions={startItems} onchange={onstart} readonly={!canEdit} />
+          <TimeField label={tr("Starts")} value={wall.startMinute} hour12={prefs.hour12} suggestions={startItems} onchange={onstart} readonly={!canEdit} />
         </div>
         <span class="arrow" aria-hidden="true">→</span>
         <div class="field">
           <TimeField
-            label="Ends"
+            label={tr("Ends")}
             value={wall.endMinute}
             hour12={prefs.hour12}
             suggestions={endItems}
             onchange={onend}
             readonly={!canEdit}
-            error={endRefused ? "The end must be after the start" : undefined}
+            error={endRefused ? tr("The end must be after the start") : undefined}
           />
         </div>
         <span class="duration">{durationLabel(minutes)}</span>
@@ -269,7 +270,7 @@
     {/if}
     <div class="foot">
       <!-- A repeating task's Clear says what it does in its tooltip, not in a line of its own (owner 2026-12-21). -->
-      <button type="button" class="clear-btn" title={task?.rrule ? "Removing the date stops the repeat." : undefined} onclick={() => quick("clear")}>Clear</button>
+      <button type="button" class="clear-btn" title={task?.rrule ? tr("Removing the date stops the repeat.") : undefined} onclick={() => quick("clear")}>{tr("Clear")}</button>
     </div>
   </div>
 </Popover>

@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onDestroy } from "svelte";
+  import { t } from "../lib/core/i18n";
   import type { Commands } from "../lib/commands";
   import {
     CALENDAR_MIN_WIDTH,
@@ -17,22 +18,25 @@
   // `pointerup` came). `Esc` drops the drag. A drag takes no
   // focus (owner, 2026-11-22: the handle kept it after a drag, lit, and took ←/→ from the calendar):
   // focus stays where it was and `Esc` is heard on the window while the drag runs. The panel may
-  // take at most the window width less `CALENDAR_MIN_WIDTH`, so the calendar keeps its room.
+  // take at most the window width less the side menu and `CALENDAR_MIN_WIDTH`, so the calendar keeps its room.
   let {
     commands,
     width,
+    beside = 0,
     onlive,
   }: {
     commands: Commands;
     /** The width in px the panel has now (the live one during a drag). */
     width: number;
+    /** What the side menu takes of the window, in px (ADR 0097). */
+    beside?: number;
     /** The width a drag is showing, or `undefined` when none is (it ended). */
     onlive: (px: number | undefined) => void;
   } = $props();
 
   const KEY_STEP = 16;
   let windowWidth = $state(innerWidth);
-  const max = $derived(Math.max(SIDEBAR_MIN_WIDTH, Math.min(SIDEBAR_MAX_WIDTH, windowWidth - CALENDAR_MIN_WIDTH)));
+  const max = $derived(Math.max(SIDEBAR_MIN_WIDTH, Math.min(SIDEBAR_MAX_WIDTH, windowWidth - beside - CALENDAR_MIN_WIDTH)));
   const clamp = (px: number) => Math.min(max, Math.max(SIDEBAR_MIN_WIDTH, Math.round(px)));
   /** The stored width may exceed what the window leaves now: the CSS shows the smaller. */
   const now = $derived(clamp(width));
@@ -146,12 +150,12 @@
   class:dragging
   role="separator"
   aria-orientation="vertical"
-  aria-label="Resize sidebar"
+  aria-label={t("Resize sidebar")}
   aria-valuenow={now}
   aria-valuemin={SIDEBAR_MIN_WIDTH}
   aria-valuemax={max}
   tabindex="0"
-  title="Drag to resize, double-click to reset ({SIDEBAR_DEFAULT_WIDTH} px)"
+  title={t("Drag to resize, double-click to reset ({n} px)", { n: SIDEBAR_DEFAULT_WIDTH })}
   {onpointerdown}
   {onpointermove}
   {onpointerup}

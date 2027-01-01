@@ -716,8 +716,8 @@ func TestStorageQuota(t *testing.T) {
 	}
 }
 
-// attachment-gc purges an attachment unreferenced for 31 days and keeps a younger one; blob-sweep then
-// deletes the purged one's objects.
+// attachment-gc purges an attachment unreferenced for 31 days and keeps a younger one, and a life photo unused for as
+// long; blob-sweep then deletes their objects.
 func TestAttachmentGCAndBlobSweep(t *testing.T) {
 	ctx, env := migratedEnv(t)
 	d := runDev(t, ctx, env, "gc@example.test")
@@ -767,25 +767,33 @@ func TestAttachmentGCAndBlobSweep(t *testing.T) {
 		t.Fatalf("upload: status %d", res.StatusCode)
 	}
 
+	if _, err := pool.Exec(ctx, `INSERT INTO life_photo (id, workspace_id, mime, size_bytes, unused_since)
+		VALUES (gen_random_uuid(), $1, 'image/webp', 10, now() - interval '31 days'), (gen_random_uuid(), $1, 'image/webp', 10, now() - interval '29 days')`, d.WorkspaceID); err != nil {
+		t.Fatal(err)
+	}
+
 	var out, errb bytes.Buffer
-	if code := run(ctx, []string{"attachment-gc"}, getenv, &out, &errb); code != 0 || out.String() != "purged attachments=1\n" {
+	if code := run(ctx, []string{"attachment-gc"}, getenv, &out, &errb); code != 0 || out.String() != "purged attachments=1\ndeleted life photos=1\n" {
 		t.Fatalf("attachment-gc: %d %q %q", code, out.String(), errb.String())
 	}
 	if n := countRows(t, ctx, pool, "attachment"); n != 1 {
 		t.Fatalf("attachments left = %d, want the young one", n)
 	}
-	if n := countRows(t, ctx, pool, "blob_deletion"); n != 2 {
-		t.Fatalf("outbox rows = %d, want the prefix twice", n)
+	if n := countRows(t, ctx, pool, "life_photo"); n != 1 {
+		t.Fatalf("life photos left = %d, want the young one", n)
+	}
+	if n := countRows(t, ctx, pool, "blob_deletion"); n != 3 {
+		t.Fatalf("outbox rows = %d, want the attachment's prefix twice and the photo's once", n)
 	}
 	var purges int
 	if err := pool.QueryRow(ctx, "SELECT count(*) FROM changes WHERE workspace_id = $1 AND entity = 6 AND op = 5", d.WorkspaceID).Scan(&purges); err != nil || purges != 1 {
 		t.Fatalf("purge changes = %d, %v", purges, err)
 	}
 
-	// Only the first pass is due now: the second waits two hours.
+	// The attachment's first pass and the photo's are due now: the attachment's second waits two hours.
 	out.Reset()
 	errb.Reset()
-	if code := run(ctx, []string{"blob-sweep"}, getenv, &out, &errb); code != 0 || out.String() != "deleted prefixes=1\n" {
+	if code := run(ctx, []string{"blob-sweep"}, getenv, &out, &errb); code != 0 || out.String() != "deleted prefixes=2\n" {
 		t.Fatalf("blob-sweep: %d %q %q", code, out.String(), errb.String())
 	}
 	if _, err := store.Head(ctx, key); !errors.Is(err, blob.ErrNotFound) {

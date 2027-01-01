@@ -157,18 +157,60 @@ func (c *Client) Search(ctx context.Context, q string, page int) (Page, error) {
 	}
 	out := Page{Photos: make([]Photo, 0, len(body.Results)), TotalPages: body.TotalPages}
 	for _, r := range body.Results {
-		if !isImageURL(r.URLs.Raw) || !isID(r.ID) || !isID(r.User.Username) ||
-			c.CheckDownloadLocation(r.ID, r.Links.DownloadLocation) != nil {
-			continue
+		if p, ok := c.photo(r); ok {
+			out.Photos = append(out.Photos, p)
 		}
-		out.Photos = append(out.Photos, Photo{
-			ID: r.ID, Raw: r.URLs.Raw, Color: r.Color, Alt: r.AltDescription,
-			AuthorName: r.User.Name, AuthorUsername: r.User.Username,
-			DownloadLocation: r.Links.DownloadLocation, Width: r.Width, Height: r.Height,
-		})
 	}
 	return out, nil
 }
+
+// photo is r as a Photo, false for one Search drops.
+func (c *Client) photo(r photoJSON) (Photo, bool) {
+	if !isImageURL(r.URLs.Raw) || !isID(r.ID) || !isID(r.User.Username) ||
+		c.CheckDownloadLocation(r.ID, r.Links.DownloadLocation) != nil {
+		return Photo{}, false
+	}
+	return Photo{
+		ID: r.ID, Raw: r.URLs.Raw, Color: r.Color, Alt: r.AltDescription,
+		AuthorName: r.User.Name, AuthorUsername: r.User.Username,
+		DownloadLocation: r.Links.DownloadLocation, Width: r.Width, Height: r.Height,
+	}, true
+}
+
+// ErrNoPhoto: Unsplash has no photo of that id, or one a cover cannot take.
+var ErrNoPhoto = errors.New("unsplash: no such photo")
+
+// Photo returns the photo id, checked as Search's are.
+func (c *Client) Photo(ctx context.Context, id string) (Photo, error) {
+	if !c.Configured() {
+		return Photo{}, ErrNotConfigured
+	}
+	if !isID(id) {
+		return Photo{}, ErrNoPhoto
+	}
+	if err := c.quota(); err != nil {
+		return Photo{}, err
+	}
+	var body photoJSON
+	err := c.get(ctx, c.base.String()+"/photos/"+id, &body)
+	var status statusError
+	if errors.As(err, &status) && status == http.StatusNotFound {
+		return Photo{}, ErrNoPhoto
+	}
+	if err != nil {
+		return Photo{}, err
+	}
+	p, ok := c.photo(body)
+	if !ok {
+		return Photo{}, ErrNoPhoto
+	}
+	return p, nil
+}
+
+// statusError is the status of an answer that is no success.
+type statusError int
+
+func (s statusError) Error() string { return fmt.Sprintf("status %d", int(s)) }
 
 // Track sends the download trigger (A22): a GET of the download location, query kept, with
 // the key. The location must pass the same origin and path check as CheckDownloadLocation, so
@@ -272,7 +314,7 @@ func (c *Client) get(ctx context.Context, rawURL string, out any) error {
 		resp.Header.Get("X-Ratelimit-Remaining") == "0":
 		return c.exhausted()
 	case resp.StatusCode < 200 || resp.StatusCode > 299:
-		return fmt.Errorf("%w: status %d", ErrUpstream, resp.StatusCode)
+		return fmt.Errorf("%w: %w", ErrUpstream, statusError(resp.StatusCode))
 	case out == nil:
 		return nil
 	}

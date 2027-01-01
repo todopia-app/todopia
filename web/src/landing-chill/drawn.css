@@ -1,0 +1,274 @@
+/* Written by scripts/chill/generate.mjs. */
+.lp-trace-0 {
+  --w: 368;
+  --h: 812;
+  --foot: 0.549;
+  --turn: 1;
+  --wx: -575; --ws: 1.02; --wy: 0; --wr: -6deg;
+  --px: -545; --ps: 1.5; --py: 420; --pr: -5deg;
+}
+.lp-trace-1 {
+  --w: 381;
+  --h: 943;
+  --foot: 0.451;
+  --turn: 1;
+  --wx: -640; --ws: 0.8; --wy: 0; --wr: -4deg;
+  --px: -565; --ps: 1.35; --py: 460; --pr: -1deg;
+}
+.lp-trace-2 {
+  --w: 368;
+  --h: 812;
+  --foot: 0.549;
+  --turn: -1;
+  --wx: 590; --ws: 0.98; --wy: 0; --wr: 7deg;
+  --px: 555; --ps: 1.5; --py: 380; --pr: 5deg;
+}
+.lp-trace-3 {
+  --w: 443;
+  --h: 973;
+  --foot: 0.467;
+  --turn: -1;
+  --wx: -545; --ws: 0.74; --wy: 0; --wr: -4deg;
+  --px: -540; --ps: 1.1; --py: 330; --pr: -1deg;
+}
+.lp-trace-4 {
+  --w: 437;
+  --h: 633;
+  --foot: 0.444;
+  --turn: 1;
+  --wx: 575; --ws: 1.14; --wy: 0; --wr: 3deg;
+  --px: 560; --ps: 1.2; --py: 480; --pr: 2deg;
+}
+.lp-last-0 {
+  --w: 368;
+  --h: 812;
+  --foot: 0.549;
+  --turn: 1;
+  --wx: -440; --ws: 0.31; --wy: 0; --wr: -8deg;
+  --px: -430; --ps: 0.55; --py: 0; --pr: -8deg;
+}
+.lp-last-1 {
+  --w: 381;
+  --h: 943;
+  --foot: 0.451;
+  --turn: 1;
+  --wx: -385; --ws: 0.28; --wy: 0; --wr: -3deg;
+  --px: -330; --ps: 0.55; --py: 0; --pr: 0deg;
+}
+.lp-last-2 {
+  --w: 443;
+  --h: 973;
+  --foot: 0.467;
+  --turn: -1;
+  --wx: -335; --ws: 0.26; --wy: 0; --wr: -2deg;
+  --px: -260; --ps: 0.5; --py: 0; --pr: 0deg;
+}
+.lp-last-3 {
+  --w: 437;
+  --h: 633;
+  --foot: 0.444;
+  --turn: 1;
+  --wx: 335; --ws: 0.36; --wy: 0; --wr: 2deg;
+  --px: 260; --ps: 0.66; --py: 0; --pr: 0deg;
+}
+.lp-last-4 {
+  --w: 381;
+  --h: 943;
+  --foot: 0.451;
+  --turn: -1;
+  --wx: 385; --ws: 0.26; --wy: 0; --wr: 3deg;
+  --px: 340; --ps: 0.5; --py: 0; --pr: 0deg;
+}
+.lp-last-5 {
+  --w: 368;
+  --h: 812;
+  --foot: 0.549;
+  --turn: -1;
+  --wx: 440; --ws: 0.32; --wy: 0; --wr: 8deg;
+  --px: 430; --ps: 0.58; --py: 0; --pr: 8deg;
+}
+.lp-seat-cosmos-0 {
+  left: 62.5%;
+  top: 6.9%;
+  width: 71.3%;
+}
+.lp-seat-cosmos-1 {
+  left: 79.8%;
+  top: 25.7%;
+  width: 44.2%;
+}
+.lp-seat-daisy-0 {
+  left: 36.2%;
+  top: 10.4%;
+  width: 51.5%;
+}
+.lp-seat-daisy-1 {
+  left: 14.7%;
+  top: 28.5%;
+  width: 31.9%;
+}
+.lp:lang(en) {
+  --fit: 1.000;
+}
+.lp:lang(es) {
+  --fit: 0.833;
+}
+.lp:lang(de) {
+  --fit: 1.000;
+}
+.lp:lang(fr) {
+  --fit: 0.952;
+}
+.lp:lang(it) {
+  --fit: 1.000;
+}
+.lp:lang(pt) {
+  --fit: 0.870;
+}
+.lp:lang(pl) {
+  --fit: 0.909;
+}
+.lp:lang(nl) {
+  --fit: 1.000;
+}
+.lp:lang(ru) {
+  --fit: 0.835;
+}
+.lp:lang(uk) {
+  --fit: 0.975;
+}
+.lp:lang(hi) {
+  --fit: 0.800;
+}
+.lp:lang(ja) {
+  --fit: 1.000;
+}
+.lp:lang(ko) {
+  --fit: 1.000;
+}
+.lp:lang(ro) {
+  --fit: 0.870;
+}
+.lp:lang(cs) {
+  --fit: 0.870;
+}
+.lp:lang(sv) {
+  --fit: 0.870;
+}
+.lp:lang(el) {
+  --fit: 1.000;
+}
+.lp:lang(hu) {
+  --fit: 0.800;
+}
+.lp:lang(da) {
+  --fit: 0.800;
+}
+.lp:lang(fi) {
+  --fit: 0.833;
+}
+.lp:lang(nb) {
+  --fit: 0.800;
+}
+.lp:lang(sk) {
+  --fit: 0.870;
+}
+.lp:lang(bg) {
+  --fit: 0.800;
+}
+.lp:lang(hr) {
+  --fit: 0.800;
+}
+.lp:lang(sl) {
+  --fit: 0.833;
+}
+.lp:lang(lt) {
+  --fit: 0.909;
+}
+.lp:lang(lv) {
+  --fit: 0.909;
+}
+.lp:lang(et) {
+  --fit: 0.800;
+}
+.lp:lang(sr) {
+  --fit: 0.800;
+}
+.lp {
+  --wide-top: #f4f3ef;
+  --wide-bottom: #ecebe7;
+  --phone-top: #f0efea;
+  --phone-bottom: #efefea;
+}
+.lp-from-harvest.lp-to-dusk {
+  --from: var(--season-harvest);
+  --to: var(--season-dusk);
+}
+.lp-from-dusk.lp-to-night {
+  --from: var(--season-dusk);
+  --to: var(--season-night);
+}
+.lp-from-night.lp-to-deep-night {
+  --from: var(--season-night);
+  --to: var(--season-deep-night);
+}
+.lp-from-deep-night.lp-to-deep-night {
+  --from: var(--season-deep-night);
+  --to: var(--season-deep-night);
+}
+.lp-from-blossom.lp-to-high-summer {
+  --from: var(--season-blossom);
+  --to: var(--season-high-summer);
+}
+.lp-from-high-summer.lp-to-early-summer {
+  --from: var(--season-high-summer);
+  --to: var(--season-early-summer);
+}
+.lp-from-early-summer.lp-to-new-leaf {
+  --from: var(--season-early-summer);
+  --to: var(--season-new-leaf);
+}
+.lp-from-new-leaf.lp-to-new-leaf {
+  --from: var(--season-new-leaf);
+  --to: var(--season-new-leaf);
+}
+.lp-from-plum.lp-to-plum {
+  --from: var(--season-plum);
+  --to: var(--season-plum);
+}
+.lp-from-plum.lp-to-deep-plum {
+  --from: var(--season-plum);
+  --to: var(--season-deep-plum);
+}
+.lp-own-chip {
+  left: 72.64%;
+  top: 15%;
+  width: 27.091%;
+  height: 3.548%;
+}
+.lp-own-card {
+  left: 72.648%;
+  top: 30.806%;
+  width: 27.091%;
+  height: 14.032%;
+  --from-x: -0.03%;
+  --from-y: -112.64%;
+}
+@media (min-width: 768px) {
+.lp-own-chip {
+  left: 74.138%;
+  top: 10.625%;
+  width: 12.444%;
+  height: 2.75%;
+}
+}
+@media (min-width: 768px) {
+.lp-own-card {
+  left: 74.139%;
+  top: 77.625%;
+  width: 12.444%;
+  height: 10.875%;
+  --from-x: -0.01%;
+  --from-y: -616.09%;
+}
+}

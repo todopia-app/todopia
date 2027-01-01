@@ -28,6 +28,7 @@ import (
 	"todopia/server/internal/api/calendarapi"
 	"todopia/server/internal/api/coverapi"
 	"todopia/server/internal/api/importapi"
+	"todopia/server/internal/api/lifeapi"
 	"todopia/server/internal/api/mailapi"
 	"todopia/server/internal/api/mcpapi"
 	"todopia/server/internal/api/pushapi"
@@ -68,14 +69,17 @@ import (
 	"todopia/server/internal/platform/places"
 	"todopia/server/internal/platform/push"
 	"todopia/server/internal/platform/ratelimit"
+	"todopia/server/internal/platform/rates"
 	"todopia/server/internal/platform/safehttp"
 	"todopia/server/internal/platform/secretbox"
+	"todopia/server/internal/platform/site"
 	"todopia/server/internal/platform/umami"
 	"todopia/server/internal/platform/unsplash"
 	"todopia/server/internal/sync/attachments"
 	"todopia/server/internal/sync/engine"
 	"todopia/server/internal/sync/entity"
 	"todopia/server/internal/sync/hub"
+	"todopia/server/internal/sync/lifephotos"
 )
 
 // hubBufferFrames is the per-subscriber delta buffer; a subscriber that falls
@@ -83,6 +87,9 @@ import (
 const hubBufferFrames = 256
 
 const shutdownGrace = 10 * time.Second
+
+// tillCheck bounds the look at Dodo's products at start; an outage of Dodo's holds nothing up longer.
+const tillCheck = 10 * time.Second
 
 // statsDrain is how long a stop waits for queued analytics events (funnel analytics spec §5.2).
 const statsDrain = 2 * time.Second
@@ -120,12 +127,15 @@ var providerConstructors = map[string]func(id, secret, redirect string, ep *oaut
 	"linkedin": oauth.NewLinkedIn,
 }
 
-// newProviders builds the configured providers; each redirects back to
-// {PublicOrigin}/api/auth/oauth/{name}/callback.
-func newProviders(cfg config.Config) map[string]oauth.Provider {
+// newProviders builds the configured providers of a site; each redirects back to
+// {its origin}/api/auth/oauth/{name}/callback. A site without OAuth has none (ADR 0111).
+func newProviders(cfg config.Config, s site.Site) map[string]oauth.Provider {
 	out := make(map[string]oauth.Provider, len(cfg.OAuth))
+	if !s.OAuth {
+		return out
+	}
 	for name, c := range cfg.OAuth {
-		out[name] = providerConstructors[name](c.ID, c.Secret, cfg.PublicOrigin+"/api/auth/oauth/"+name+"/callback", nil)
+		out[name] = providerConstructors[name](c.ID, c.Secret, s.Origin+"/api/auth/oauth/"+name+"/callback", nil)
 	}
 	return out
 }
@@ -137,10 +147,10 @@ const calendarHTTPTimeout = 30 * time.Second
 const microsoftHTTPTimeout = 60 * time.Second
 
 // newCalendars builds external calendars (ADR 0045, ADR 0084) when they are on (a token key): the jobs loop and the
-// connect flow with the services cfg has; nil, nil when off. TP_CALENDAR_GOOGLE_AUTH_BASE points Google's OAuth
+// connect flow of each site (Google returns to the address the person came from) with the services cfg has; nil, nil when off. TP_CALENDAR_GOOGLE_AUTH_BASE points Google's OAuth
 // endpoints at a fake laid out as calendars/google/googletest's (/auth, /token, /revoke, /jwks, the base as the ID
 // token's issuer). Push channels need an https public origin.
-func newCalendars(cfg config.Config, pool *pgxpool.Pool, eng *engine.Engine, logger *slog.Logger) (*syncer.Loop, *connect.Service, error) {
+func newCalendars(cfg config.Config, pool *pgxpool.Pool, eng *engine.Engine, logger *slog.Logger) (*syncer.Loop, func(site.Site) *connect.Service, error) {
 	if !cfg.CalendarsOn() {
 		return nil, nil, nil
 	}
@@ -165,7 +175,7 @@ func newCalendars(cfg config.Config, pool *pgxpool.Pool, eng *engine.Engine, log
 		if cfg.Calendar.APIBase != "" {
 			client.APIBase = cfg.Calendar.APIBase
 		}
-		cc.ClientID, cc.ClientSecret, cc.RedirectURL = g.ID, g.Secret, cfg.PublicOrigin+"/api/calendars/google/callback"
+		cc.ClientID, cc.ClientSecret = g.ID, g.Secret
 		if base := cfg.Calendar.AuthBase; base != "" {
 			client.TokenURL, client.RevokeURL = base+"/token", base+"/revoke"
 			cc.AuthURL, cc.TokenURL, cc.Issuer, cc.JWKSURL = base+"/auth", base+"/token", base, base+"/jwks"
@@ -179,7 +189,13 @@ func newCalendars(cfg config.Config, pool *pgxpool.Pool, eng *engine.Engine, log
 	l := &syncer.Loop{S: &syncer.Syncer{Pool: pool, Engine: eng, Box: box, Providers: providers, Now: time.Now, Log: logger},
 		Public: public, Poll: cfg.Calendar.Poll}
 	cc.Jobs = l
-	return l, connect.New(cc), nil
+	return l, func(s site.Site) *connect.Service {
+		c := cc
+		if c.ClientID != "" {
+			c.RedirectURL = s.Origin + "/api/calendars/google/callback"
+		}
+		return connect.New(c)
+	}, nil
 }
 
 // reconcileRetry is how often a start whose billing reconcile met an unreachable database tries again.
@@ -241,7 +257,7 @@ func reconcileBilling(ctx context.Context, bill reconciler, db pinger, logger *s
 
 // billingDeps are the /api/billing routes' collaborators; with billing off nil (every path answers 404), or only
 // the lifecycle mail's opt-out while TP_MAIL_PERSONAL_FROM is set (the links of mail already sent keep working).
-func billingDeps(cfg config.Config, bill *billing.Service, limits *ratelimit.Limiter, logger *slog.Logger, pool *pgxpool.Pool) *billingapi.Deps {
+func billingDeps(cfg config.Config, s site.Site, bill *billing.Service, limits *ratelimit.Limiter, logger *slog.Logger, pool *pgxpool.Pool) *billingapi.Deps {
 	var unsub billingapi.Unsubscriber
 	if cfg.MailPersonalFrom != "" {
 		unsub = &lifecycle.Unsubscriber{DB: pool, Key: cfg.MailUnsubscribeKey}
@@ -253,7 +269,7 @@ func billingDeps(cfg config.Config, bill *billing.Service, limits *ratelimit.Lim
 		return &billingapi.Deps{Limits: limits, Log: logger, Unsubscribe: unsub}
 	}
 	return &billingapi.Deps{Billing: bill, WebhookSecret: cfg.Billing.WebhookSecret, Limits: limits,
-		PublicOrigin: cfg.PublicOrigin, Log: logger, Now: time.Now, Unsubscribe: unsub}
+		PublicOrigin: s.Origin, Till: s.Till, DodoWebhook: cfg.Billing.Dodo != nil, PayFirst: bill.PayFirst(s.PayFirst), Secure: cfg.SecureCookies(), Log: logger, Now: time.Now, Unsubscribe: unsub}
 }
 
 // newLifecycle is the lifecycle mail loop (billing spec §5.8) when TP_MAIL_PERSONAL_FROM is set, else nil. It
@@ -318,11 +334,16 @@ func run(ctx context.Context, getenv func(string) string, stdout io.Writer) erro
 	stats := umami.New(umami.Config{URL: cfg.Umami.URL, WebsiteID: cfg.Umami.WebsiteID, Hostname: publicHost(cfg.PublicOrigin)}, logger)
 	defer stats.Close(statsDrain)
 	funnelRec := funnel.New(pool, stats, logger, time.Now)
+	sites := cfg.Sites()
+	funnelRec.Hosts = make(map[string]string, len(sites))
+	for _, s := range sites {
+		funnelRec.Hosts[string(s.Key)] = publicHost(s.Origin)
+	}
 	eng.OnApply(funnelRec.Hook)
 	// The AI assistants' action log (ADR 0072): a push carrying an actions.Meta (an assistant's write tool) is recorded
 	// in its own transaction, so it can be undone; any other push only passes through.
 	eng.OnApply(actions.NewRecorder(reg).Hook)
-	calLoop, calConnect, err := newCalendars(cfg, pool, eng, logger)
+	calLoop, calConnectAt, err := newCalendars(cfg, pool, eng, logger)
 	if err != nil {
 		return err
 	}
@@ -337,7 +358,7 @@ func run(ctx context.Context, getenv func(string) string, stdout io.Writer) erro
 		reminders = loop.New(pool, deliver, time.Now, logger)
 	}
 	// The object store is built before anything serves (a bad TP_BLOB_* fails the start); the
-	// deletion loop and the attachment routes share it. Without it attachments are off.
+	// deletion loop, the attachment and the life photo routes share it. Without it attachments are off.
 	var store *blob.Store
 	if cfg.Blob != nil {
 		if store, err = blob.New(ctx, blob.Config{Endpoint: cfg.Blob.Endpoint, Region: cfg.Blob.Region, Bucket: cfg.Blob.Bucket,
@@ -349,52 +370,67 @@ func run(ctx context.Context, getenv func(string) string, stdout io.Writer) erro
 	sessions.Log = logger
 	life := syncapi.NewLifecycle()
 	limits := ratelimit.New(time.Now)
-	attachmentDeps := &attachmentapi.Deps{
-		Uploads: attachments.NewUploads(pool, eng, entity.Quota{Default: cfg.StorageQuotaBytes, Paid: cfg.StorageQuotaPaidBytes}, time.Now),
-		DB:      pool, Now: time.Now,
-		Limits: limits, PublicOrigin: cfg.PublicOrigin, Log: logger,
-	}
+	uploads := attachments.NewUploads(pool, eng, entity.Quota{Default: cfg.StorageQuotaBytes, Paid: cfg.StorageQuotaPaidBytes}, time.Now)
+	// One copy of the day's rates and one keeper of photos for the pages and for the assistants' tools.
+	dayRates := rates.New(rates.Options{URL: cfg.RatesURL, Log: logger})
+	photos := lifephotos.New(pool, entity.Quota{Default: cfg.StorageQuotaBytes, Paid: cfg.StorageQuotaPaidBytes}, time.Now)
+	var pictures tools.Pictures // nil without a store: an assistant's book has no cover then
 	if store != nil {
-		attachmentDeps.Store = store // never a typed nil: a nil Store answers 503 attachments_off
+		pictures = lifephotos.Links{Photos: photos, Store: store}
 	}
-	secure := cfg.SecureCookies()
+	// One client each of the forecast and of Unsplash for the app and for the assistants' tools: they keep the answers and the
+	// hour's allowance.
+	forecast := metno.New(metno.Options{BaseURL: cfg.Metno.BaseURL, UserAgent: metno.UserAgent(version, cfg.PublicOrigin), Log: logger})
+	coverPhotos := unsplash.New(unsplash.Config{AccessKey: cfg.Unsplash.AccessKey, APIBase: cfg.Unsplash.APIBase})
+	toolDeps := tools.Deps{DB: pool, Engine: eng, Limits: limits, Log: logger, Now: time.Now, Rates: dayRates, Pictures: pictures, Places: placeIndex,
+		Weather: forecast, Covers: coverPhotos, Uploads: uploads}
+	if store != nil { // never a typed nil: without a store there are no attachments
+		toolDeps.Files = store
+	}
+	secure := cfg.SecureCookies() // one rule for every site: config refuses a mix of schemes
 	// Billing (ADR 0064): a new account's trial starts in its creation transaction, after its workspace. Its
 	// FunnelRecorder (checkout, paid, refund) is the funnel's recorder (spec §8.4).
-	billDeps := billing.Deps{Pool: pool, Engine: eng, Config: cfg.Billing, Now: time.Now, Log: logger, Funnel: funnelRec}
+	billDeps := billing.Deps{Pool: pool, Engine: eng, Config: cfg.Billing, Now: time.Now, Log: logger, Funnel: funnelRec, Mail: sender}
+	for _, s := range sites {
+		if s.PayFirst {
+			billDeps.PayFirstSite = s
+		}
+	}
 	if cfg.Billing != nil {
 		billDeps.Paddle = billing.PaddleClient(cfg.Billing)
+		billDeps.Dodo = billing.DodoClient(cfg.Billing.Dodo)
 	}
 	bill := billing.New(billDeps)
+	checkCtx, checked := context.WithTimeout(ctx, tillCheck)
+	bill.CheckDodo(checkCtx)
+	checked()
 	// The AI assistants' grants (ADR 0071): revoked with the sessions by the account flows, served by api/mcpapi.
 	grants := grant.NewStore(pool, time.Now)
-	accounts := account.New(account.Deps{
-		Pool: pool, Sessions: sessions, Grants: grants, Codes: emailcode.New(pool, time.Now), Mail: sender, Limits: limits,
-		Sockets: h, PublicOrigin: cfg.PublicOrigin, Log: logger,
-		CreateWorkspace: func(ctx context.Context, tx pgx.Tx, u uuid.UUID) (uuid.UUID, error) {
-			ws, err := eng.CreatePersonalWorkspaceTx(ctx, tx, u)
-			if err != nil {
-				return uuid.Nil, err
-			}
-			return ws, bill.StartTx(ctx, tx, u, ws)
-		},
-		Created: func(ctx context.Context, userID uuid.UUID) { _ = funnelRec.SignedUp(ctx, userID) },
-	})
-	imports := &importapi.Deps{
-		Runner: &importrun.Runner{Pool: pool, Engine: eng, Now: time.Now, Log: logger}, Engine: eng,
-		DB: pool, Now: time.Now, Limits: limits, PublicOrigin: cfg.PublicOrigin, Log: logger, Funnel: funnelRec,
+	// The accounts as each site makes them (ADR 0111): its name and sender in the mail, its defaults for a new account.
+	accountsAt := func(s site.Site) *account.Service {
+		return account.New(account.Deps{
+			Pool: pool, Sessions: sessions, Grants: grants, Codes: emailcode.New(pool, time.Now), Mail: sender, Limits: limits,
+			Sockets: h, Site: s, Log: logger,
+			CreateWorkspace: func(ctx context.Context, tx pgx.Tx, u uuid.UUID) (uuid.UUID, error) {
+				ws, err := eng.CreatePersonalWorkspaceTx(ctx, tx, u)
+				if err != nil {
+					return uuid.Nil, err
+				}
+				if s.PayFirst {
+					return ws, bill.StartPayFirstTx(ctx, tx, u, ws)
+				}
+				return ws, bill.StartTx(ctx, tx, u, ws)
+			},
+			Created: func(ctx context.Context, userID uuid.UUID) {
+				_ = funnelRec.SignedUp(ctx, userID)
+				if bill.Enabled() {
+					bill.Created(ctx, userID) // what was paid for before the account was made
+				}
+			},
+		})
 	}
-	if ms := cfg.Microsoft; ms.On() { // else the import screen offers no Microsoft To Do (never a typed nil)
-		graph := &msgraph.Client{HTTP: &http.Client{Timeout: microsoftHTTPTimeout}, ClientID: ms.ClientID, ClientSecret: ms.ClientSecret,
-			AuthBase: ms.AuthBase, GraphBase: ms.GraphBase}
-		imports.Microsoft = pull.New(graph, cfg.PublicOrigin+"/api/import/microsoft-todo/callback", 0, logger)
-	}
-	syncDeps := &syncapi.Deps{Engine: eng, Hub: h, Sessions: sessions, PublicOrigin: cfg.PublicOrigin, Log: logger, Life: life, Limits: limits}
-	// Always mounted: without calendars every route answers 503 calendars_off (never a typed nil).
-	calendarDeps := &calendarapi.Deps{Engine: eng, DB: pool, Now: time.Now, Limits: limits, PublicOrigin: cfg.PublicOrigin, Log: logger}
 	if calLoop != nil {
 		eng.OnApply(syncer.Hook)
-		calendarDeps.Connect, calendarDeps.Jobs = calConnect, calLoop
-		syncDeps.OnConnect = calLoop.OnConnect
 	}
 	// After every OnApply hook, before serving: the reconcile's writes run them as any system write does. A deferred
 	// retry stops before the pool closes.
@@ -405,50 +441,83 @@ func run(ctx context.Context, getenv func(string) string, stdout io.Writer) erro
 		return err
 	}
 	if cfg.DevAccount != nil {
-		if err := ensureDevAccount(ctx, *cfg.DevAccount, accounts, sessions, bill, eng, logger); err != nil {
+		if err := ensureDevAccount(ctx, *cfg.DevAccount, accountsAt(sites[0]), sessions, bill, eng, logger); err != nil {
 			return err
 		}
 	}
-	srv := &http.Server{
-		Handler: router.New(router.Deps{
+	// One whole handler tree per site, each closed over its own address (ADR 0111): no part of a tree can compare with, or
+	// build, another site's. What is shared is what has no address: the stores, the engine, the hub, the limits.
+	treeOf := func(s site.Site, first bool) http.Handler {
+		siteTools := toolDeps
+		if s.Key != site.Todopia {
+			siteTools.Name = tools.Name{Product: s.Name, Host: publicHost(s.Origin)}
+		}
+		attachmentDeps := &attachmentapi.Deps{Uploads: uploads, DB: pool, Now: time.Now, Limits: limits, PublicOrigin: s.Origin, Log: logger}
+		lifeDeps := &lifeapi.Deps{Rates: dayRates, Photos: photos, DB: pool, Now: time.Now, Limits: limits, PublicOrigin: s.Origin, Log: logger}
+		if store != nil { // never a typed nil: a nil Store answers 503 attachments_off
+			attachmentDeps.Store, lifeDeps.Store = store, store
+		}
+		imports := &importapi.Deps{
+			Runner: &importrun.Runner{Pool: pool, Engine: eng, Now: time.Now, Log: logger}, Engine: eng,
+			DB: pool, Now: time.Now, Limits: limits, PublicOrigin: s.Origin, Log: logger, Funnel: funnelRec,
+		}
+		if ms := cfg.Microsoft; ms.On() { // else the import screen offers no Microsoft To Do (never a typed nil)
+			graph := &msgraph.Client{HTTP: &http.Client{Timeout: microsoftHTTPTimeout}, ClientID: ms.ClientID, ClientSecret: ms.ClientSecret,
+				AuthBase: ms.AuthBase, GraphBase: ms.GraphBase}
+			imports.Microsoft = pull.New(graph, s.Origin+"/api/import/microsoft-todo/callback", 0, logger)
+		}
+		syncDeps := &syncapi.Deps{Engine: eng, Hub: h, Sessions: sessions, PublicOrigin: s.Origin, Log: logger, Life: life, Limits: limits}
+		// Always mounted: without calendars every route answers 503 calendars_off (never a typed nil).
+		calendarDeps := &calendarapi.Deps{Engine: eng, DB: pool, Now: time.Now, Limits: limits, PublicOrigin: s.Origin, Log: logger}
+		if calLoop != nil {
+			calendarDeps.Connect, calendarDeps.Jobs = calConnectAt(s), calLoop
+			syncDeps.OnConnect = calLoop.OnConnect
+		}
+		d := router.Deps{
 			DB: pool, Log: logger,
 			Sessions: sessions, Secure: secure,
 			Sync: syncDeps,
 			Auth: &authapi.Deps{
-				Account: accounts, Providers: newProviders(cfg), Limits: limits,
-				PublicOrigin: cfg.PublicOrigin, Secure: secure, Log: logger,
-				Attachments: store != nil, Calendars: cfg.CalendarProviders(), Trial: cfg.Billing != nil, StorageQuota: cfg.StorageQuotaBytes, StoragePaidQuota: cfg.StorageQuotaPaidBytes,
-				NativeRedirect: cfg.NativeRedirect,
+				Account: accountsAt(s), Providers: newProviders(cfg, s), Limits: limits,
+				PublicOrigin: s.Origin, Secure: secure, Log: logger,
+				Attachments: store != nil, Calendars: cfg.CalendarProviders(), Trial: cfg.Billing != nil && !bill.PayFirst(s.PayFirst),
+				StorageQuota: cfg.StorageQuotaBytes, StoragePaidQuota: cfg.StorageQuotaPaidBytes,
 			},
 			// Always mounted: without keys /api/push/key answers 404 push_disabled.
-			Push: &pushapi.Deps{Store: devices, PublicKey: cfg.VAPIDPublic, Limits: limits, PublicOrigin: cfg.PublicOrigin, Log: logger},
+			Push: &pushapi.Deps{Store: devices, PublicKey: cfg.VAPIDPublic, Limits: limits, PublicOrigin: s.Origin, Log: logger},
 			Covers: &coverapi.Deps{
-				Unsplash: unsplash.New(unsplash.Config{AccessKey: cfg.Unsplash.AccessKey, APIBase: cfg.Unsplash.APIBase}),
-				Limits:   limits, PublicOrigin: cfg.PublicOrigin, Log: logger, Now: time.Now,
+				Unsplash: coverPhotos,
+				Limits:   limits, PublicOrigin: s.Origin, Log: logger, Now: time.Now,
 			},
-			// Always mounted: no key, no database; the place index loads on the first places request.
-			Weather: &weatherapi.Deps{
-				Metno: metno.New(metno.Options{
-					BaseURL: cfg.Metno.BaseURL, UserAgent: metno.UserAgent(version, cfg.PublicOrigin), Log: logger,
-				}),
-				Places: placeIndex, Limits: limits, Log: logger, Now: time.Now,
-			},
+			// Always mounted: no key, no database; the place index loads on the first places request. One copy of MET's
+			// forecasts for every site: they are asked for in todopia's name.
+			Weather: &weatherapi.Deps{Metno: forecast, Places: placeIndex, Limits: limits, Log: logger, Now: time.Now},
 			// Always mounted: without a store every route answers 503 attachments_off.
 			Attachments: attachmentDeps,
-			AndroidApps: cfg.AndroidApps,
-			IOSApps:     cfg.IOSApps,
+			Life:        lifeDeps,
 			Imports:     imports,
 			Calendars:   calendarDeps,
-			Billing:     billingDeps(cfg, bill, limits, logger, pool),
+			Billing:     billingDeps(cfg, s, bill, limits, logger, pool),
 			Mail:        &mailapi.Deps{Engine: eng, DB: pool, Key: cfg.MailUnsubscribeKey, Limits: limits, Log: logger},
 			// Always mounted: with Umami off it answers 204 and sends nothing.
-			Stats: &statsapi.Deps{Tracker: funnelRec, Limits: limits, Log: logger},
+			Stats: &statsapi.Deps{Tracker: funnelRec.At(publicHost(s.Origin)), Limits: limits, Log: logger},
 			// Always mounted: the assistants' authorization server, the consent page's API and /mcp, their tools (which
 			// write through the engine as the person).
-			Assistants: &mcpapi.Deps{Grants: grants, Origin: cfg.PublicOrigin, DB: pool, Limits: limits, Log: logger, Now: time.Now,
+			Assistants: &mcpapi.Deps{Grants: grants, Origin: s.Origin, Name: s.Name, DB: pool, Limits: limits, Log: logger, Now: time.Now,
 				Engine: eng, Activation: funnelRec,
-				Tools: tools.NewServer(tools.Deps{DB: pool, Engine: eng, Limits: limits, Log: logger, Now: time.Now})},
-		}),
+				Tools: tools.NewServer(siteTools)},
+		}
+		if first { // the phone apps are todopia's: their links and their native sign-in are its address's alone
+			d.AndroidApps, d.IOSApps, d.Auth.NativeRedirect = cfg.AndroidApps, cfg.IOSApps, cfg.NativeRedirect
+		}
+		return router.New(d)
+	}
+	trees := make([]http.Handler, len(sites))
+	for i, s := range sites {
+		trees[i] = treeOf(s, i == 0)
+	}
+	srv := &http.Server{
+		Handler:           site.Handler(sites, trees),
 		ReadHeaderTimeout: 5 * time.Second,
 	}
 

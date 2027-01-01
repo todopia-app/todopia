@@ -13,11 +13,11 @@ WHERE t.id = $1;
 INSERT INTO task (
     id, workspace_id, list_id, parent_task_id, title, description_md, status, priority, sort_key,
     completed_at, schedule_kind, start_date, end_date, start_at, end_at, tz, created_at, updated_at,
-    rrule, repeat_mode, exdates, header_sort_key, reminders, cover, goal_id, goal_sort_key
+    rrule, repeat_mode, exdates, header_sort_key, reminders, cover, goal_id, goal_sort_key, pinned
 ) VALUES (
     $1, $2, $3, $4, $5, $6, $7, $8, $9,
     $10, $11, $12, $13, $14, $15, $16, $17, $18,
-    $19, $20, $21, $22, $23, $24, $25, $26
+    $19, $20, $21, $22, $23, $24, $25, $26, $27
 );
 
 -- name: UpdateTask :exec
@@ -46,7 +46,8 @@ UPDATE task SET
     reminders      = $23,
     cover          = $24,
     goal_id        = $25,
-    goal_sort_key  = $26
+    goal_sort_key  = $26,
+    pinned         = $27
 WHERE id = $1;
 
 -- name: DeleteTaskHard :exec
@@ -105,13 +106,17 @@ ORDER BY id;
 
 -- name: TasksForBootstrap :many
 -- Trashed tasks (ADR 0016) and live tasks, with live closed (done or won't do) tasks limited to those completed
--- since @done_since, plus every live ancestor of an included task regardless of the window
+-- since @done_since and, whatever their age, the done steps of the goals measured by their steps (ADR 0100: a device
+-- counts them), plus every live ancestor of an included task regardless of the window
 -- (no orphans). The parents are gathered first: joined as a subquery they were looked for once per task while the
 -- table had no statistics (a fresh server after an import).
-WITH RECURSIVE parent AS MATERIALIZED (
+WITH RECURSIVE by_steps AS MATERIALIZED (
+    SELECT g.id FROM goal g WHERE g.workspace_id = @workspace_id AND g.measure = 'steps'
+), parent AS MATERIALIZED (
     SELECT DISTINCT t.parent_task_id AS id FROM task t
     WHERE t.workspace_id = @workspace_id AND t.parent_task_id IS NOT NULL
-      AND (t.deleted_at IS NOT NULL OR t.status NOT IN ('done', 'wont_do') OR t.completed_at >= @done_since)
+      AND (t.deleted_at IS NOT NULL OR t.status NOT IN ('done', 'wont_do') OR t.completed_at >= @done_since
+           OR (t.status = 'done' AND t.goal_id IN (SELECT id FROM by_steps)))
 ), anc AS (
     SELECT p.id, p.parent_task_id
     FROM parent JOIN task p ON p.id = parent.id
@@ -125,6 +130,7 @@ SELECT t.* FROM task t
 WHERE t.workspace_id = @workspace_id
   AND (
       t.deleted_at IS NOT NULL OR t.status NOT IN ('done', 'wont_do') OR t.completed_at >= @done_since
+      OR (t.status = 'done' AND t.goal_id IN (SELECT id FROM by_steps))
       OR t.id IN (SELECT id FROM anc)
   )
 ORDER BY t.id;
@@ -142,6 +148,11 @@ SELECT * FROM task WHERE id = ANY(@ids::uuid[]) ORDER BY id;
 -- name: TasksByGoal :many
 -- The tasks linked to a goal, live and trashed (a goal's purge clears their goal_id, goals spec §4.4).
 SELECT * FROM task WHERE goal_id = $1 ORDER BY id;
+
+-- name: DoneStepsByGoal :many
+-- The live done tasks of a goal: a goal that begins to be measured by its steps sends them again (ADR 0100), since a device
+-- may hold the old ones in its archive only.
+SELECT * FROM task WHERE goal_id = $1 AND deleted_at IS NULL AND status = 'done' ORDER BY id;
 
 -- name: ArchivedDoneTasks :many
 -- One page of GET /sync/archive: live closed (done or won't do) tasks completed before @cutoff, newest completion

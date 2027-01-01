@@ -12,6 +12,7 @@
   }
 
   // The Appearance and Reminders sections stay in their own preloaded chunks so the settings chunk stays under budget.
+  const loadPagesSection = lazy(() => import("./PagesSection.svelte"));
   const loadAppearanceSection = lazy(() => import("./AppearanceSection.svelte"));
   loadAppearanceSection().catch(() => {});
   const loadRemindersSettings = lazy(() => import("./RemindersSettings.svelte"));
@@ -34,6 +35,7 @@
 
 <script lang="ts">
   import { onMount, type Snippet } from "svelte";
+  import { t } from "../../core/i18n";
   import type { AuthClient, Me, ProviderName } from "../../auth";
   import type { CalendarView, Commands, SidebarView } from "../../commands";
   import { settingsSections } from "../../commands/settings-sections";
@@ -118,7 +120,7 @@
         status: "error",
         message:
           me.error.code === "network"
-            ? "Account settings need a connection."
+            ? t("Account settings need a connection.")
             : messageFor(me.error.code, me.error.retryAfter),
       };
       return;
@@ -142,6 +144,7 @@
   // Quiet Feather icon paths for the settings nav (kept inside the lazy hosts chunk so the shell stays small).
   const NAV_ICONS: Record<Section, string> = {
     appearance: '<circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/>',
+    pages: '<path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/>',
     calendar: '<rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>',
     calendars: '<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>',
     tasks: '<polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>',
@@ -168,7 +171,7 @@
 <Dialog labelledby="{ids}-title" size="xl" height="40rem" padding="none" sheet dataAttrs={{ "data-settings": "" }} onclose={close}>
   <div class="layout">
     <nav class="nav" aria-labelledby="{ids}-title">
-      <h2 id="{ids}-title" class="nav-title">Settings</h2>
+      <h2 id="{ids}-title" class="nav-title">{t("Settings")}</h2>
       <!-- Two groups, preferences then the account, apart by space alone: a heading in the nav read as one more item
            (owner, settings polish 2026-11-21). -->
       {#if preferences.length > 0}
@@ -195,16 +198,24 @@
     <div class="content">
       <header class="content-head">
         <h3 class="content-title">{shown.title}</h3>
-        <IconButton label="Close" onclick={close}><Icon name="x" /></IconButton>
+        <IconButton label={t("Close")} onclick={close}><Icon name="x" /></IconButton>
       </header>
       <div class="content-body">
         {#if shown.id === "appearance" && account.engine}
           {#await loadAppearanceSection()}
-            <p class="note" role="status">Loading…</p>
+            <p class="note" role="status">{t("Loading…")}</p>
           {:then { default: AppearanceSection }}
             <AppearanceSection {commands} engine={account.engine!} userId={account.account?.userId} choice={themeChoice} {systemDark} onpreview={onpreviewtheme} {mascotPreview} />
           {:catch}
-            <p class="note" role="alert">Appearance settings could not load.</p>
+            <p class="note" role="alert">{t("Appearance settings could not load.")}</p>
+          {/await}
+        {:else if shown.id === "pages" && account.engine}
+          {#await loadPagesSection()}
+            <p class="note" role="status">{t("Loading…")}</p>
+          {:then { default: PagesSection }}
+            <PagesSection {commands} engine={account.engine!} userId={account.account?.userId} />
+          {:catch}
+            <p class="note" role="alert">{t("Page settings could not load.")}</p>
           {/await}
         {:else if shown.id === "calendar" && account.engine}
           <CalendarSection {commands} engine={account.engine} userId={account.account?.userId} {calendar} />
@@ -212,43 +223,43 @@
           <TasksSection {commands} engine={account.engine} userId={account.account?.userId} view={sidebarView} />
         {:else if shown.id === "reminders" && account.engine}
           {#await loadRemindersSettings()}
-            <p class="note" role="status">Loading…</p>
+            <p class="note" role="status">{t("Loading…")}</p>
           {:then { default: RemindersSettings }}
             <RemindersSettings {commands} {notifications} engine={account.engine!} userId={account.account?.userId} />
           {:catch}
-            <p class="note" role="alert">Reminder settings could not load.</p>
+            <p class="note" role="alert">{t("Reminder settings could not load.")}</p>
           {/await}
         {:else if shown.id === "storage" && account.engine && account.account?.attachments}
           {#await loadStorageSection()}
-            <p class="note" role="status">Loading…</p>
+            <p class="note" role="status">{t("Loading…")}</p>
           {:then { default: StorageSection }}
             <StorageSection engine={account.engine!} quota={account.account.storageQuota} />
           {:catch}
-            <p class="note" role="alert">Storage usage could not load.</p>
+            <p class="note" role="alert">{t("Storage usage could not load.")}</p>
           {/await}
         {:else if shown.id === "calendars" && account.engine}
           {#await loadCalendarsSection()}
-            <p class="note" role="status">Loading…</p>
+            <p class="note" role="status">{t("Loading…")}</p>
           {:then { default: ConnectedCalendarsSection }}
             <ConnectedCalendarsSection engine={account.engine!} {commands} />
           {:catch}
-            <p class="note" role="alert">Connected calendars could not load.</p>
+            <p class="note" role="alert">{t("Connected calendars could not load.")}</p>
           {/await}
         {:else if shown.id === "weather" && account.engine}
           {#await loadWeatherSection()}
-            <p class="note" role="status">Loading…</p>
+            <p class="note" role="status">{t("Loading…")}</p>
           {:then { default: WeatherSection }}
             <WeatherSection {commands} engine={account.engine!} userId={account.account?.userId} />
           {:catch}
-            <p class="note" role="alert">Weather settings could not load.</p>
+            <p class="note" role="alert">{t("Weather settings could not load.")}</p>
           {/await}
         {:else if shown.id === "import" && account.engine}
           {#await loadImportSection()}
-            <p class="note" role="status">Loading…</p>
+            <p class="note" role="status">{t("Loading…")}</p>
           {:then { default: ImportSection }}
             <ImportSection {commands} workspaceId={account.account!.workspaceId} />
           {:catch}
-            <p class="note" role="alert">Import could not load.</p>
+            <p class="note" role="alert">{t("Import could not load.")}</p>
           {/await}
         {:else if shown.id === "assistants" && account.engine}
           {@render assistants?.()}
@@ -256,8 +267,8 @@
           {@render plan?.()}
         {:else if shown.id === "account"}
           <div class="account-stack">
-            <Group title="Profile">
-              <Row label="Email">
+            <Group title={t("Profile")}>
+              <Row label={t("Email")}>
                 <span class="value">{email}</span>
               </Row>
             </Group>
@@ -266,29 +277,30 @@
               <p role="status" class="note">{view.message}</p>
             {:else if view.status === "ready"}
               {@const me = view.me}
-              <Group title="Password">
+              <Group title={t("Password")}>
                 <PasswordSection {commands} hasPassword={me.user.hasPassword} linked={me.user.providers} />
               </Group>
 
-              <Group title="Sign-in methods">
+              <Group title={t("Sign-in methods")}>
                 <ProvidersSection {commands} rows={providerRows(view.enabled, me.user.providers)} onunlinked={load} />
               </Group>
 
-              <Group title="Sessions">
-                <Row label="Active sessions" hint="Sign out on every browser and device.">
+              <Group title={t("Sessions")}>
+                <Row label={t("Active sessions")} hint={t("Sign out on every browser and device.")}>
+                  <Button onclick={() => commands.run("account.signOut")}>{commands.title("account.signOut")}</Button>
                   <Button onclick={() => commands.run("account.signOutAll")}>{commands.title("account.signOutAll")}</Button>
                 </Row>
               </Group>
 
-              <Group title="Danger zone">
-                <Row label="Delete account" hint="Permanently removes your account and all data.">
+              <Group title={t("Danger zone")}>
+                <Row label={t("Delete account")} hint={t("Permanently removes your account and all data.")}>
                   <Button variant="danger" onclick={() => commands.run("account.requestDelete")}>
                     {commands.title("account.requestDelete")}
                   </Button>
                 </Row>
               </Group>
             {:else}
-              <p class="note" role="status">Loading…</p>
+              <p class="note" role="status">{t("Loading…")}</p>
             {/if}
           </div>
         {/if}

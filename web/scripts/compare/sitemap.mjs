@@ -2,6 +2,8 @@
 // in it, so a page added to the generator needs no list to edit. Written by `generate.mjs`; `sitemap.test.ts` fails
 // while the committed file differs from what this module makes, and while a page of the build is neither listed nor
 // named in `NOT_FOR_SEARCH`. Pure: no file system, no clock (a page's date is the day its facts were checked).
+import { fileOf } from "../chill/render.mjs";
+import { LANGUAGES } from "../chill/words.mjs";
 import { GUIDES } from "./guides.mjs";
 import { renderAll } from "./render.mjs";
 
@@ -13,10 +15,13 @@ export const HAND_WRITTEN = ["/"];
 
 /**
  * Pages the build takes as inputs that stay out of the sitemap on purpose, as URL paths: the app (robots.txt keeps
- * crawlers out of it), the legal pages, which sellers and reviewers link to and no one searches for, and the help pages
- * the app links to.
+ * crawlers out of it), the legal pages, which sellers and reviewers link to and no one searches for, the help pages
+ * the app links to, and the page of chillplanner.com in each of its languages, which is another site's (`src/landing-chill/`).
  */
-export const NOT_FOR_SEARCH = ["/app", "/privacy", "/terms", "/refund", "/help/google-workspace", "/help/calendars"];
+export const NOT_FOR_SEARCH = ["/app", "/privacy", "/terms", "/refund", "/help/google-workspace", "/help/calendars", ...LANGUAGES.map((language) => pageUrl(fileOf(language))), "/chill/privacy", "/chill/terms", "/chill/refund"];
+
+/** Frames of a page, not pages for people: crawled with the page that shows them, and never in the results (`noindex`). */
+export const FRAMES = ["/chill/day"];
 
 /** The URL path of a page file relative to `web/`: `vs/todoist/index.html` is `/vs/todoist`, `index.html` is `/`. */
 export function pageUrl(/** @type {string} */ file) {

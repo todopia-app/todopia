@@ -24,11 +24,11 @@ describe("the calls", () => {
 
   it("decide: a POST with the decision as its body, and the redirect as the value", async () => {
     const { c, f } = client(json(200, { redirect: "https://claude.ai/cb?code=x" }));
-    expect(await c.decide("r1", { allow: true, write: false, zone: "Europe/Chisinau" })).toEqual({ ok: true, value: { redirect: "https://claude.ai/cb?code=x" } });
+    expect(await c.decide("r1", { allow: true, write: false, sees: { money: true, journal: false }, zone: "Europe/Chisinau" })).toEqual({ ok: true, value: { redirect: "https://claude.ai/cb?code=x" } });
     const [url, init] = f.mock.calls[0]!;
     expect(url).toBe("/api/assistants/requests/r1");
     expect(init).toMatchObject({ method: "POST", credentials: "same-origin" });
-    expect(JSON.parse(init!.body as string)).toEqual({ allow: true, write: false, zone: "Europe/Chisinau" });
+    expect(JSON.parse(init!.body as string)).toEqual({ allow: true, write: false, sees: { money: true, journal: false }, zone: "Europe/Chisinau" });
     expect((init!.headers as Record<string, string>)["Content-Type"]).toBe("application/json");
   });
 

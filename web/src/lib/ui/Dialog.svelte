@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { Snippet } from "svelte";
   import { onMount } from "svelte";
+  import { t } from "../core/i18n";
   import { tabStops, trapTarget } from "./focus-trap";
   import { onBack } from "./back";
   import { tabHeld } from "./input-modality";
@@ -145,7 +146,7 @@
     {#if labelledby === undefined}
       <header class="head">
         <h2 id={titleId} class="title">{title}</h2>
-        <IconButton label="Close" onclick={onclose}>
+        <IconButton label={t("Close")} onclick={onclose}>
           <Icon name="x" />
         </IconButton>
       </header>

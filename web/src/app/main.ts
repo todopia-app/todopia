@@ -1,14 +1,25 @@
+// First: a language other than English has its catalogue before any module that uses `t` runs (`core/i18n`, ADR 0098).
+import "../lib/core/i18n";
 import { mount } from "svelte";
 import "./app.css";
 import App from "./App.svelte";
 import { loadEditor } from "./editor-chunk";
 import { loadMoments } from "../lib/ui/moments-chunk";
 import { loadListPicker } from "./list-picker-chunk";
-import { preloadOnInput, preloadWhenIdle } from "./preload";
+import { isBareStart, lastPage, tabThenDevice } from "./last-page";
+import { holdPreloads, preloadOnInput, preloadWhenIdle } from "./preload";
+import { parseRoute } from "./router.svelte";
+import { dressPage } from "./site-dress";
 import { bootTheme } from "./theme-apply";
+import { installation } from "../lib/ui/install.svelte";
 import { stylesReady } from "./styles-ready";
-import { safeLocalStorage } from "./theme-mirror";
+import { safeLocalStorage, safeSessionStorage } from "./theme-mirror";
 import { loadTaskEditor } from "./task-editor-chunk";
+
+dressPage(document);
+
+// Chrome offers the installation once, soon after the page has loaded.
+installation.watch();
 
 // Temporal ships in Chromium and Firefox; where it is missing (Safari) the polyfill loads first, as
 // its own chunk that browsers with Temporal never fetch (spec M3a §7). The static imports above
@@ -27,6 +38,8 @@ if (demoTarget) await import("./demo").then((m) => m.mountDemo(demoTarget));
 // set `data-theme`; a theme with a sheet is awaited here (a local chunk; a failed load mounts in Default).
 if (!demoTarget) {
   await bootTheme({ storage: safeLocalStorage(), systemDark: matchMedia("(prefers-color-scheme: dark)").matches });
+  // The page this start shows, as the router will find it.
+  if (parseRoute(location.pathname).name === "page" || (isBareStart(location) && lastPage(tabThenDevice(safeSessionStorage() ?? null, safeLocalStorage() ?? null)))) holdPreloads();
   const target = document.getElementById("app");
   if (!target) throw new Error("#app element missing");
   // What loads ahead (below) waits for the first screen: before it, the plan is still being read from the device, and

@@ -33,6 +33,7 @@ const (
 	PlanLifetime   = "lifetime"
 	PlanUnlimited  = "unlimited"
 	PlanYearPass   = "year_pass"
+	PlanChill      = "chill"
 )
 
 // The schedule (billing spec §5.8): when each kind is due after the sign-up or before the trial's end, how late a
@@ -173,7 +174,7 @@ func holds(c Candidate, now time.Time) bool {
 }
 
 func paid(plan string) bool {
-	return plan == PlanProMonthly || plan == PlanProYearly || plan == PlanLifetime || plan == PlanYearPass
+	return plan == PlanProMonthly || plan == PlanProYearly || plan == PlanLifetime || plan == PlanYearPass || plan == PlanChill
 }
 
 func isQuiet(kind string) bool {

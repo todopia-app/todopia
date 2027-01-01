@@ -1,5 +1,6 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { clone, create } from "@bufbuild/protobuf";
+import { LANGUAGES } from "../../core/i18n";
 import { keyBetween } from "../../core/order";
 import { resetUuidv7ForTest } from "../../core/id";
 import { takeLinkWish } from "../../model/calendar-intent";
@@ -128,12 +129,12 @@ describe("registry", () => {
   it("every shortcut is unique and the registry builds", () => {
     expect(() => createRegistry(commandDefs)).not.toThrow();
     const plain = commandDefs.flatMap((c) => (c.shortcut ? [normalizeShortcut(c.shortcut)] : []));
-    expect(plain.sort()).toEqual(["?", "ArrowLeft", "ArrowRight", "Escape", "]", "c", "e", "g b", "g c", "g d", "g i", "g s", "g t", "j", "k", "mod+f", "mod+k", "mod+z", "shift+c", "shift+j", "shift+k", "shift+mod+z", "t"]);
+    expect(plain.sort()).toEqual(["?", "ArrowLeft", "ArrowRight", "Escape", "]", "c", "e", "g b", "g c", "g d", "g i", "g s", "g t", "j", "k", "mod+f", "mod+k", "mod+z", "q", "shift+c", "shift+j", "shift+k", "shift+mod+z", "t"]);
     // Key bindings with arguments (ADR 0015), unique together with the plain shortcuts; only a binding of different
     // commands may share a key (ADR 0039: `task.delete` and `list.delete` share Backspace / Delete).
     const bound = commandDefs.flatMap((c) => (c.keys ?? []).map((k) => normalizeShortcut(k.shortcut)));
     expect(bound.sort()).toEqual(
-      ["0", "1", "2", "3", "Backspace", "Backspace", "Delete", "Delete", "Enter", "Space", "alt+ArrowDown", "alt+ArrowUp", "b", "d", "l", "m", "mod+Backspace", "mod+Delete", "mod+d", "shift+ArrowDown", "shift+ArrowLeft", "shift+ArrowRight", "shift+ArrowUp", "shift+x", "w", "x"].sort(),
+      ["0", "1", "2", "3", "Backspace", "Backspace", "Delete", "Delete", "Enter", "Space", "alt+ArrowDown", "alt+ArrowUp", "b", "d", "h", "l", "m", "mod+Backspace", "mod+Delete", "mod+d", "shift+ArrowDown", "shift+ArrowLeft", "shift+ArrowRight", "shift+ArrowUp", "shift+x", "w", "x"].sort(),
     );
     const every = [...plain, ...new Set(bound)];
     expect(new Set(every).size).toBe(every.length);
@@ -145,6 +146,17 @@ describe("registry", () => {
         "app.undo",
         "app.redo",
         "nav.home",
+        "nav.page",
+        "app.install",
+        "life.addAccount",
+        "life.change",
+        "life.livingSky",
+        "life.quickAdd",
+        "life.setCurrency",
+        "life.setName",
+        "life.transfer",
+        "settings.language",
+        "settings.sideMenu",
         "nav.settings",
         "nav.settingsSection",
         "nav.lists",
@@ -152,6 +164,10 @@ describe("registry", () => {
         "nav.inbox",
         "nav.backlog",
         "nav.trash",
+        "note.create",
+        "note.discard",
+        "note.new",
+        "note.togglePin",
         "nav.next",
         "nav.prev",
         "nav.extendNext",
@@ -224,6 +240,7 @@ describe("registry", () => {
         "goal.editCheckin",
         "goal.deleteCheckin",
         "goal.pin",
+        "goal.press",
         "goal.unpin",
         "task.setGoal",
         "task.orderStep",
@@ -307,6 +324,7 @@ describe("registry", () => {
         "settings.completionSound",
         "settings.cursorSize",
         "settings.appIcon",
+        "settings.assistantsSee",
         "settings.celebrations",
         "settings.deleteKey",
         "settings.tabNavigation",
@@ -330,6 +348,7 @@ describe("registry", () => {
         "onboarding.open",
         "onboarding.done",
         "billing.open",
+        "billing.upgrade",
         "billing.offer",
         "billing.offerShown",
         "data.export",
@@ -381,7 +400,11 @@ describe("app and nav", () => {
     expect(f.cmds.available("nav.home")).toBe(true);
     expect(f.cmds.available("nav.settings")).toBe(false);
     f.cmds.run("nav.home");
-    expect(f.ctx.ui.navigate).toHaveBeenLastCalledWith({ name: "home" });
+    // What lies under the settings: the calendar, or the life page they were opened from (ADR 0097).
+    expect(f.ctx.ui.back).toHaveBeenCalledTimes(1);
+    f.ctx.ui.route.mockReturnValue({ name: "page", page: "today" });
+    expect(f.cmds.available("nav.home")).toBe(false);
+    expect(f.cmds.available("nav.settings")).toBe(true);
   });
 
   it("nav.settings is Settings on g s (settings polish 2026-11-21)", () => {
@@ -392,7 +415,7 @@ describe("app and nav", () => {
 
   it("nav.settingsSection offers a search-only row per section, Storage only with attachments, found by its words", () => {
     const f = setup();
-    expect(f.cmds.variants("nav.settingsSection")).toEqual(["appearance", "calendar", "calendars", "tasks", "reminders", "weather", "account", "import", "assistants"].map((section) => ({ section })));
+    expect(f.cmds.variants("nav.settingsSection")).toEqual(["appearance", "pages", "calendar", "calendars", "tasks", "reminders", "weather", "account", "import", "assistants"].map((section) => ({ section })));
     expect(f.cmds.meta("nav.settingsSection").searchOnly).toBe(true);
     expect(f.cmds.title("nav.settingsSection", { section: "account" })).toBe("Settings: Account");
     expect(f.cmds.keywords("nav.settingsSection", { section: "account" })).toContain("password");
@@ -3880,6 +3903,33 @@ describe("settings commands (ADR 0011)", () => {
     expect(setup().cmds.available("settings.celebrations", { on: false })).toBe(false);
   });
 
+  it("settings.language offers Auto and every language by its own name, one masked UPDATE, not undoable", () => {
+    const f = setup({ settings: [row()] });
+    expect(f.cmds.title("settings.language", { language: "" })).toBe("Language: Auto");
+    expect(f.cmds.title("settings.language", { language: "ru" })).toBe("Language: Русский");
+    expect(f.cmds.variants("settings.language")).toHaveLength(LANGUAGES.length + 1);
+    expect(f.cmds.run("settings.language", { language: "ru" })).toBe("ran");
+    expect(f.engine.settings.get("s1")?.language).toBe("ru");
+    expect(f.engine.calls[0]![0]!.mask?.paths).toEqual(["language"]);
+    expect(f.cmds.canUndo).toBe(false);
+    expect(f.cmds.available("settings.language", { language: "xx" as "ru" })).toBe(false);
+    expect(setup().cmds.available("settings.language", { language: "ru" })).toBe(false);
+  });
+
+  it("settings.assistantsSee opens one page to AI assistants, one masked UPDATE, not undoable; both are closed at first", () => {
+    const f = setup({ settings: [row()] });
+    expect(f.cmds.title("settings.assistantsSee", { page: "money", on: true })).toBe("Money for assistants: on");
+    expect(f.cmds.title("settings.assistantsSee", { page: "journal", on: false })).toBe("Journal for assistants: off");
+    expect(f.cmds.run("settings.assistantsSee", { page: "money", on: false })).toBe("unavailable");
+    expect(f.cmds.run("settings.assistantsSee", { page: "money", on: true })).toBe("ran");
+    expect(f.engine.calls[0]![0]!.mask?.paths).toEqual(["assistants_money"]);
+    expect(f.engine.settings.get("s1")).toMatchObject({ assistantsMoney: true, assistantsJournal: false });
+    expect(f.cmds.run("settings.assistantsSee", { page: "journal", on: true })).toBe("ran");
+    expect(f.engine.calls[1]![0]!.mask?.paths).toEqual(["assistants_journal"]);
+    expect(f.cmds.canUndo).toBe(false);
+    expect(setup().cmds.available("settings.assistantsSee", { page: "money", on: true })).toBe(false);
+  });
+
   it("settings.tabNavigation stores tab_navigation_off inverted, one masked UPDATE, not undoable; titled on / off", () => {
     const f = setup({ settings: [row()] });
     expect(f.cmds.title("settings.tabNavigation", { on: true })).toBe("Tab navigation: on");
@@ -4608,11 +4658,19 @@ describe("M4a: palette, shortcuts and navigation commands", () => {
     it("a command without variants is available with no arguments only when its arguments are void (the palette's rule, spec §4.1)", () => {
       // The compiler keeps this witness exhaustive: every void id, and nothing else.
       // `task.new` takes an optional group (M4b), `calendar.goToDate` an optional day (UX polish 4),
-      // `task.newSubtask` an optional task (the selection's, add-subtask spec): offered without arguments like a void one.
-      const VOID: Record<VoidCommandId | "task.new" | "task.newSubtask" | "task.toggleSubtasks" | "calendar.goToDate" | "calendar.nightHours", true> = {
+      // `task.newSubtask` an optional task (the selection's, add-subtask spec), `goal.new` an optional life area, `note.new`
+      // an optional list: offered without arguments like a void one.
+      const VOID: Record<VoidCommandId | "task.new" | "task.newSubtask" | "task.toggleSubtasks" | "calendar.goToDate" | "calendar.nightHours" | "goal.new" | "note.new", true> = {
         "app.undo": true,
         "app.redo": true,
         "nav.home": true,
+        "life.quickAdd": true,
+        "life.addAccount": true,
+        "life.transfer": true,
+        "life.livingSky": true,
+        "app.install": true,
+        "settings.sideMenu": true,
+        "billing.upgrade": true,
         "billing.offer": true,
         "billing.offerShown": true,
         "nav.settings": true,
@@ -4684,8 +4742,9 @@ describe("M4a: palette, shortcuts and navigation commands", () => {
         "attachment.download": true,
         "attachment.retry": true,
         "weather.setPlace": true,
-        "goal.new": true,
         "goal.close": true,
+        "goal.new": true,
+        "note.new": true,
       };
       // Every state that makes a void command available: the calendar shown, a settings row, an
       // open editor; an argful command must still refuse (or throw on) missing arguments.

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from "../../core/i18n";
   import { carried } from "./hold-scroll";
   import { selecting, type Commands } from "../../commands";
   import { formatTime, formatTimeRange } from "../../core/time";
@@ -95,7 +96,7 @@
   const range = $derived(end === undefined ? start : `${start}–${end}`);
   /** The commands' subject: the task, and the occurrence a due-mode series' card is (A13). */
   const subject = $derived(item.occ === undefined ? { id: item.task } : { id: item.task, occurrence: item.occ });
-  const kind = $derived(item.virtual ? ", upcoming occurrence" : look.repeats ? ", repeats" : "");
+  const kind = $derived(item.virtual ? `, ${t("upcoming occurrence")}` : look.repeats ? `, ${t("repeats")}` : "");
   /** A card the 16 px minimum height (`.card`'s `min-height`, 1rem) can stretch past its slot at the farthest zoom, its
    *  insets included: it lies over the next card of its column, so its own title stays whole (owner 2026-12-16). */
   const raised = $derived(columns === 1 && Math.max(item.endMin - item.startMin, MIN_PACK_MIN) * MIN_PX_PER_MIN < 16 + SLOT_START + SLOT_END);
@@ -157,7 +158,7 @@
       <span class="handle bottom" data-part="bottom" data-handle></span>
     {/if}
   </button>
-  {#if subtasks}<span class="subtasks" class:idle={subtasks.done === 0}><ProgressRing done={subtasks.done} total={subtasks.total} label="{subtasks.done} of {subtasks.total} subtasks done" title="{subtasks.done} of {subtasks.total} subtasks done" /></span>{/if}
+  {#if subtasks}<span class="subtasks" class:idle={subtasks.done === 0}><ProgressRing done={subtasks.done} total={subtasks.total} label={t("{done} of {total} subtasks done", subtasks)} title={t("{done} of {total} subtasks done", subtasks)} /></span>{/if}
   {#if goal}
     <!-- The goal mark (goals spec §6.7): a control of its own, so no press on it starts a gesture (`data-no-gesture`). -->
     <button
@@ -166,7 +167,7 @@
       data-no-gesture
       data-goal-id={goal.id}
       data-progress={Math.round(goal.progress * 100)}
-      aria-label="Goal: {goal.title}"
+      aria-label={t("Goal: {title}", { title: goal.title })}
       title={goal.title}
       tabindex={-1}
       onclick={() => commands.run("goal.open", { id: goal.id })}
@@ -181,7 +182,7 @@
       mark={item.wontDo ? "cross" : "check"}
       flash={item.done && celebrating(item.task)}
       tabindex={-1}
-      label={item.wontDo ? `Reopen ${look.title}` : item.done ? `Mark ${look.title} as not done` : `Complete ${look.title}`}
+      label={item.wontDo ? t("Reopen {name}", { name: look.title }) : item.done ? t("Mark {name} as not done", { name: look.title }) : t("Complete {name}", { name: look.title })}
       onchange={() => commands.run("task.toggleDone", subject)}
     />
   </span>

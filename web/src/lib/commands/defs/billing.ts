@@ -1,3 +1,4 @@
+import { t, tk } from "../../core/i18n";
 import { Plan } from "../../core/pb/todopia/sync/v1/entities_pb";
 import { setLifetimeOfferSeen } from "../../model/settings";
 import { loadBilling } from "../billing-chunk";
@@ -17,11 +18,24 @@ const cancelled: EffectOutcome = { ok: false, error: "cancelled" };
 export const open: Command<"billing.open"> = {
   id: "billing.open",
   server: true,
-  title: "Choose a plan…",
-  keywords: ["billing", "plan", "subscribe", "subscription", "upgrade", "pro", "lifetime", "year", "pass", "once", "buy", "pay", "trial", "price"],
+  title: t("Choose a plan…"),
+  keywords: tk("billing, plan, subscribe, subscription, upgrade, pro, lifetime, year, pass, once, buy, pay, trial, price"),
   when: (ctx) => ctx.access.current.billing,
   run: (ctx, a) => {
     ctx.ui.openPaywall(a?.plan);
+    return { kind: "effect" };
+  },
+};
+
+/** The upgrade from Chill (ADR 0110): the Lifetime at the server's price less what was paid for Chill. Available at the Chill level only, so a screen also asks it whether what the full version has is shown there. */
+export const upgrade: Command<"billing.upgrade"> = {
+  id: "billing.upgrade",
+  server: true,
+  title: t("Upgrade to the full version"),
+  keywords: tk("upgrade, full version, lifetime, calendars, assistants, import, buy, price"),
+  when: (ctx) => ctx.access.current.level === "chill",
+  run: (ctx) => {
+    ctx.ui.openPaywall("lifetime");
     return { kind: "effect" };
   },
 };
@@ -33,7 +47,7 @@ export const offer: Command<"billing.offer"> = {
   id: "billing.offer",
   server: true,
   internal: true,
-  title: "Show the Lifetime offer",
+  title: t("Show the Lifetime offer"),
   when: (ctx) => ctx.access.current.billing && ctx.access.current.plan === Plan.TRIAL && ctx.access.current.canEdit,
   run: (ctx) => {
     ctx.ui.offerLifetime();
@@ -45,7 +59,7 @@ export const offer: Command<"billing.offer"> = {
 export const offerShown: Command<"billing.offerShown"> = {
   id: "billing.offerShown",
   internal: true,
-  title: "Remember that the Lifetime offer was shown",
+  title: t("Remember that the Lifetime offer was shown"),
   when: (ctx) => row(ctx) !== undefined,
   run(ctx) {
     const m = setLifetimeOfferSeen(row(ctx)!);
@@ -57,7 +71,7 @@ export const offerShown: Command<"billing.offerShown"> = {
 export const exportData: Command<"data.export"> = {
   id: "data.export",
   searchOnly: true,
-  title: "Export data",
-  keywords: ["export", "backup", "download", "json", "data", "archive"],
+  title: t("Export data"),
+  keywords: tk("export, backup, download, json, data, archive"),
   run: (ctx) => ({ kind: "effect", done: loadBilling().then((m) => m.exportData(ctx), () => cancelled) }),
 };

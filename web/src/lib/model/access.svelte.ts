@@ -11,6 +11,8 @@ const MAX_DELAY_MS = 2 ** 31 - 1;
 
 /** The next moment `accessOf` answers differently with the same row, or null when none comes. */
 function nextChange(a: Access, clock: number): number | null {
+  // An account with Chill: its access never ends, its full version does (ADR 0110).
+  if (a.fullUntilMs !== null && a.fullUntilMs > clock) return a.fullUntilMs;
   if (a.accessUntilMs === null || a.accessUntilMs <= clock) return null;
   return a.trialDaysLeft !== null ? a.accessUntilMs - (a.trialDaysLeft - 1) * DAY_MS : a.accessUntilMs;
 }

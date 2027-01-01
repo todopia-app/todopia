@@ -106,7 +106,7 @@ describe("SettingsScreen storage section", () => {
   it("lists Storage in the Account group, after Account, and shows the usage there", async () => {
     const screen = await open({ attachments: true });
     const items = [...document.querySelectorAll("nav button")].map((b) => b.textContent?.trim());
-    expect(items).toEqual(["Appearance", "Calendar", "Connected calendars", "Tasks", "Reminders", "Weather", "Account", "Storage", "Import", "AI assistants"]);
+    expect(items).toEqual(["Appearance", "Pages", "Calendar", "Connected calendars", "Tasks", "Reminders", "Weather", "Account", "Storage", "Import", "AI assistants"]);
     await screen.getByRole("button", { name: "Storage" }).click();
     await expect.element(screen.getByRole("heading", { name: "Storage" })).toBeVisible();
     await expect.element(screen.getByText("120 MB of 1 GB used")).toBeVisible();

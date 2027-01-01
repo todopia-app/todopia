@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from "../../core/i18n";
   import type { Commands } from "../../commands";
   import { RepeatMode, ScheduleKind } from "../../core/pb/todopia/sync/v1/entities_pb";
   import type { Notifications } from "../../model/notifications.svelte";
@@ -57,18 +58,18 @@
 </script>
 
 {#if scheduled}
-  <section class="reminders" aria-label="Reminders">
+  <section class="reminders" aria-label={t("Reminders")}>
     <div class="head-row" class:stacked={list.length > 0}>
-      <span class="name">Reminders</span>
-      <ReminderEditor {kind} reminders={list} {hour12} label="Reminders" onchange={change} {canOpenCustom} />
+      <span class="name">{t("Reminders")}</span>
+      <ReminderEditor {kind} reminders={list} {hour12} label={t("Reminders")} onchange={change} {canOpenCustom} />
     </div>
     {#if done}
-      <p class="note">Completed tasks don't remind you.</p>
+      <p class="note">{t("Completed tasks don't remind you.")}</p>
     {:else}
       <!-- A due-mode series reminds of every occurrence, as anyone expects: no line for it (owner 2026-12-21); a
            completion-mode one says it reminds of the current occurrence only. -->
       {#if series !== undefined && task.repeatMode === RepeatMode.COMPLETION}
-        <p class="note">Reminds you of the current occurrence.</p>
+        <p class="note">{t("Reminds you of the current occurrence.")}</p>
       {/if}
       <!-- The browser's state matters once there is a reminder to deliver (owner 2026-12-21: the note sat in every panel);
            the first reminder asks for the permission itself. -->
@@ -76,16 +77,16 @@
         <!-- No reminder: nothing to say about notifications. -->
       {:else if pushState === "denied"}
         <p class="note">
-          <span>Notifications are off in this browser.</span>
-          <button type="button" class="link" aria-expanded={helpOpen} onclick={() => (helpOpen = !helpOpen)}>How to turn on</button>
+          <span>{t("Notifications are off in this browser.")}</span>
+          <button type="button" class="link" aria-expanded={helpOpen} onclick={() => (helpOpen = !helpOpen)}>{t("How to turn on")}</button>
         </p>
         {#if helpOpen}<p class="note help">{help}</p>{/if}
       {:else if pushState === "off" && commands.available("notifications.enable")}
-        <p class="note">Notifications aren't on in this browser · <button type="button" class="link" onclick={() => commands.run("notifications.enable")}>Turn on</button></p>
+        <p class="note">{t("Notifications aren't on in this browser")} · <button type="button" class="link" onclick={() => commands.run("notifications.enable")}>{t("Turn on")}</button></p>
       {:else if pushState === "unsupported"}
-        <p class="note">This browser can't show notifications.</p>
+        <p class="note">{t("This browser can't show notifications.")}</p>
       {:else if pushState === "unavailable"}
-        <p class="note">Notifications aren't set up on this server.</p>
+        <p class="note">{t("Notifications aren't set up on this server.")}</p>
       {/if}
     {/if}
   </section>

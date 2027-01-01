@@ -12,7 +12,7 @@ import (
 )
 
 const assistantAgendaTasks = `-- name: AssistantAgendaTasks :many
-SELECT t.id, t.workspace_id, t.list_id, t.parent_task_id, t.title, t.description_md, t.status, t.priority, t.sort_key, t.completed_at, t.schedule_kind, t.start_date, t.end_date, t.start_at, t.end_at, t.tz, t.created_at, t.updated_at, t.deleted_at, t.trash_batch_id, t.rrule, t.repeat_mode, t.exdates, t.reminders, t.cover, t.header_sort_key, t.goal_id, t.goal_sort_key, l.name AS list_name,
+SELECT t.id, t.workspace_id, t.list_id, t.parent_task_id, t.title, t.description_md, t.status, t.priority, t.sort_key, t.completed_at, t.schedule_kind, t.start_date, t.end_date, t.start_at, t.end_at, t.tz, t.created_at, t.updated_at, t.deleted_at, t.trash_batch_id, t.rrule, t.repeat_mode, t.exdates, t.reminders, t.cover, t.header_sort_key, t.goal_id, t.goal_sort_key, t.pinned, l.name AS list_name,
        (SELECT count(*) FROM task c WHERE c.parent_task_id = t.id AND c.deleted_at IS NULL)::bigint AS subtasks
 FROM task t JOIN list l ON l.id = t.list_id
 WHERE t.workspace_id = $1 AND t.deleted_at IS NULL
@@ -84,6 +84,7 @@ func (q *Queries) AssistantAgendaTasks(ctx context.Context, arg AssistantAgendaT
 			&i.Task.HeaderSortKey,
 			&i.Task.GoalID,
 			&i.Task.GoalSortKey,
+			&i.Task.Pinned,
 			&i.ListName,
 			&i.Subtasks,
 		); err != nil {
@@ -97,31 +98,207 @@ func (q *Queries) AssistantAgendaTasks(ctx context.Context, arg AssistantAgendaT
 	return items, nil
 }
 
-const assistantAttachmentNames = `-- name: AssistantAttachmentNames :many
-SELECT id, name FROM attachment WHERE workspace_id = $1 AND id = ANY($2::uuid[])
+const assistantAttachments = `-- name: AssistantAttachments :many
+SELECT id, workspace_id, task_id, kind, name, mime, size_bytes, duration_ms, waveform, preview_mime, preview_bytes, width, height, upload_state, referenced, unreferenced_since, ready_at, created_at, updated_at FROM attachment WHERE workspace_id = $1 AND id = ANY($2::uuid[])
 `
 
-type AssistantAttachmentNamesParams struct {
+type AssistantAttachmentsParams struct {
 	WorkspaceID pgtype.UUID
 	Ids         []pgtype.UUID
 }
 
-type AssistantAttachmentNamesRow struct {
-	ID   pgtype.UUID
-	Name string
-}
-
-// get_task: the names of the workspace's attachments among @ids (those a description refers to).
-func (q *Queries) AssistantAttachmentNames(ctx context.Context, arg AssistantAttachmentNamesParams) ([]AssistantAttachmentNamesRow, error) {
-	rows, err := q.db.Query(ctx, assistantAttachmentNames, arg.WorkspaceID, arg.Ids)
+// get_task, read_attachment and manage_attachments: the workspace's attachments among @ids.
+func (q *Queries) AssistantAttachments(ctx context.Context, arg AssistantAttachmentsParams) ([]Attachment, error) {
+	rows, err := q.db.Query(ctx, assistantAttachments, arg.WorkspaceID, arg.Ids)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	var items []AssistantAttachmentNamesRow
+	var items []Attachment
 	for rows.Next() {
-		var i AssistantAttachmentNamesRow
-		if err := rows.Scan(&i.ID, &i.Name); err != nil {
+		var i Attachment
+		if err := rows.Scan(
+			&i.ID,
+			&i.WorkspaceID,
+			&i.TaskID,
+			&i.Kind,
+			&i.Name,
+			&i.Mime,
+			&i.SizeBytes,
+			&i.DurationMs,
+			&i.Waveform,
+			&i.PreviewMime,
+			&i.PreviewBytes,
+			&i.Width,
+			&i.Height,
+			&i.UploadState,
+			&i.Referenced,
+			&i.UnreferencedSince,
+			&i.ReadyAt,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const assistantCalendars = `-- name: AssistantCalendars :many
+SELECT c.id, c.workspace_id, c.account_id, c.name, c.color, c.hidden, c.is_primary, c.access, c.load_state, c.sort_key, c.created_at, c.updated_at, c.hidden_since, c.color_set_by_user, a.provider FROM external_calendar c JOIN calendar_account a ON a.id = c.account_id
+WHERE c.workspace_id = $1 ORDER BY a.created_at, a.id, c.sort_key, c.id
+`
+
+type AssistantCalendarsRow struct {
+	ExternalCalendar ExternalCalendar
+	Provider         string
+}
+
+// update_calendars: the workspace's connected calendars with the service each comes from.
+func (q *Queries) AssistantCalendars(ctx context.Context, workspaceID pgtype.UUID) ([]AssistantCalendarsRow, error) {
+	rows, err := q.db.Query(ctx, assistantCalendars, workspaceID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []AssistantCalendarsRow
+	for rows.Next() {
+		var i AssistantCalendarsRow
+		if err := rows.Scan(
+			&i.ExternalCalendar.ID,
+			&i.ExternalCalendar.WorkspaceID,
+			&i.ExternalCalendar.AccountID,
+			&i.ExternalCalendar.Name,
+			&i.ExternalCalendar.Color,
+			&i.ExternalCalendar.Hidden,
+			&i.ExternalCalendar.IsPrimary,
+			&i.ExternalCalendar.Access,
+			&i.ExternalCalendar.LoadState,
+			&i.ExternalCalendar.SortKey,
+			&i.ExternalCalendar.CreatedAt,
+			&i.ExternalCalendar.UpdatedAt,
+			&i.ExternalCalendar.HiddenSince,
+			&i.ExternalCalendar.ColorSetByUser,
+			&i.Provider,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const assistantChanges = `-- name: AssistantChanges :many
+SELECT a.id, a.client_name, a.tool, a.summary, a.titles, a.created_at, a.undone_at,
+       EXISTS (SELECT 1 FROM jsonb_array_elements(a.steps) s,
+                      LATERAL (SELECT coalesce(s->'after'->'lifeRecord', s->'before'->'lifeRecord') AS r) l
+               WHERE l.r->>'collection' IN ('accounts', 'moves', 'tx', 'budgets')
+                  OR (l.r->>'collection' = 'doc' AND l.r->>'key' = 'rates'))::boolean AS money,
+       EXISTS (SELECT 1 FROM jsonb_array_elements(a.steps) s,
+                      LATERAL (SELECT coalesce(s->'after'->'lifeRecord', s->'before'->'lifeRecord') AS r) l
+               WHERE l.r->>'collection' = 'moods')::boolean AS journal
+FROM assistant_action a
+WHERE a.user_id = $1 AND a.created_at >= $2
+ORDER BY a.created_at DESC, a.id DESC
+LIMIT $4 OFFSET $3
+`
+
+type AssistantChangesParams struct {
+	UserID    pgtype.UUID
+	Since     pgtype.Timestamptz
+	RowOffset int32
+	RowLimit  int32
+}
+
+type AssistantChangesRow struct {
+	ID         pgtype.UUID
+	ClientName string
+	Tool       string
+	Summary    string
+	Titles     []string
+	CreatedAt  pgtype.Timestamptz
+	UndoneAt   pgtype.Timestamptz
+	Money      bool
+	Journal    bool
+}
+
+// get_changes: what assistants changed for the account since @since, newest first, one page. Of a change that touched Money
+// or the Journal (its life records' collections, and the person's own exchange rates) it says so, for a closed page's are
+// left out. The steps themselves are not read.
+func (q *Queries) AssistantChanges(ctx context.Context, arg AssistantChangesParams) ([]AssistantChangesRow, error) {
+	rows, err := q.db.Query(ctx, assistantChanges,
+		arg.UserID,
+		arg.Since,
+		arg.RowOffset,
+		arg.RowLimit,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []AssistantChangesRow
+	for rows.Next() {
+		var i AssistantChangesRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.ClientName,
+			&i.Tool,
+			&i.Summary,
+			&i.Titles,
+			&i.CreatedAt,
+			&i.UndoneAt,
+			&i.Money,
+			&i.Journal,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const assistantCheckinsOfGoals = `-- name: AssistantCheckinsOfGoals :many
+SELECT id, workspace_id, goal_id, date, value, source, created_at, updated_at, deleted_at, trash_batch_id FROM goal_checkin WHERE workspace_id = $1 AND goal_id = ANY($2::uuid[]) AND deleted_at IS NULL
+ORDER BY date DESC, created_at DESC, id DESC
+`
+
+type AssistantCheckinsOfGoalsParams struct {
+	WorkspaceID pgtype.UUID
+	GoalIds     []pgtype.UUID
+}
+
+// manage_goals: the live check-ins of the goals a call logs on.
+func (q *Queries) AssistantCheckinsOfGoals(ctx context.Context, arg AssistantCheckinsOfGoalsParams) ([]GoalCheckin, error) {
+	rows, err := q.db.Query(ctx, assistantCheckinsOfGoals, arg.WorkspaceID, arg.GoalIds)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []GoalCheckin
+	for rows.Next() {
+		var i GoalCheckin
+		if err := rows.Scan(
+			&i.ID,
+			&i.WorkspaceID,
+			&i.GoalID,
+			&i.Date,
+			&i.Value,
+			&i.Source,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.DeletedAt,
+			&i.TrashBatchID,
+		); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
@@ -184,6 +361,29 @@ func (q *Queries) AssistantContainerEnds(ctx context.Context, arg AssistantConta
 	return items, nil
 }
 
+const assistantDoors = `-- name: AssistantDoors :one
+SELECT COALESCE(bool_or(assistants_money), false)::boolean AS money, COALESCE(bool_or(assistants_journal), false)::boolean AS journal
+FROM user_settings WHERE workspace_id = $1 AND user_id = $2
+`
+
+type AssistantDoorsParams struct {
+	WorkspaceID pgtype.UUID
+	UserID      pgtype.UUID
+}
+
+type AssistantDoorsRow struct {
+	Money   bool
+	Journal bool
+}
+
+// What the person lets assistants see (ADR 0101); both false without a settings row.
+func (q *Queries) AssistantDoors(ctx context.Context, arg AssistantDoorsParams) (AssistantDoorsRow, error) {
+	row := q.db.QueryRow(ctx, assistantDoors, arg.WorkspaceID, arg.UserID)
+	var i AssistantDoorsRow
+	err := row.Scan(&i.Money, &i.Journal)
+	return i, err
+}
+
 const assistantEndKeys = `-- name: AssistantEndKeys :many
 SELECT 'list'::text AS kind, t.list_id AS id, max(t.sort_key)::text AS last_key
 FROM task t WHERE t.workspace_id = $1 AND t.list_id = ANY($2::uuid[]) GROUP BY t.list_id
@@ -228,7 +428,7 @@ func (q *Queries) AssistantEndKeys(ctx context.Context, arg AssistantEndKeysPara
 }
 
 const assistantFindTasks = `-- name: AssistantFindTasks :many
-SELECT t.id, t.workspace_id, t.list_id, t.parent_task_id, t.title, t.description_md, t.status, t.priority, t.sort_key, t.completed_at, t.schedule_kind, t.start_date, t.end_date, t.start_at, t.end_at, t.tz, t.created_at, t.updated_at, t.deleted_at, t.trash_batch_id, t.rrule, t.repeat_mode, t.exdates, t.reminders, t.cover, t.header_sort_key, t.goal_id, t.goal_sort_key, l.name AS list_name,
+SELECT t.id, t.workspace_id, t.list_id, t.parent_task_id, t.title, t.description_md, t.status, t.priority, t.sort_key, t.completed_at, t.schedule_kind, t.start_date, t.end_date, t.start_at, t.end_at, t.tz, t.created_at, t.updated_at, t.deleted_at, t.trash_batch_id, t.rrule, t.repeat_mode, t.exdates, t.reminders, t.cover, t.header_sort_key, t.goal_id, t.goal_sort_key, t.pinned, l.name AS list_name,
        (SELECT count(*) FROM task c WHERE c.parent_task_id = t.id AND c.deleted_at IS NULL)::bigint AS subtasks
 FROM task t JOIN list l ON l.id = t.list_id
 WHERE t.workspace_id = $1 AND t.deleted_at IS NULL
@@ -326,6 +526,7 @@ func (q *Queries) AssistantFindTasks(ctx context.Context, arg AssistantFindTasks
 			&i.Task.HeaderSortKey,
 			&i.Task.GoalID,
 			&i.Task.GoalSortKey,
+			&i.Task.Pinned,
 			&i.ListName,
 			&i.Subtasks,
 		); err != nil {
@@ -339,12 +540,119 @@ func (q *Queries) AssistantFindTasks(ctx context.Context, arg AssistantFindTasks
 	return items, nil
 }
 
+const assistantGoalCheckins = `-- name: AssistantGoalCheckins :many
+SELECT id, workspace_id, goal_id, date, value, source, created_at, updated_at, deleted_at, trash_batch_id FROM goal_checkin WHERE workspace_id = $1 AND goal_id = $2 AND deleted_at IS NULL
+ORDER BY date DESC, created_at DESC, id DESC LIMIT $3
+`
+
+type AssistantGoalCheckinsParams struct {
+	WorkspaceID pgtype.UUID
+	GoalID      pgtype.UUID
+	RowLimit    int32
+}
+
+// get_goals with one goal: its live check-ins, the latest first.
+func (q *Queries) AssistantGoalCheckins(ctx context.Context, arg AssistantGoalCheckinsParams) ([]GoalCheckin, error) {
+	rows, err := q.db.Query(ctx, assistantGoalCheckins, arg.WorkspaceID, arg.GoalID, arg.RowLimit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []GoalCheckin
+	for rows.Next() {
+		var i GoalCheckin
+		if err := rows.Scan(
+			&i.ID,
+			&i.WorkspaceID,
+			&i.GoalID,
+			&i.Date,
+			&i.Value,
+			&i.Source,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.DeletedAt,
+			&i.TrashBatchID,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const assistantGoalSteps = `-- name: AssistantGoalSteps :many
+SELECT id, workspace_id, list_id, parent_task_id, title, description_md, status, priority, sort_key, completed_at, schedule_kind, start_date, end_date, start_at, end_at, tz, created_at, updated_at, deleted_at, trash_batch_id, rrule, repeat_mode, exdates, reminders, cover, header_sort_key, goal_id, goal_sort_key, pinned FROM task WHERE workspace_id = $1 AND goal_id = ANY($2::uuid[]) AND deleted_at IS NULL
+  AND status IN ('todo', 'backlog', 'note')
+ORDER BY id
+`
+
+type AssistantGoalStepsParams struct {
+	WorkspaceID pgtype.UUID
+	GoalIds     []pgtype.UUID
+}
+
+// manage_goals: the live open steps of the goals whose steps a call orders.
+func (q *Queries) AssistantGoalSteps(ctx context.Context, arg AssistantGoalStepsParams) ([]Task, error) {
+	rows, err := q.db.Query(ctx, assistantGoalSteps, arg.WorkspaceID, arg.GoalIds)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []Task
+	for rows.Next() {
+		var i Task
+		if err := rows.Scan(
+			&i.ID,
+			&i.WorkspaceID,
+			&i.ListID,
+			&i.ParentTaskID,
+			&i.Title,
+			&i.DescriptionMd,
+			&i.Status,
+			&i.Priority,
+			&i.SortKey,
+			&i.CompletedAt,
+			&i.ScheduleKind,
+			&i.StartDate,
+			&i.EndDate,
+			&i.StartAt,
+			&i.EndAt,
+			&i.Tz,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.DeletedAt,
+			&i.TrashBatchID,
+			&i.Rrule,
+			&i.RepeatMode,
+			&i.Exdates,
+			&i.Reminders,
+			&i.Cover,
+			&i.HeaderSortKey,
+			&i.GoalID,
+			&i.GoalSortKey,
+			&i.Pinned,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const assistantGoals = `-- name: AssistantGoals :many
-SELECT g.id, g.workspace_id, g.title, g.color, g.unit, g.prefix, g.start_value, g.start_date, g.target_value, g.deadline, g.milestones, g.sort_key, g.created_at, g.updated_at, g.deleted_at, g.trash_batch_id,
+SELECT g.id, g.workspace_id, g.title, g.color, g.unit, g.prefix, g.start_value, g.start_date, g.target_value, g.deadline, g.milestones, g.sort_key, g.created_at, g.updated_at, g.deleted_at, g.trash_batch_id, g.measure, g.why, g.area,
        coalesce((SELECT c.value FROM goal_checkin c WHERE c.goal_id = g.id AND c.deleted_at IS NULL
                  ORDER BY c.date DESC, c.created_at DESC, c.id DESC LIMIT 1), g.start_value)::double precision AS current_value,
        (SELECT count(*) FROM task t WHERE t.goal_id = g.id AND t.workspace_id = g.workspace_id AND t.deleted_at IS NULL
           AND t.status IN ('todo', 'backlog'))::bigint AS open_steps,
+       (SELECT count(*) FROM task t WHERE t.goal_id = g.id AND t.workspace_id = g.workspace_id AND t.deleted_at IS NULL
+          AND t.status IN ('todo', 'backlog') AND t.rrule <> '')::bigint AS repeating_steps,
        (SELECT count(*) FROM task t WHERE t.goal_id = g.id AND t.workspace_id = g.workspace_id AND t.deleted_at IS NULL
           AND t.status = 'done')::bigint AS done_steps
 FROM goal g WHERE g.workspace_id = $1 AND g.deleted_at IS NULL
@@ -352,15 +660,17 @@ ORDER BY g.sort_key, g.id
 `
 
 type AssistantGoalsRow struct {
-	Goal         Goal
-	CurrentValue float64
-	OpenSteps    int64
-	DoneSteps    int64
+	Goal           Goal
+	CurrentValue   float64
+	OpenSteps      int64
+	RepeatingSteps int64
+	DoneSteps      int64
 }
 
 // get_goals (assistants/tools): the workspace's live goals in the person's order, each with the number it is at (its
 // check-in of the latest date, the last written of that day, goals spec §4.2; its start without one) and its steps: the
-// live tasks linked to it, open (to do, backlog) and done.
+// live tasks linked to it, open (to do, backlog) and done, and the open ones that repeat (they never end, so a goal measured
+// by its steps does not count them, ADR 0100).
 func (q *Queries) AssistantGoals(ctx context.Context, workspaceID pgtype.UUID) ([]AssistantGoalsRow, error) {
 	rows, err := q.db.Query(ctx, assistantGoals, workspaceID)
 	if err != nil {
@@ -387,9 +697,53 @@ func (q *Queries) AssistantGoals(ctx context.Context, workspaceID pgtype.UUID) (
 			&i.Goal.UpdatedAt,
 			&i.Goal.DeletedAt,
 			&i.Goal.TrashBatchID,
+			&i.Goal.Measure,
+			&i.Goal.Why,
+			&i.Goal.Area,
 			&i.CurrentValue,
 			&i.OpenSteps,
+			&i.RepeatingSteps,
 			&i.DoneSteps,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const assistantJournalDays = `-- name: AssistantJournalDays :many
+SELECT id, workspace_id, collection, key, data, created_at, updated_at FROM life_record
+WHERE workspace_id = $1 AND collection = 'moods' AND key BETWEEN $2::text AND $3::text
+`
+
+type AssistantJournalDaysParams struct {
+	WorkspaceID pgtype.UUID
+	FromDay     string
+	ToDay       string
+}
+
+// The journal's days in a range, both ends included.
+func (q *Queries) AssistantJournalDays(ctx context.Context, arg AssistantJournalDaysParams) ([]LifeRecord, error) {
+	rows, err := q.db.Query(ctx, assistantJournalDays, arg.WorkspaceID, arg.FromDay, arg.ToDay)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []LifeRecord
+	for rows.Next() {
+		var i LifeRecord
+		if err := rows.Scan(
+			&i.ID,
+			&i.WorkspaceID,
+			&i.Collection,
+			&i.Key,
+			&i.Data,
+			&i.CreatedAt,
+			&i.UpdatedAt,
 		); err != nil {
 			return nil, err
 		}
@@ -413,6 +767,48 @@ func (q *Queries) AssistantLatestTaskZone(ctx context.Context, workspaceID pgtyp
 	var column_1 string
 	err := row.Scan(&column_1)
 	return column_1, err
+}
+
+const assistantLifeRecords = `-- name: AssistantLifeRecords :many
+SELECT id, workspace_id, collection, key, data, created_at, updated_at FROM life_record
+WHERE workspace_id = $1
+  AND (collection = ANY($2::text[]) OR collection || '/' || key = ANY($3::text[]))
+`
+
+type AssistantLifeRecordsParams struct {
+	WorkspaceID pgtype.UUID
+	Collections []string
+	Names       []string
+}
+
+// The life pages' records (ADR 0096) of whole collections, and those of names, a name being collection/key. Every row of
+// a name: of two the one the server took last counts (planner/life).
+func (q *Queries) AssistantLifeRecords(ctx context.Context, arg AssistantLifeRecordsParams) ([]LifeRecord, error) {
+	rows, err := q.db.Query(ctx, assistantLifeRecords, arg.WorkspaceID, arg.Collections, arg.Names)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []LifeRecord
+	for rows.Next() {
+		var i LifeRecord
+		if err := rows.Scan(
+			&i.ID,
+			&i.WorkspaceID,
+			&i.Collection,
+			&i.Key,
+			&i.Data,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const assistantListNames = `-- name: AssistantListNames :many
@@ -459,8 +855,9 @@ func (q *Queries) AssistantListNames(ctx context.Context, workspaceID pgtype.UUI
 }
 
 const assistantLists = `-- name: AssistantLists :many
-SELECT l.id, l.parent_id, l.name, l.color, l.kind, coalesce(o.n, 0)::bigint AS open_tasks
+SELECT l.id, l.parent_id, l.name, l.color, l.kind, g.id AS goal_id, coalesce(o.n, 0)::bigint AS open_tasks
 FROM list l
+LEFT JOIN goal g ON g.id = l.goal_id AND g.deleted_at IS NULL
 LEFT JOIN (SELECT t.list_id, count(*) AS n FROM task t
            WHERE t.workspace_id = $1 AND t.status = 'todo' AND t.deleted_at IS NULL
            GROUP BY t.list_id) o ON o.list_id = l.id
@@ -474,6 +871,7 @@ type AssistantListsRow struct {
 	Name      string
 	Color     string
 	Kind      string
+	GoalID    pgtype.UUID
 	OpenTasks int64
 }
 
@@ -494,6 +892,7 @@ func (q *Queries) AssistantLists(ctx context.Context, workspaceID pgtype.UUID) (
 			&i.Name,
 			&i.Color,
 			&i.Kind,
+			&i.GoalID,
 			&i.OpenTasks,
 		); err != nil {
 			return nil, err
@@ -506,24 +905,30 @@ func (q *Queries) AssistantLists(ctx context.Context, workspaceID pgtype.UUID) (
 	return items, nil
 }
 
-const assistantLiveGoalIDs = `-- name: AssistantLiveGoalIDs :many
-SELECT id FROM goal WHERE workspace_id = $1 AND deleted_at IS NULL
+const assistantLiveGoals = `-- name: AssistantLiveGoals :many
+SELECT id, (measure = 'steps')::boolean AS by_steps FROM goal WHERE workspace_id = $1 AND deleted_at IS NULL
 `
 
-// update_tasks: the workspace's live goals (a task linked to none of them takes its new list's goal, ADR 0076).
-func (q *Queries) AssistantLiveGoalIDs(ctx context.Context, workspaceID pgtype.UUID) ([]pgtype.UUID, error) {
-	rows, err := q.db.Query(ctx, assistantLiveGoalIDs, workspaceID)
+type AssistantLiveGoalsRow struct {
+	ID      pgtype.UUID
+	BySteps bool
+}
+
+// update_tasks: the workspace's live goals (a task linked to none of them takes its new list's goal, ADR 0076), and
+// whether each is measured by its steps (the completed occurrence of a repeating one is no step, ADR 0100).
+func (q *Queries) AssistantLiveGoals(ctx context.Context, workspaceID pgtype.UUID) ([]AssistantLiveGoalsRow, error) {
+	rows, err := q.db.Query(ctx, assistantLiveGoals, workspaceID)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	var items []pgtype.UUID
+	var items []AssistantLiveGoalsRow
 	for rows.Next() {
-		var id pgtype.UUID
-		if err := rows.Scan(&id); err != nil {
+		var i AssistantLiveGoalsRow
+		if err := rows.Scan(&i.ID, &i.BySteps); err != nil {
 			return nil, err
 		}
-		items = append(items, id)
+		items = append(items, i)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err
@@ -532,7 +937,7 @@ func (q *Queries) AssistantLiveGoalIDs(ctx context.Context, workspaceID pgtype.U
 }
 
 const assistantSettings = `-- name: AssistantSettings :one
-SELECT id, workspace_id, user_id, week_start, time_format, default_duration_min, created_at, updated_at, timezone, default_reminders_timed, default_reminders_all_day, title_case, hide_completed, completion_sound, highlight_weekends, celebrations_off, day_progress_today_only, motto, motto_hidden, hide_notes, theme, theme_light, theme_dark, cursor_size, sidebar_covers, hide_completed_subtasks, app_icon, mascot_off, mascot_sounds_off, mascot_lighting, night_hidden, night_start_min, night_end_min, weather, weather_place, weather_lat, weather_lon, temperature_unit, onboarding_pending, done_keeps_date, delete_needs_mod, weekly_report_off, pinned_goal_id, stronger_grid, pinned_goal_ids, tab_navigation_off, lifetime_offer_seen FROM user_settings WHERE workspace_id = $1 AND user_id = $2
+SELECT id, workspace_id, user_id, week_start, time_format, default_duration_min, created_at, updated_at, timezone, default_reminders_timed, default_reminders_all_day, title_case, hide_completed, completion_sound, highlight_weekends, celebrations_off, day_progress_today_only, motto, motto_hidden, hide_notes, theme, theme_light, theme_dark, cursor_size, sidebar_covers, hide_completed_subtasks, app_icon, mascot_off, mascot_sounds_off, mascot_lighting, night_hidden, night_start_min, night_end_min, weather, weather_place, weather_lat, weather_lon, temperature_unit, onboarding_pending, done_keeps_date, delete_needs_mod, weekly_report_off, pinned_goal_id, stronger_grid, pinned_goal_ids, tab_navigation_off, lifetime_offer_seen, nav_hidden, language, assistants_money, assistants_journal, life_pages FROM user_settings WHERE workspace_id = $1 AND user_id = $2
 `
 
 type AssistantSettingsParams struct {
@@ -593,6 +998,11 @@ func (q *Queries) AssistantSettings(ctx context.Context, arg AssistantSettingsPa
 		&i.PinnedGoalIds,
 		&i.TabNavigationOff,
 		&i.LifetimeOfferSeen,
+		&i.NavHidden,
+		&i.Language,
+		&i.AssistantsMoney,
+		&i.AssistantsJournal,
+		&i.LifePages,
 	)
 	return i, err
 }
@@ -615,8 +1025,55 @@ func (q *Queries) AssistantSettingsZone(ctx context.Context, arg AssistantSettin
 	return column_1, err
 }
 
+const assistantSiblings = `-- name: AssistantSiblings :many
+SELECT id, list_id, parent_task_id, sort_key FROM task
+WHERE workspace_id = $1 AND deleted_at IS NULL
+  AND ((parent_task_id IS NULL AND list_id = ANY($2::uuid[])) OR parent_task_id = ANY($3::uuid[]))
+ORDER BY sort_key, id
+`
+
+type AssistantSiblingsParams struct {
+	WorkspaceID pgtype.UUID
+	ListIds     []pgtype.UUID
+	ParentIds   []pgtype.UUID
+}
+
+type AssistantSiblingsRow struct {
+	ID           pgtype.UUID
+	ListID       pgtype.UUID
+	ParentTaskID pgtype.UUID
+	SortKey      string
+}
+
+// update_tasks: the live tasks beside which a patch places its task: those at the top level of @list_ids and the subtasks
+// of @parent_ids, in the person's order.
+func (q *Queries) AssistantSiblings(ctx context.Context, arg AssistantSiblingsParams) ([]AssistantSiblingsRow, error) {
+	rows, err := q.db.Query(ctx, assistantSiblings, arg.WorkspaceID, arg.ListIds, arg.ParentIds)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []AssistantSiblingsRow
+	for rows.Next() {
+		var i AssistantSiblingsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.ListID,
+			&i.ParentTaskID,
+			&i.SortKey,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const assistantSubtasks = `-- name: AssistantSubtasks :many
-SELECT t.id, t.workspace_id, t.list_id, t.parent_task_id, t.title, t.description_md, t.status, t.priority, t.sort_key, t.completed_at, t.schedule_kind, t.start_date, t.end_date, t.start_at, t.end_at, t.tz, t.created_at, t.updated_at, t.deleted_at, t.trash_batch_id, t.rrule, t.repeat_mode, t.exdates, t.reminders, t.cover, t.header_sort_key, t.goal_id, t.goal_sort_key, l.name AS list_name,
+SELECT t.id, t.workspace_id, t.list_id, t.parent_task_id, t.title, t.description_md, t.status, t.priority, t.sort_key, t.completed_at, t.schedule_kind, t.start_date, t.end_date, t.start_at, t.end_at, t.tz, t.created_at, t.updated_at, t.deleted_at, t.trash_batch_id, t.rrule, t.repeat_mode, t.exdates, t.reminders, t.cover, t.header_sort_key, t.goal_id, t.goal_sort_key, t.pinned, l.name AS list_name,
        (SELECT count(*) FROM task c WHERE c.parent_task_id = t.id AND c.deleted_at IS NULL)::bigint AS subtasks
 FROM task t JOIN list l ON l.id = t.list_id
 WHERE t.parent_task_id = $1 AND t.workspace_id = $2 AND t.deleted_at IS NULL
@@ -673,6 +1130,7 @@ func (q *Queries) AssistantSubtasks(ctx context.Context, arg AssistantSubtasksPa
 			&i.Task.HeaderSortKey,
 			&i.Task.GoalID,
 			&i.Task.GoalSortKey,
+			&i.Task.Pinned,
 			&i.ListName,
 			&i.Subtasks,
 		); err != nil {
@@ -738,7 +1196,7 @@ func (q *Queries) AssistantTags(ctx context.Context, workspaceID pgtype.UUID) ([
 }
 
 const assistantTask = `-- name: AssistantTask :one
-SELECT t.id, t.workspace_id, t.list_id, t.parent_task_id, t.title, t.description_md, t.status, t.priority, t.sort_key, t.completed_at, t.schedule_kind, t.start_date, t.end_date, t.start_at, t.end_at, t.tz, t.created_at, t.updated_at, t.deleted_at, t.trash_batch_id, t.rrule, t.repeat_mode, t.exdates, t.reminders, t.cover, t.header_sort_key, t.goal_id, t.goal_sort_key, l.name AS list_name,
+SELECT t.id, t.workspace_id, t.list_id, t.parent_task_id, t.title, t.description_md, t.status, t.priority, t.sort_key, t.completed_at, t.schedule_kind, t.start_date, t.end_date, t.start_at, t.end_at, t.tz, t.created_at, t.updated_at, t.deleted_at, t.trash_batch_id, t.rrule, t.repeat_mode, t.exdates, t.reminders, t.cover, t.header_sort_key, t.goal_id, t.goal_sort_key, t.pinned, l.name AS list_name,
        (SELECT count(*) FROM task c WHERE c.parent_task_id = t.id AND c.deleted_at IS NULL)::bigint AS subtasks
 FROM task t JOIN list l ON l.id = t.list_id
 WHERE t.id = $1 AND t.workspace_id = $2
@@ -788,6 +1246,7 @@ func (q *Queries) AssistantTask(ctx context.Context, arg AssistantTaskParams) (A
 		&i.Task.HeaderSortKey,
 		&i.Task.GoalID,
 		&i.Task.GoalSortKey,
+		&i.Task.Pinned,
 		&i.ListName,
 		&i.Subtasks,
 	)
@@ -803,7 +1262,7 @@ WITH RECURSIVE chain AS (
     FROM task p JOIN chain c ON p.id = c.parent_task_id
     WHERE p.workspace_id = $1 AND c.depth < 64
 )
-SELECT c.root::uuid AS root, t.id, t.workspace_id, t.list_id, t.parent_task_id, t.title, t.description_md, t.status, t.priority, t.sort_key, t.completed_at, t.schedule_kind, t.start_date, t.end_date, t.start_at, t.end_at, t.tz, t.created_at, t.updated_at, t.deleted_at, t.trash_batch_id, t.rrule, t.repeat_mode, t.exdates, t.reminders, t.cover, t.header_sort_key, t.goal_id, t.goal_sort_key FROM chain c JOIN task t ON t.id = c.id ORDER BY c.root, c.depth
+SELECT c.root::uuid AS root, t.id, t.workspace_id, t.list_id, t.parent_task_id, t.title, t.description_md, t.status, t.priority, t.sort_key, t.completed_at, t.schedule_kind, t.start_date, t.end_date, t.start_at, t.end_at, t.tz, t.created_at, t.updated_at, t.deleted_at, t.trash_batch_id, t.rrule, t.repeat_mode, t.exdates, t.reminders, t.cover, t.header_sort_key, t.goal_id, t.goal_sort_key, t.pinned FROM chain c JOIN task t ON t.id = c.id ORDER BY c.root, c.depth
 `
 
 type AssistantTaskChainsParams struct {
@@ -858,6 +1317,7 @@ func (q *Queries) AssistantTaskChains(ctx context.Context, arg AssistantTaskChai
 			&i.Task.HeaderSortKey,
 			&i.Task.GoalID,
 			&i.Task.GoalSortKey,
+			&i.Task.Pinned,
 		); err != nil {
 			return nil, err
 		}
@@ -907,7 +1367,7 @@ func (q *Queries) AssistantTaskTags(ctx context.Context, arg AssistantTaskTagsPa
 }
 
 const assistantTasksByIDs = `-- name: AssistantTasksByIDs :many
-SELECT t.id, t.workspace_id, t.list_id, t.parent_task_id, t.title, t.description_md, t.status, t.priority, t.sort_key, t.completed_at, t.schedule_kind, t.start_date, t.end_date, t.start_at, t.end_at, t.tz, t.created_at, t.updated_at, t.deleted_at, t.trash_batch_id, t.rrule, t.repeat_mode, t.exdates, t.reminders, t.cover, t.header_sort_key, t.goal_id, t.goal_sort_key, l.name AS list_name,
+SELECT t.id, t.workspace_id, t.list_id, t.parent_task_id, t.title, t.description_md, t.status, t.priority, t.sort_key, t.completed_at, t.schedule_kind, t.start_date, t.end_date, t.start_at, t.end_at, t.tz, t.created_at, t.updated_at, t.deleted_at, t.trash_batch_id, t.rrule, t.repeat_mode, t.exdates, t.reminders, t.cover, t.header_sort_key, t.goal_id, t.goal_sort_key, t.pinned, l.name AS list_name,
        (SELECT count(*) FROM task c WHERE c.parent_task_id = t.id AND c.deleted_at IS NULL)::bigint AS subtasks
 FROM task t JOIN list l ON l.id = t.list_id
 WHERE t.workspace_id = $1 AND t.id = ANY($2::uuid[])
@@ -964,6 +1424,7 @@ func (q *Queries) AssistantTasksByIDs(ctx context.Context, arg AssistantTasksByI
 			&i.Task.HeaderSortKey,
 			&i.Task.GoalID,
 			&i.Task.GoalSortKey,
+			&i.Task.Pinned,
 			&i.ListName,
 			&i.Subtasks,
 		); err != nil {
@@ -1058,20 +1519,107 @@ func (q *Queries) AssistantTrashRoots(ctx context.Context, workspaceID pgtype.UU
 	return items, nil
 }
 
+const assistantUndoCalendars = `-- name: AssistantUndoCalendars :many
+SELECT id, workspace_id, account_id, name, color, hidden, is_primary, access, load_state, sort_key, created_at, updated_at, hidden_since, color_set_by_user FROM external_calendar WHERE workspace_id = $1 AND id = ANY($2::uuid[])
+`
+
+type AssistantUndoCalendarsParams struct {
+	WorkspaceID pgtype.UUID
+	Ids         []pgtype.UUID
+}
+
+// The undo: the workspace's connected calendars among @ids (one disconnected since has no row).
+func (q *Queries) AssistantUndoCalendars(ctx context.Context, arg AssistantUndoCalendarsParams) ([]ExternalCalendar, error) {
+	rows, err := q.db.Query(ctx, assistantUndoCalendars, arg.WorkspaceID, arg.Ids)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ExternalCalendar
+	for rows.Next() {
+		var i ExternalCalendar
+		if err := rows.Scan(
+			&i.ID,
+			&i.WorkspaceID,
+			&i.AccountID,
+			&i.Name,
+			&i.Color,
+			&i.Hidden,
+			&i.IsPrimary,
+			&i.Access,
+			&i.LoadState,
+			&i.SortKey,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.HiddenSince,
+			&i.ColorSetByUser,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const assistantUndoCheckins = `-- name: AssistantUndoCheckins :many
+SELECT id, workspace_id, goal_id, date, value, source, created_at, updated_at, deleted_at, trash_batch_id FROM goal_checkin WHERE workspace_id = $1 AND id = ANY($2::uuid[])
+`
+
+type AssistantUndoCheckinsParams struct {
+	WorkspaceID pgtype.UUID
+	Ids         []pgtype.UUID
+}
+
+// The undo: the workspace's goal check-ins among @ids, in Trash with their goal or not.
+func (q *Queries) AssistantUndoCheckins(ctx context.Context, arg AssistantUndoCheckinsParams) ([]GoalCheckin, error) {
+	rows, err := q.db.Query(ctx, assistantUndoCheckins, arg.WorkspaceID, arg.Ids)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []GoalCheckin
+	for rows.Next() {
+		var i GoalCheckin
+		if err := rows.Scan(
+			&i.ID,
+			&i.WorkspaceID,
+			&i.GoalID,
+			&i.Date,
+			&i.Value,
+			&i.Source,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.DeletedAt,
+			&i.TrashBatchID,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const assistantUndoGoalHolding = `-- name: AssistantUndoGoalHolding :many
 SELECT DISTINCT c.goal_id FROM goal_checkin c
-WHERE c.workspace_id = $1 AND c.goal_id = ANY($2::uuid[]) AND c.deleted_at IS NULL
+WHERE c.workspace_id = $1 AND c.goal_id = ANY($2::uuid[]) AND c.deleted_at IS NULL AND NOT (c.id = ANY($3::uuid[]))
 `
 
 type AssistantUndoGoalHoldingParams struct {
 	WorkspaceID pgtype.UUID
 	Ids         []pgtype.UUID
+	Excluded    []pgtype.UUID
 }
 
-// The undo (ruling R50): of the goals @ids an action created or restored, those with a live check-in now: the numbers the
-// person logged, which would go to Trash with the goal (no tool writes a check-in). A goal's tasks stay where they are.
+// The undo (ruling R50): of the goals @ids an action created or restored, those with a live check-in now that is not the
+// action's own (@excluded): the numbers logged since, which would go to Trash with the goal. A goal's tasks stay where they are.
 func (q *Queries) AssistantUndoGoalHolding(ctx context.Context, arg AssistantUndoGoalHoldingParams) ([]pgtype.UUID, error) {
-	rows, err := q.db.Query(ctx, assistantUndoGoalHolding, arg.WorkspaceID, arg.Ids)
+	rows, err := q.db.Query(ctx, assistantUndoGoalHolding, arg.WorkspaceID, arg.Ids, arg.Excluded)
 	if err != nil {
 		return nil, err
 	}
@@ -1091,7 +1639,7 @@ func (q *Queries) AssistantUndoGoalHolding(ctx context.Context, arg AssistantUnd
 }
 
 const assistantUndoGoals = `-- name: AssistantUndoGoals :many
-SELECT id, workspace_id, title, color, unit, prefix, start_value, start_date, target_value, deadline, milestones, sort_key, created_at, updated_at, deleted_at, trash_batch_id FROM goal g WHERE g.workspace_id = $1 AND g.id = ANY($2::uuid[])
+SELECT id, workspace_id, title, color, unit, prefix, start_value, start_date, target_value, deadline, milestones, sort_key, created_at, updated_at, deleted_at, trash_batch_id, measure, why, area FROM goal g WHERE g.workspace_id = $1 AND g.id = ANY($2::uuid[])
 `
 
 type AssistantUndoGoalsParams struct {
@@ -1126,6 +1674,9 @@ func (q *Queries) AssistantUndoGoals(ctx context.Context, arg AssistantUndoGoals
 			&i.UpdatedAt,
 			&i.DeletedAt,
 			&i.TrashBatchID,
+			&i.Measure,
+			&i.Why,
+			&i.Area,
 		); err != nil {
 			return nil, err
 		}
@@ -1340,6 +1891,89 @@ func (q *Queries) AssistantUndoLists(ctx context.Context, arg AssistantUndoLists
 			&i.TrashBatchID,
 			&i.Cover,
 			&i.GoalID,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const assistantUndoSettings = `-- name: AssistantUndoSettings :many
+SELECT id, workspace_id, user_id, week_start, time_format, default_duration_min, created_at, updated_at, timezone, default_reminders_timed, default_reminders_all_day, title_case, hide_completed, completion_sound, highlight_weekends, celebrations_off, day_progress_today_only, motto, motto_hidden, hide_notes, theme, theme_light, theme_dark, cursor_size, sidebar_covers, hide_completed_subtasks, app_icon, mascot_off, mascot_sounds_off, mascot_lighting, night_hidden, night_start_min, night_end_min, weather, weather_place, weather_lat, weather_lon, temperature_unit, onboarding_pending, done_keeps_date, delete_needs_mod, weekly_report_off, pinned_goal_id, stronger_grid, pinned_goal_ids, tab_navigation_off, lifetime_offer_seen, nav_hidden, language, assistants_money, assistants_journal, life_pages FROM user_settings WHERE workspace_id = $1 AND id = ANY($2::uuid[])
+`
+
+type AssistantUndoSettingsParams struct {
+	WorkspaceID pgtype.UUID
+	Ids         []pgtype.UUID
+}
+
+// The undo: the workspace's settings rows among @ids.
+func (q *Queries) AssistantUndoSettings(ctx context.Context, arg AssistantUndoSettingsParams) ([]UserSetting, error) {
+	rows, err := q.db.Query(ctx, assistantUndoSettings, arg.WorkspaceID, arg.Ids)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []UserSetting
+	for rows.Next() {
+		var i UserSetting
+		if err := rows.Scan(
+			&i.ID,
+			&i.WorkspaceID,
+			&i.UserID,
+			&i.WeekStart,
+			&i.TimeFormat,
+			&i.DefaultDurationMin,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.Timezone,
+			&i.DefaultRemindersTimed,
+			&i.DefaultRemindersAllDay,
+			&i.TitleCase,
+			&i.HideCompleted,
+			&i.CompletionSound,
+			&i.HighlightWeekends,
+			&i.CelebrationsOff,
+			&i.DayProgressTodayOnly,
+			&i.Motto,
+			&i.MottoHidden,
+			&i.HideNotes,
+			&i.Theme,
+			&i.ThemeLight,
+			&i.ThemeDark,
+			&i.CursorSize,
+			&i.SidebarCovers,
+			&i.HideCompletedSubtasks,
+			&i.AppIcon,
+			&i.MascotOff,
+			&i.MascotSoundsOff,
+			&i.MascotLighting,
+			&i.NightHidden,
+			&i.NightStartMin,
+			&i.NightEndMin,
+			&i.Weather,
+			&i.WeatherPlace,
+			&i.WeatherLat,
+			&i.WeatherLon,
+			&i.TemperatureUnit,
+			&i.OnboardingPending,
+			&i.DoneKeepsDate,
+			&i.DeleteNeedsMod,
+			&i.WeeklyReportOff,
+			&i.PinnedGoalID,
+			&i.StrongerGrid,
+			&i.PinnedGoalIds,
+			&i.TabNavigationOff,
+			&i.LifetimeOfferSeen,
+			&i.NavHidden,
+			&i.Language,
+			&i.AssistantsMoney,
+			&i.AssistantsJournal,
+			&i.LifePages,
 		); err != nil {
 			return nil, err
 		}

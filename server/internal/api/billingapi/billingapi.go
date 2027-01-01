@@ -14,10 +14,12 @@ import (
 
 	"todopia/server/internal/api/authapi"
 	"todopia/server/internal/billing"
+	"todopia/server/internal/billing/dodo"
 	"todopia/server/internal/billing/lifecycle"
 	"todopia/server/internal/billing/paddle"
 	"todopia/server/internal/identity/session"
 	"todopia/server/internal/platform/ratelimit"
+	"todopia/server/internal/platform/site"
 )
 
 const (
@@ -31,6 +33,7 @@ const (
 var (
 	offerRule    = ratelimit.Rule{Name: "billingapi.ip.offer", Burst: 120, Per: time.Minute}
 	checkoutRule = ratelimit.Rule{Name: "billingapi.user.checkout", Burst: 30, Per: time.Hour}
+	upgradeRule  = ratelimit.Rule{Name: "billingapi.user.upgrade", Burst: 120, Per: time.Hour}
 	portalRule   = ratelimit.Rule{Name: "billingapi.user.portal", Burst: 30, Per: time.Hour}
 	switchRule   = ratelimit.Rule{Name: "billingapi.user.switch", Burst: 10, Per: time.Hour}
 	cancelRule   = ratelimit.Rule{Name: "billingapi.user.cancel", Burst: 10, Per: time.Hour}
@@ -44,11 +47,21 @@ type Service interface {
 	Enabled() bool
 	Offer(ctx context.Context) (billing.Offer, error)
 	Checkout(ctx context.Context, userID uuid.UUID, product string) (billing.CheckoutSession, error)
+	UpgradeOf(ctx context.Context, userID uuid.UUID) (billing.Upgrade, error)
 	Portal(ctx context.Context, userID uuid.UUID) (string, error)
 	Switch(ctx context.Context, userID uuid.UUID, product string) error
 	Cancel(ctx context.Context, userID uuid.UUID) error
 	Resume(ctx context.Context, userID uuid.UUID) error
 	Process(ctx context.Context, e paddle.Event) error
+	BuyFirst(ctx context.Context, claim string) (billing.CheckoutSession, string, error)
+	GuestStateOf(ctx context.Context, claim string) (billing.GuestState, error)
+	Claim(ctx context.Context, userID uuid.UUID, claim string) error
+	OfferDodo(ctx context.Context) (billing.Offer, error)
+	CheckoutDodo(ctx context.Context, userID uuid.UUID, product string, page billing.Page) (billing.CheckoutSession, error)
+	BuyFirstDodo(ctx context.Context, claim string, page billing.Page) (billing.CheckoutSession, string, error)
+	ReceiveDodo(ctx context.Context, header http.Header, body []byte) error
+	Receipts(ctx context.Context, userID uuid.UUID) ([]site.Till, error)
+	PortalDodo(ctx context.Context, userID uuid.UUID, page billing.Page) (string, error)
 }
 
 // Deps are the collaborators of the billing routes.
@@ -60,7 +73,13 @@ type Deps struct {
 	Limits *ratelimit.Limiter
 	// PublicOrigin is the only Origin accepted on the session POSTs.
 	PublicOrigin string
-	Log          *slog.Logger
+	// Till is where this site sells (ADR 0113); "" = Paddle.
+	Till site.Till
+	// DodoWebhook mounts Dodo's webhook: Dodo is configured.
+	DodoWebhook bool
+	// PayFirst mounts the routes of a purchase without an account (guest.go); Secure marks their cookie Secure.
+	PayFirst, Secure bool
+	Log              *slog.Logger
 	// Now is the webhook timestamp's clock (time.Now when nil).
 	Now func() time.Time
 	// Unsubscribe is the lifecycle mail's opt-out (*lifecycle.Unsubscriber); nil = the route is not mounted.
@@ -96,11 +115,19 @@ func Register(mux *http.ServeMux, d Deps) {
 	}
 	mux.Handle("GET /api/billing/offer", a.limitedIP(a.offer, offerRule))
 	mux.Handle("POST /api/billing/paddle/webhook", noStore(http.HandlerFunc(a.webhook)))
+	if d.DodoWebhook {
+		mux.Handle("POST /api/billing/dodo/webhook", noStore(http.HandlerFunc(a.dodoWebhook)))
+	}
+	mux.Handle("GET /api/billing/receipts", noStore(session.Require(a.limitedUser(a.receipts, upgradeRule))))
 	mux.Handle("POST /api/billing/checkout", write(a.checkout, checkoutRule))
+	mux.Handle("GET /api/billing/upgrade", noStore(session.Require(a.limitedUser(a.upgrade, upgradeRule))))
 	mux.Handle("POST /api/billing/portal", write(a.portal, portalRule))
 	mux.Handle("POST /api/billing/switch", write(a.switchPlan, switchRule))
 	mux.Handle("POST /api/billing/cancel", write(a.cancel, cancelRule))
 	mux.Handle("POST /api/billing/resume", write(a.resume, resumeRule))
+	if d.PayFirst {
+		a.registerPayFirst(mux)
+	}
 }
 
 type lifetimeJSON struct {
@@ -125,14 +152,24 @@ type offerJSON struct {
 	Lifetime lifetimeJSON `json:"lifetime"`
 	Pass     passJSON     `json:"pass"`
 	// Pro stays for the subscriptions still renewing (their switch); it is no longer sold.
-	Pro      proJSON `json:"pro"`
-	Currency string  `json:"currency"`
+	Pro proJSON `json:"pro"`
+	// Chill is the one-time Chill (ADR 0110); absent where it is not sold.
+	Chill    *passJSON `json:"chill,omitempty"`
+	Currency string    `json:"currency"`
 }
 
 // offer answers the public offer: the Founding Lifetime's ladder, the year pass's price and Pro's; caches may keep it a minute, as
 // the server does.
 func (a *api) offer(w http.ResponseWriter, r *http.Request) {
-	o, err := a.d.Billing.Offer(r.Context())
+	offer := a.d.Billing.Offer
+	if a.d.Till == site.Dodo {
+		offer = a.d.Billing.OfferDodo
+	}
+	o, err := offer(r.Context())
+	if errors.Is(err, billing.ErrBillingOff) {
+		writeError(w, http.StatusNotFound, "not_sold")
+		return
+	}
 	if err != nil {
 		a.fail(w, r, uuid.Nil, "offer_failed", err)
 		return
@@ -143,6 +180,9 @@ func (a *api) offer(w http.ResponseWriter, r *http.Request) {
 		Pass:     passJSON{USD: o.YearPass},
 		Pro:      proJSON{Monthly: o.ProMonthly, Yearly: o.ProYearly},
 		Currency: o.Currency,
+	}
+	if o.Chill > 0 {
+		body.Chill = &passJSON{USD: o.Chill}
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.Header().Set("Cache-Control", "public, max-age=60")
@@ -185,16 +225,23 @@ func (a *api) webhook(w http.ResponseWriter, r *http.Request) {
 
 type productBody struct {
 	Product string `json:"product"`
+	// Language is the page's, for a form that speaks several (Dodo's).
+	Language string `json:"language"`
 }
 
 // product decodes {"product": "..."}, or answers 400 bad_request.
 func product(w http.ResponseWriter, r *http.Request) (string, bool) {
+	b, ok := wanted(w, r)
+	return b.Product, ok
+}
+
+func wanted(w http.ResponseWriter, r *http.Request) (productBody, bool) {
 	var b productBody
 	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxRequest)).Decode(&b); err != nil {
 		writeError(w, http.StatusBadRequest, "bad_request")
-		return "", false
+		return b, false
 	}
-	return b.Product, true
+	return b, true
 }
 
 type checkoutJSON struct {
@@ -202,27 +249,112 @@ type checkoutJSON struct {
 	ClientToken   string `json:"client_token"`
 	Environment   string `json:"environment"`
 	Email         string `json:"email"`
+	// Provider and CheckoutURL are Dodo's: its script opens the session at that address. Absent at Paddle.
+	Provider    string `json:"provider,omitempty"`
+	CheckoutURL string `json:"checkout_url,omitempty"`
 }
 
-// checkout creates the Paddle transaction Paddle.js opens.
+func sessionJSON(s billing.CheckoutSession) checkoutJSON {
+	j := checkoutJSON{TransactionID: s.TransactionID, ClientToken: s.ClientToken, Environment: s.Environment, Email: s.Email, CheckoutURL: s.URL}
+	if s.URL != "" {
+		j.Provider = string(site.Dodo)
+	}
+	return j
+}
+
+// checkout opens the checkout at the site's till: the Paddle transaction Paddle.js opens, or Dodo's session.
 func (a *api) checkout(w http.ResponseWriter, r *http.Request) {
 	user, _ := session.UserID(r.Context())
-	p, ok := product(w, r)
+	b, ok := wanted(w, r)
 	if !ok {
 		return
 	}
-	s, err := a.d.Billing.Checkout(r.Context(), user, p)
+	s, err := a.open(r.Context(), user, b.Product, b.Language)
 	if err != nil {
 		a.refusal(w, r, user, "checkout_failed", err)
 		return
 	}
-	writeJSON(w, http.StatusOK, checkoutJSON{TransactionID: s.TransactionID, ClientToken: s.ClientToken, Environment: s.Environment, Email: s.Email})
+	writeJSON(w, http.StatusOK, sessionJSON(s))
 }
 
-// portal answers a Paddle customer-portal session's URL.
+func (a *api) open(ctx context.Context, user uuid.UUID, product, language string) (billing.CheckoutSession, error) {
+	if a.d.Till == site.Dodo {
+		return a.d.Billing.CheckoutDodo(ctx, user, product, billing.Page{Origin: a.d.PublicOrigin, Language: language})
+	}
+	return a.d.Billing.Checkout(ctx, user, product)
+}
+
+// dodoWebhook takes one event of Dodo's: verified by its signature (401 otherwise), processed once by its id (a failure is
+// 500, so Dodo sends it again; one that cannot be read is 400 and logged).
+func (a *api) dodoWebhook(w http.ResponseWriter, r *http.Request) {
+	body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, maxWebhook))
+	if err != nil {
+		writeError(w, http.StatusBadRequest, "bad_request")
+		return
+	}
+	switch err := a.d.Billing.ReceiveDodo(r.Context(), r.Header, body); {
+	case err == nil:
+		writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
+	case errors.Is(err, dodo.ErrBadSignature):
+		a.d.Log.WarnContext(r.Context(), "billingapi: Dodo webhook refused", "err", err)
+		writeError(w, http.StatusUnauthorized, "bad_signature")
+	case errors.Is(err, billing.ErrBadEvent):
+		a.d.Log.ErrorContext(r.Context(), "billingapi: a signed Dodo webhook cannot be read", "event", r.Header.Get("webhook-id"), "err", err)
+		writeError(w, http.StatusBadRequest, "bad_event")
+	default:
+		if r.Context().Err() == nil {
+			a.d.Log.ErrorContext(r.Context(), "billingapi: Dodo webhook failed", "event", r.Header.Get("webhook-id"), "error", err)
+		}
+		writeError(w, http.StatusInternalServerError, "webhook_failed")
+	}
+}
+
+// receipts answers the tills that have receipts of the account, the latest first: {"tills": ["dodo", "paddle"]}.
+func (a *api) receipts(w http.ResponseWriter, r *http.Request) {
+	user, _ := session.UserID(r.Context())
+	tills, err := a.d.Billing.Receipts(r.Context(), user)
+	if err != nil {
+		a.fail(w, r, user, "receipts_failed", err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string][]site.Till{"tills": tills})
+}
+
+// upgrade answers what the account, which has Chill, pays now for the full version for good: {"open","amount_minor",
+// "currency"}; 409 has_lifetime or no_chill.
+func (a *api) upgrade(w http.ResponseWriter, r *http.Request) {
+	user, _ := session.UserID(r.Context())
+	u, err := a.d.Billing.UpgradeOf(r.Context(), user)
+	if err != nil {
+		a.refusal(w, r, user, "upgrade_failed", err)
+		return
+	}
+	writeJSON(w, http.StatusOK, struct {
+		Open        bool   `json:"open"`
+		AmountMinor int64  `json:"amount_minor"`
+		Currency    string `json:"currency"`
+	}{u.Open, u.AmountMinor, u.Currency})
+}
+
+// portal answers a customer-portal session's URL, at Paddle or with {"till": "dodo"} at Dodo: wherever the person paid,
+// whatever site they are on now.
 func (a *api) portal(w http.ResponseWriter, r *http.Request) {
 	user, _ := session.UserID(r.Context())
-	u, err := a.d.Billing.Portal(r.Context(), user)
+	var b struct {
+		Till site.Till `json:"till"`
+	}
+	// The body is optional: none is Paddle.
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxRequest)).Decode(&b); err != nil && !errors.Is(err, io.EOF) {
+		writeError(w, http.StatusBadRequest, "bad_request")
+		return
+	}
+	var u string
+	var err error
+	if b.Till == site.Dodo {
+		u, err = a.d.Billing.PortalDodo(r.Context(), user, billing.Page{Origin: a.d.PublicOrigin})
+	} else {
+		u, err = a.d.Billing.Portal(r.Context(), user)
+	}
 	if err != nil {
 		a.refusal(w, r, user, "portal_failed", err)
 		return
@@ -286,6 +418,8 @@ func (a *api) refusal(w http.ResponseWriter, r *http.Request, user uuid.UUID, co
 		{billing.ErrPlanRetired, http.StatusConflict, "plan_retired"},
 		{billing.ErrPassAhead, http.StatusConflict, "pass_ahead"},
 		{billing.ErrHasPass, http.StatusConflict, "has_pass"},
+		{billing.ErrHasChill, http.StatusConflict, "has_chill"},
+		{billing.ErrNoChill, http.StatusConflict, "no_chill"},
 	} {
 		if errors.Is(err, c.err) {
 			writeError(w, c.status, c.code)

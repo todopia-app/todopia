@@ -11,6 +11,7 @@ export type {
   Grant,
   Reason,
   UndoOutcome,
+  Sees,
 } from "./client";
 export { address, catalog } from "./catalog";
 export type { AssistantKey, CatalogEntry } from "./catalog";

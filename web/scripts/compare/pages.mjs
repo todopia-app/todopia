@@ -461,7 +461,7 @@ export const COMPETITORS = [
         },
         {
           title: "Can I still get help from AI?",
-          text: "Yes, when you ask for it. You can connect Claude, ChatGPT or Gemini and write something like “move everything I didn't finish today to Friday”. Every change it makes is listed in Settings, and you can undo it for 30 days. [Here is how to connect one](/ai).",
+          text: "Yes, when you ask for it. You can connect Claude, ChatGPT or Gemini and write something like “move everything I didn't finish today to Friday”. Every change it makes is listed in Settings, and you can undo it for 30 days, except what it deletes from Trash for good. [Here is how to connect one](/ai).",
         },
         {
           title: "Can I bring my tasks?",

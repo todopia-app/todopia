@@ -1,0 +1,443 @@
+/*
+ * OLED: the instruments of a small ship in orbit. Pure black, hairlines of light, Geist for the headlines; colour appears
+ * only where the sun falls on a world.
+ */
+:root[data-theme="oled"] :is(.life, .pp) {
+  --card: #080808;
+  --cell-share: 74%;
+  --muted: #171717;
+  --border: #2b2b2b;
+  --muted-foreground: #a6a6a6;
+  --life-accent: #fff;
+  --life-on-accent: #000;
+  --life-accent-ink: #fff;
+  --life-serif: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
+  --life-page: #000;
+  --hair: rgb(255 255 255 / 0.14);
+  --hair-lit: rgb(255 255 255 / 0.34);
+  --ice: #8fd3ff;
+  --ember: #ffb36b;
+}
+:root[data-theme="oled"] .life {
+  --nav-radius: 0.75rem;
+  --nav-ground: #000;
+  --nav-lit-ink: #000;
+  --nav-today: #ff8fc0;
+  --nav-calendar: #7fb8ff;
+  --nav-goals: #5fe3b8;
+  --nav-journal: #c0a2ff;
+  --nav-library: #ffb978;
+  --nav-money: #7eea9a;
+  --nav-vision: #ff9880;
+  --nav-notes: #ffdd72;
+  --nav-reset: #9fb0ff;
+  --nav-areas: #6fdcf2;
+  --nav-trophies: #fff;
+
+  nav.rail {
+    box-shadow: inset 0 0 0 1px var(--hair);
+  }
+}
+
+:root[data-theme="oled"] .pp {
+  --sh: inset 0 0 0 1px var(--hair);
+  --good: #7eea9a;
+
+  h1,
+  h2,
+  .lib .now b,
+  .goal h3,
+  .note h3,
+  .plan h3 {
+    font-weight: 400;
+    letter-spacing: -0.035em;
+  }
+  .hi h1,
+  .phead h1 {
+    font-weight: 330;
+    letter-spacing: -0.045em;
+  }
+  .card,
+  .hero {
+    border-radius: 12px;
+  }
+  .habit,
+  .plantnew,
+  .bed,
+  .task,
+  .frz,
+  .pw > div {
+    border-radius: 9px;
+  }
+  .card:not(.goal, .gboard > *) {
+    background: #050505;
+  }
+  .goal {
+    background: radial-gradient(300px 200px at 100% 0, color-mix(in srgb, var(--c), transparent 76%), transparent), #050505;
+  }
+  .gboard .card {
+    background: linear-gradient(160deg, color-mix(in srgb, var(--c), #050505 76%), #050505);
+  }
+  .gi {
+    color: color-mix(in srgb, var(--c), #fff 50%);
+    border-radius: 9px;
+  }
+  .goal small em,
+  .note small em {
+    color: color-mix(in srgb, var(--c), #fff 45%);
+  }
+
+  /* Controls: outlines, and white for what is on */
+  .scrub,
+  .pill {
+    color: #f5f5f5;
+    background: rgb(0 0 0 / 0.6);
+    box-shadow: inset 0 0 0 1px var(--hair-lit);
+  }
+  .scrub input[type="range"]::-webkit-slider-runnable-track {
+    height: 2px;
+    background: linear-gradient(90deg, #6aa8ff, #fff 38%, #ffb36b 62%, #ff4f6d 74%, #5b3fd6);
+  }
+  .scrub input[type="range"]::-webkit-slider-thumb {
+    margin-top: -8.5px;
+    box-shadow: 0 0 14px rgb(255 255 255 / 0.75);
+  }
+  .btn {
+    background: #fff;
+    box-shadow: 0 0 22px -6px rgb(255 255 255 / 0.5);
+  }
+  .btn.ghost2,
+  .chip:not(.on),
+  .lib.big h4 .chip {
+    color: #f5f5f5;
+    background: #000;
+    box-shadow: inset 0 0 0 1px var(--hair-lit);
+  }
+  .rnd {
+    border-color: var(--hair-lit);
+  }
+  .rnd.w {
+    color: #000;
+    box-shadow: 0 0 18px rgb(255 255 255 / 0.35);
+  }
+  .rnd.d {
+    color: #fff;
+    background: #000;
+    box-shadow: inset 0 0 0 1px var(--hair-lit);
+  }
+  .seg,
+  .breath .seg {
+    background: #000;
+    box-shadow: inset 0 0 0 1px var(--hair);
+  }
+  .seg .on,
+  .breath .seg .on,
+  .nf .on {
+    color: #000;
+    background: #fff;
+    box-shadow: none;
+  }
+  .moods .on {
+    background: #171717;
+    box-shadow: inset 0 0 0 1px var(--hair-lit);
+  }
+  input:not([type="range"], [type="checkbox"]),
+  select,
+  textarea {
+    background: #000;
+  }
+
+  /* Habits: a world over the limb of its own planet; the air on it lights up when the sun is there */
+  .habit {
+    --fill: color-mix(in srgb, var(--c), #000 40%);
+    --limb: circle 560px at 76% calc(100% + 551px);
+  }
+  .mini {
+    /* The glow of a world and its ring reach out of its place. */
+    overflow: visible;
+  }
+  .hbg {
+    background: radial-gradient(var(--limb), #000 558px, color-mix(in srgb, var(--c), #000 62%) 559px, transparent 560.5px) #000;
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c), #262626 72%);
+  }
+  .fill {
+    background: linear-gradient(180deg, var(--fill), color-mix(in srgb, var(--c), #000 88%) 82%);
+    background-size: 100% max(100%, 110px);
+  }
+  .habit.done .hbg {
+    background: radial-gradient(var(--limb), #020203 557px, color-mix(in srgb, var(--c), #fff 62%) 559px, color-mix(in srgb, var(--c), transparent 42%) 561px, color-mix(in srgb, var(--c), transparent 76%) 572px, color-mix(in srgb, var(--c), transparent 93%) 592px, transparent 618px) #000;
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c), #1c1c1c 38%);
+  }
+  .done .fill {
+    opacity: 0 !important;
+  }
+  .done .glow {
+    opacity: 0 !important;
+  }
+  .done .ic {
+    color: #000;
+    background: color-mix(in srgb, var(--c), #fff 55%);
+  }
+  .hb span {
+    color: #c4c4c4;
+  }
+  .wk .y {
+    background: color-mix(in srgb, var(--c), #fff 25%);
+  }
+  .task {
+    background: #000;
+    box-shadow: inset 0 0 0 1px var(--hair);
+  }
+  .task.first {
+    color: #000;
+    background: #fff;
+    box-shadow: 0 0 30px -10px rgb(255 255 255 / 0.6);
+  }
+
+  /* Water: one lit glass in the dark */
+  .card.water {
+    color: #f5f5f5;
+    background: radial-gradient(230px 190px at 50% 64%, rgb(45 130 255 / 0.36), transparent), #000;
+  }
+  .water > p,
+  .wedit,
+  .wset {
+    color: #b9c6d4;
+  }
+  .minus {
+    background: #000;
+    box-shadow: inset 0 0 0 1px var(--hair-lit);
+  }
+  .pour {
+    color: #000;
+    background: #fff;
+    box-shadow: 0 0 26px -8px var(--ice);
+  }
+
+  /* The day: a thin horizon with its glow */
+  .card.sched {
+    color: #f5f5f5;
+    background: radial-gradient(26% 46% at 66% 82%, rgb(255 132 66 / 0.62), transparent), radial-gradient(40% 60% at 26% 88%, rgb(64 138 255 / 0.36), transparent), radial-gradient(26% 60% at 96% 80%, rgb(108 74 255 / 0.36), transparent), #000;
+  }
+  .sched .clear {
+    color: #f5f5f5;
+  }
+  .sched .open:hover {
+    background: #171717;
+  }
+  .sched .hill path {
+    fill: #000;
+    stroke: rgb(255 255 255 / 0.62);
+    stroke-width: 1.2;
+    vector-effect: non-scaling-stroke;
+  }
+  .ev {
+    color: #f5f5f5;
+    background: rgb(0 0 0 / 0.86);
+    border-radius: 8px;
+    box-shadow: inset 0 0 0 1px var(--hair-lit);
+  }
+  .ev small {
+    color: #b8b8b8;
+  }
+  .ev.past {
+    background: rgb(0 0 0 / 0.72);
+  }
+  .ev.dn b {
+    opacity: 0.8;
+  }
+  .o {
+    border-color: #9a9a9a;
+  }
+  .hov.on {
+    color: #000;
+  }
+  .nowl span {
+    background: #fff;
+    box-shadow: 0 0 22px 5px rgb(255 214 150 / 0.6);
+  }
+  .nowl .mn {
+    background: #fff;
+    box-shadow: 0 0 20px 4px rgb(180 200 255 / 0.5);
+  }
+
+  /* Breathe: orbits */
+  .card.breath {
+    color: #f5f5f5;
+    background: radial-gradient(210px 190px at 50% 50%, rgb(120 160 255 / 0.2), transparent), #000;
+  }
+  .breath .ch > p,
+  .breath .seg button:not(.on) {
+    color: #b8b8b8;
+  }
+  .lamp i {
+    background: none;
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.36);
+  }
+  .lamp i:last-of-type {
+    background: #fff;
+    box-shadow: 0 0 40px rgb(170 200 255 / 0.5);
+  }
+  .lamp b {
+    color: #000;
+    font-weight: 500;
+  }
+
+  .bar {
+    height: 3px;
+    background: #2b2b2b;
+  }
+
+  /* Sleep */
+  .card.sleep0 {
+    color: #f5f5f5;
+    background: radial-gradient(260px 200px at 50% 40%, rgb(122 96 255 / 0.2), transparent), #000;
+  }
+  .sleep0 p,
+  .sleep0 .ch > p,
+  .nights > button {
+    color: #bfbfbf;
+  }
+  .nights > button > div,
+  .win0 {
+    background: #171717;
+  }
+  .nights i {
+    background: linear-gradient(#b9a4ff, #6b52e8);
+  }
+  .nights .t i {
+    background: #fff;
+    box-shadow: 0 0 16px rgb(255 255 255 / 0.55);
+  }
+  .win0 > i {
+    background: linear-gradient(90deg, #7a60ff, var(--ember));
+  }
+  .win0 button {
+    color: #000;
+    box-shadow: 0 0 14px rgb(255 255 255 / 0.4);
+  }
+  .win0 button + button {
+    color: #8a4300;
+  }
+
+  /* Books on lines of light */
+  .card.lib {
+    --board-top: #fff;
+    --board: #242424;
+    --board-low: #0a0a0a;
+    color: #f5f5f5;
+    background: radial-gradient(420px 260px at 92% 88%, rgb(255 190 110 / 0.16), transparent), #000;
+  }
+  .shelf::after {
+    height: 5px;
+    bottom: -5px;
+    border-radius: 0;
+    background: linear-gradient(180deg, var(--board-top) 1px, var(--board-low) 1px);
+    box-shadow: 0 14px 26px -4px rgb(255 255 255 / 0.13);
+  }
+  .plant rect[fill="#e59a7c"] {
+    fill: #262626;
+    stroke: #8a8a8a;
+  }
+  .plant rect[fill="#fbeedd"],
+  .plant circle {
+    fill: #e9e9e9;
+  }
+  .plant rect[fill="#a85f47"] {
+    fill: #6e6e6e;
+  }
+  .plant .dial {
+    stroke: #ff5a5a;
+  }
+
+  .petal {
+    opacity: 0.95;
+  }
+  .hm i {
+    border-radius: 3px;
+    background: color-mix(in srgb, #fff var(--v), #131313);
+  }
+
+  /* Prints in black frames */
+  .pol,
+  .vi:not(.wd) {
+    background: #0d0d0d;
+    border-radius: 4px;
+    box-shadow: inset 0 0 0 1px var(--hair-lit), 0 18px 34px -12px #000;
+  }
+  .pol figcaption,
+  .vi:not(.wd) p,
+  .vi:not(.wd) textarea {
+    font-style: normal;
+    color: #e4e4e4;
+  }
+  .card.vb {
+    background: radial-gradient(rgb(255 255 255 / 0.24) 0.8px, transparent 1.2px) 0 0/22px 22px, #000;
+  }
+  .vi.wd {
+    background: #000;
+    box-shadow: inset 0 0 0 1px #fff;
+  }
+  .vi.wd p,
+  .vi.wd textarea {
+    color: #fff;
+  }
+
+  .mcg .td {
+    box-shadow: 0 0 0 2px #050505, 0 0 0 3.5px #fff;
+  }
+  .nsg i:not(.y) {
+    background: #131313;
+  }
+  .nsg .fu {
+    background: none;
+  }
+  .bars i {
+    border-radius: 6px;
+    background: #1c1c1c;
+  }
+  .bars .on i,
+  .spark i {
+    background: linear-gradient(#fff, #9a9a9a);
+  }
+  .frz i {
+    color: var(--ice);
+    background: #0b1c28;
+  }
+  /* A pale tile glares on black; its colour is written on the element. */
+  .bud > i,
+  .txs i {
+    border-radius: 8px;
+    background: #171717 !important;
+  }
+  .pv {
+    border-radius: 9px;
+    background: #000;
+    box-shadow: inset 0 0 0 1px var(--hair-lit);
+  }
+
+  /* The way there at night: the picture keeps its colours, its sky goes out */
+  .card.trip {
+    color: #f5f5f5;
+    background: radial-gradient(420px 260px at 88% 40%, rgb(255 255 255 / 0.12), transparent), #000;
+  }
+
+  /* What floats is outlined */
+  .veil {
+    background: rgb(0 0 0 / 0.78);
+  }
+  .modal,
+  .menu {
+    background: #0a0a0a;
+    border-radius: 12px;
+    box-shadow: inset 0 0 0 1px var(--hair-lit);
+  }
+  .menu > button {
+    border-radius: 7px;
+  }
+  .toast,
+  .timer {
+    background: #0a0a0a;
+    box-shadow: inset 0 0 0 1px var(--hair-lit);
+  }
+}

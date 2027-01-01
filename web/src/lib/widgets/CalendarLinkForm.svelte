@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { t, tc, tx } from "../core/i18n";
+  import { site } from "../core/site";
   import type { Commands, EffectOutcome } from "../commands";
   import { CALENDARS_HELP } from "../model/external-calendars";
   import { isAppPassword, linkMessage } from "../model/calendar-providers";
@@ -31,14 +33,14 @@
   let error = $state<string>();
   let busy = $state(false);
   const icloud = $derived(source === "icloud");
-  const title = $derived(icloud ? (account !== undefined ? "Reconnect iCloud" : "Connect iCloud Calendar") : account !== undefined ? "Replace the link" : source === "outlook" ? "Connect Outlook" : "Add a calendar link");
+  const title = $derived(icloud ? (account !== undefined ? t("Reconnect iCloud") : t("Connect iCloud Calendar")) : account !== undefined ? t("Replace the link") : source === "outlook" ? t("Connect Outlook") : t("Add a calendar link"));
   const uid = $props.id();
 
   async function submit(e: SubmitEvent) {
     e.preventDefault();
     if (busy) return;
     if (icloud ? email.trim() === "" || password.trim() === "" : url.trim() === "") {
-      error = icloud ? "Enter your Apple Account email and the app-specific password." : "Paste the link first.";
+      error = icloud ? t("Enter your Apple Account email and the app-specific password.") : t("Paste the link first.");
       return;
     }
     if (icloud && !isAppPassword(password)) {
@@ -60,34 +62,40 @@
   {#if source === "outlook"}
     <ol class="steps">
       <li>
-        Open Outlook's calendar settings:
-        <a href={OUTLOOK_WORK} target="_blank" rel="noopener noreferrer">work or school</a> ·
-        <a href={OUTLOOK_HOME} target="_blank" rel="noopener noreferrer">personal</a>
-        <span class="path">Settings → Calendar → Shared calendars</span>
+        {t("Open Outlook's calendar settings:")}
+        <a href={OUTLOOK_WORK} target="_blank" rel="noopener noreferrer">{t("work or school")}</a> ·
+        <a href={OUTLOOK_HOME} target="_blank" rel="noopener noreferrer">{t("personal")}</a>
+        <span class="path">{t("Settings → Calendar → Shared calendars")}</span>
       </li>
-      <li>Under <strong>Publish a calendar</strong>, choose your calendar and <strong>Can view all details</strong>.</li>
-      <li>Press <strong>Publish</strong> and copy the <strong>ICS</strong> link.</li>
+      <li>
+        {#each tx("Under {section}, choose your calendar and {access}.") as p, i (i)}{#if typeof p === "string"}{p}{:else}<strong>{p.slot === "section" ? t("Publish a calendar") : t("Can view all details")}</strong>{/if}{/each}
+      </li>
+      <li>
+        {#each tx("Press {publish} and copy the {ics} link.") as p, i (i)}{#if typeof p === "string"}{p}{:else}<strong>{p.slot === "publish" ? tc("Outlook", "Publish") : "ICS"}</strong>{/if}{/each}
+      </li>
     </ol>
   {:else if icloud}
     {#if account !== undefined}
-      <p class="lead">Apple stopped accepting the password. Changing your Apple password turns off every app-specific one.</p>
+      <p class="lead">{t("Apple stopped accepting the password. Changing your Apple password turns off every app-specific one.")}</p>
     {/if}
     <ol class="steps">
       <li>
-        Open <a href={APPLE_PASSWORDS} target="_blank" rel="noopener noreferrer">account.apple.com</a> and sign in.
-        <span class="path">Sign-In and Security → App-Specific Passwords</span>
+        {#each tx("Open {site} and sign in.") as p, i (i)}{#if typeof p === "string"}{p}{:else}<a href={APPLE_PASSWORDS} target="_blank" rel="noopener noreferrer">account.apple.com</a>{/if}{/each}
+        <span class="path">{t("Sign-In and Security → App-Specific Passwords")}</span>
       </li>
-      <li>Press <strong>+</strong>, name it <strong>todopia</strong> and copy the password.</li>
-      <li>Enter it here with your Apple Account email.</li>
+      <li>
+        {#each tx("Press {plus}, name it {name} and copy the password.") as p, i (i)}{#if typeof p === "string"}{p}{:else}<strong>{p.slot === "plus" ? "+" : site.name}</strong>{/if}{/each}
+      </li>
+      <li>{t("Enter it here with your Apple Account email.")}</li>
     </ol>
   {:else}
-    <p class="lead">Paste the calendar's ICS link. Calendars that can be shared usually have one in their settings.</p>
+    <p class="lead">{t("Paste the calendar's ICS link. Calendars that can be shared usually have one in their settings.")}</p>
   {/if}
   {#if icloud}
-    <TextInput bind:value={email} label="Apple Account email" type="email" autofocus={known === ""} attrs={{ autocomplete: "off", autocapitalize: "off", spellcheck: false, oninput: () => (error = undefined) }} />
+    <TextInput bind:value={email} label={t("Apple Account email")} type="email" autofocus={known === ""} attrs={{ autocomplete: "off", autocapitalize: "off", spellcheck: false, oninput: () => (error = undefined) }} />
     <TextInput
       bind:value={password}
-      label="App-specific password"
+      label={t("App-specific password")}
       placeholder="xxxx-xxxx-xxxx-xxxx"
       type="password"
       autofocus={known !== ""}
@@ -104,7 +112,7 @@
       placeholder="https://….ics"
       autofocus
       attrs={{
-        "aria-label": "ICS link",
+        "aria-label": t("ICS link"),
         "aria-invalid": error !== undefined,
         "aria-describedby": error !== undefined ? `${uid}-error` : `${uid}-secret`,
         autocomplete: "off",
@@ -120,14 +128,14 @@
   {:else}
     <p id="{uid}-secret" class="note">
       {icloud
-        ? "Todopia keeps the password encrypted and reads only your calendars with it. Apple lets such a password open mail and contacts too."
-        : "Anyone with this link can see the calendar. Todopia keeps it encrypted."}
+        ? t("Todopia keeps the password encrypted and reads only your calendars with it. Apple lets such a password open mail and contacts too.")
+        : t("Anyone with this link can see the calendar. Todopia keeps it encrypted.")}
     </p>
   {/if}
   <div class="actions">
-    <a class="help" href={CALENDARS_HELP} target="_blank" rel="noopener noreferrer">{source === "outlook" ? "No “Publish a calendar”?" : icloud ? "Need help?" : "Where do I find it?"}</a>
-    <Button variant="ghost" onclick={onclose}>Cancel</Button>
-    <Button variant="primary" type="submit" disabled={busy}>{busy ? "Checking…" : icloud ? "Connect" : account !== undefined ? "Replace" : "Connect"}</Button>
+    <a class="help" href={CALENDARS_HELP} target="_blank" rel="noopener noreferrer">{source === "outlook" ? t("No “Publish a calendar”?") : icloud ? t("Need help?") : t("Where do I find it?")}</a>
+    <Button variant="ghost" onclick={onclose}>{t("Cancel")}</Button>
+    <Button variant="primary" type="submit" disabled={busy}>{busy ? t("Checking…") : icloud ? t("Connect") : account !== undefined ? t("Replace") : t("Connect")}</Button>
   </div>
 </form>
 

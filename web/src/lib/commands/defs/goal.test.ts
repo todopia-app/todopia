@@ -2,7 +2,7 @@ import { create } from "@bufbuild/protobuf";
 import { TimestampSchema } from "@bufbuild/protobuf/wkt";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { resetUuidv7ForTest } from "../../core/id";
-import { EntityKind, Op, ScheduleKind, TaskStatus, type Goal, type GoalCheckin, type List, type Task, type UserSettings } from "../../core/pb/todopia/sync/v1/entities_pb";
+import { EntityKind, GoalMeasure, Op, ScheduleKind, TaskStatus, type Goal, type GoalCheckin, type List, type Task, type UserSettings } from "../../core/pb/todopia/sync/v1/entities_pb";
 import { isoOfEpochDay, deviceZone, wallClock } from "../../core/time";
 import type { GoalFields } from "../../model/goal";
 import { goal, goalCheckin, list, settings, task } from "../../../../test/sync-fixtures";
@@ -18,7 +18,7 @@ const NOW = new Date("2026-12-13T12:00:00Z");
 const TODAY = isoOfEpochDay(wallClock(NOW.getTime(), deviceZone()).day);
 const at = (s: number) => create(TimestampSchema, { seconds: BigInt(s) });
 
-function setup(o: { goals?: Goal[]; checkins?: GoalCheckin[]; tasks?: Task[]; settings?: UserSettings[]; lists?: List[] } = {}) {
+function setup(o: { goals?: Goal[]; checkins?: GoalCheckin[]; tasks?: Task[]; settings?: UserSettings[]; lists?: List[]; now?: () => Date } = {}) {
   const engine = fakeEngine({
     goals: o.goals,
     goalCheckins: o.checkins,
@@ -32,13 +32,13 @@ function setup(o: { goals?: Goal[]; checkins?: GoalCheckin[]; tasks?: Task[]; se
     account: { account: { userId: "u1" } } as unknown as CommandContext["account"],
     view: fakeView(),
     calendar: fakeCalendar(),
-    now: () => NOW,
+    now: o.now ?? (() => NOW),
   });
   const cmds = createCommands(ctx, createRegistry(commandDefs), { apple: false });
   return { engine, ctx, cmds, ui: ctx.ui, cal: ctx.calendar };
 }
 
-const FIELDS: GoalFields = { title: "Weight", color: "blue", unit: "kg", prefix: "", startValue: 92, startDate: "2026-12-01", targetValue: 80, deadline: "", milestones: [] };
+const FIELDS: GoalFields = { title: "Weight", color: "blue", unit: "kg", prefix: "", startValue: 92, startDate: "2026-12-01", targetValue: 80, deadline: "", milestones: [], measure: GoalMeasure.UNSPECIFIED, why: "", area: "" };
 
 // The data commands' step is a lazy chunk (`goal-chunk.ts`): loaded, a run is the synchronous step
 // (`goal-chunk.test.ts` runs them before it lands).
@@ -618,5 +618,40 @@ describe("list.setGoal (ADR 0076: a list's goal is the default goal of its tasks
     expect(f.cmds.title("list.setGoal", { id: "l", goalId: "" })).toBe("Clear list goal");
     f.ui.selectLists(["l"]);
     expect(f.cmds.variants("list.setGoal")).toEqual([{ id: "l", goalId: "" }]);
+  });
+});
+
+describe("goal.press (ADR 0100)", () => {
+  const g = goal("g1", { startValue: 0, targetValue: 100, milestones: [] });
+  const value = (f: ReturnType<typeof setup>) => f.engine.checkinsOf("g1").map((c) => [c.date, c.value]);
+
+  it("presses in a row are one check-in of today and one undo step, a fresh day's first one too", () => {
+    const f = setup({ goals: [g], checkins: [goalCheckin("c1", "g1", { date: "2026-12-05", value: 38, createdAt: at(10) })] });
+    for (const by of [1, 1, 1, -1] as const) f.cmds.run("goal.press", { goalId: "g1", by });
+    expect(value(f)).toEqual(expect.arrayContaining([["2026-12-05", 38], [TODAY, 40]]));
+    expect(f.engine.checkinsOf("g1")).toHaveLength(2);
+    f.cmds.undo();
+    expect(value(f)).toEqual([["2026-12-05", 38]]);
+    f.cmds.redo();
+    expect(value(f)).toEqual(expect.arrayContaining([[TODAY, 40]]));
+  });
+
+  it("after midnight a press is a check-in and a step of its own", () => {
+    let now = NOW;
+    const f = setup({ goals: [g], now: () => now });
+    f.cmds.run("goal.press", { goalId: "g1", by: 1 });
+    now = new Date(NOW.getTime() + 86_400_000);
+    f.cmds.run("goal.press", { goalId: "g1", by: 1 });
+    expect(value(f).map(([, v]) => v).sort()).toEqual([1, 2]);
+    f.cmds.undo();
+    expect(value(f)).toEqual([[TODAY, 1]]);
+  });
+
+  it("does nothing at the target, and neither press nor log reach a goal by its steps", () => {
+    const f = setup({ goals: [goal("g1", { startValue: 0, targetValue: 1, milestones: [] }), goal("s", { measure: GoalMeasure.STEPS })], checkins: [goalCheckin("c", "g1", { date: TODAY, value: 1 })] });
+    f.cmds.run("goal.press", { goalId: "g1", by: 1 });
+    f.cmds.run("goal.press", { goalId: "s", by: 1 });
+    f.cmds.run("goal.log", { goalId: "s", value: 3 });
+    expect(f.engine.calls).toEqual([]);
   });
 });

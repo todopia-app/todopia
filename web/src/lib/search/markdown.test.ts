@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { plainText } from "./markdown";
+import { inlineText, plainText } from "./markdown";
 
 describe("plainText", () => {
   it("returns plain text unchanged", () => {
@@ -114,5 +114,13 @@ describe("plainText", () => {
       expect(plainText("**a &amp; b** and `x &lt; y`")).toBe("a & b and x < y");
       expect(plainText("[R&amp;D](https://x.y)")).toBe("R&D");
     });
+  });
+});
+
+describe("inlineText", () => {
+  it("reads one line as `plainText` does, its spaces kept and its pictures gone", () => {
+    expect(inlineText(" see [the docs](https://example.com) and *this* ")).toBe(" see the docs and this ");
+    expect(inlineText("a \\* b `*c*` &lt;d&gt;")).toBe("a * b *c* <d>");
+    expect(inlineText("![photo.png](att:01937c1e-8b2a-7f00-9c1d-3e4f5a6b7c8d)")).toBe("");
   });
 });

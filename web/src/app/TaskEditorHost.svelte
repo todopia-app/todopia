@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { Placement } from "@floating-ui/dom";
-  import { untrack } from "svelte";
+  import { tick, untrack } from "svelte";
+  import { t as tr } from "../lib/core/i18n";
   import type { Commands, Notice, UiPorts } from "../lib/commands";
   import { plainTitle } from "../lib/core/title-links";
   import type { Attachments } from "../lib/model/attachments.svelte";
@@ -84,7 +85,7 @@
   });
   const label = $derived.by(() => {
     const clean = task ? plainTitle(task.title) : "";
-    return clean.trim() !== "" ? clean : "Untitled task";
+    return clean.trim() !== "" ? clean : tr("Untitled task");
   });
   /** The open task's schedule as one comparable value (a change moves its calendar card or bar). */
   const scheduleKey = $derived(
@@ -235,6 +236,18 @@
   // writes nothing (`task.setDescription` is unavailable for a trashed task, Review Focus 3).
   $effect(() => {
     if (target && !task) untrack(() => editor.port.closeEditor());
+  });
+
+  // A new note left with nothing in it goes away with the editor (ADR 0102): asked once the editor below has saved what it
+  // held. Without access nothing is taken away, and nobody is asked to pay for it.
+  let openId: string | undefined;
+  $effect(() => {
+    const left = openId;
+    openId = target?.id;
+    if (left === undefined || left === openId) return;
+    void tick().then(() => {
+      if (commands.canEdit && commands.available("note.discard", { id: left })) commands.run("note.discard", { id: left });
+    });
   });
 
   // M5b R14, A21: its occurrence stopped being one (completed, skipped or detached, here or by a
@@ -391,10 +404,10 @@
       {onunpick}
     />
   {:else if failed}
-    <p class="note" class:full={t.mode === "full"} role="alert">The editor could not load.</p>
+    <p class="note" class:full={t.mode === "full"} role="alert">{tr("The editor could not load.")}</p>
   {:else}
     <!-- Names the full dialog until the editor brings its own title (`labelledby`). -->
-    <p class="note" class:full={t.mode === "full"} role="status" id={titleId}>Loading…</p>
+    <p class="note" class:full={t.mode === "full"} role="status" id={titleId}>{tr("Loading…")}</p>
   {/if}
 {/snippet}
 

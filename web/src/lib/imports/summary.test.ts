@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Run, Summary, UndoResult } from "./client";
-import { appName, groupIssues, issueLabel, issueLine, overview, plural, previewHeadline, removedCounts, reportHeadline, runLine, summaryNotes, taskLine, taskTotal, undoConfirm, undoDoneText } from "./summary";
+import { appName, groupIssues, issueLabel, issueLine, overview, previewHeadline, removedCounts, reportHeadline, runLine, summaryNotes, taskLine, tasksText, taskTotal, undoConfirm, undoDoneText } from "./summary";
 
 // The wording of the preview, the report and the undo (TickTick import spec §8, §5.7).
 
@@ -130,9 +130,9 @@ describe("overview", () => {
 });
 
 describe("singular for one", () => {
-  it("plural and issueLabel use the singular for 1 and the plural otherwise, for every code", () => {
-    expect(plural(1, "task", "tasks")).toBe("1 task");
-    expect(plural(0, "task", "tasks")).toBe("0 tasks");
+  it("tasksText and issueLabel use the singular for 1 and the plural otherwise, for every code", () => {
+    expect(tasksText(1)).toBe("1 task");
+    expect(tasksText(0)).toBe("0 tasks");
     expect(issueLabel("malformed_row", 1)).toBe("row that could not be read");
     expect(issueLabel("malformed_row", 2)).toBe("rows that could not be read");
     expect(issueLabel("list_renamed", 1)).toBe("list renamed");

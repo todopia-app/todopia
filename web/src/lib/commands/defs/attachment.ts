@@ -1,3 +1,4 @@
+import { t as tr, tk, tc } from "../../core/i18n";
 import type { Command, CommandContext, ImageSize } from "../types";
 
 // Attachment commands (M5d spec §6.5, ADR 0022). `attachment.create` is the CREATE of the row, made
@@ -12,7 +13,7 @@ import type { Command, CommandContext, ImageSize } from "../types";
 export const create: Command<"attachment.create"> = {
   id: "attachment.create",
   server: true,
-  title: "Attach file",
+  title: tr("Attach file"),
   internal: true,
   // A live task owns it, and the id is new (the store holds every row this device knows).
   when: (ctx, a) => {
@@ -22,7 +23,7 @@ export const create: Command<"attachment.create"> = {
   run: (ctx, a) => ({ kind: "data", mutations: [ctx.attachments.mutation(a.attachment)], undo: false }),
 };
 
-const SIZE_TITLES: Record<ImageSize, string> = { small: "Small", medium: "Medium", full: "Full width", default: "Default" };
+const SIZE_TITLES: Record<ImageSize, string> = { small: tr("Small"), medium: tc("size", "Medium"), full: tr("Full width"), default: tr("Default") };
 
 /**
  * A39: the size of the image block selected in the open editor ("Image size: Small / Medium / Full
@@ -31,8 +32,8 @@ const SIZE_TITLES: Record<ImageSize, string> = { small: "Small", medium: "Medium
  */
 export const setSize: Command<"attachment.setSize"> = {
   id: "attachment.setSize",
-  title: (_, a) => `Image size: ${SIZE_TITLES[a.size]}`,
-  keywords: ["resize", "width", "picture", "image"],
+  title: (_, a) => tr("Image size: {size}", { size: SIZE_TITLES[a.size] }),
+  keywords: tk("resize, width, picture, image"),
   // Without access (billing spec §5.4) the description reads only: a resize would edit it and save a refused step.
   when: (ctx) => ctx.access.current.canEdit && ctx.ui.selectedImage() !== null,
   variants: () => (["small", "medium", "full", "default"] as const).map((size) => ({ size })),
@@ -49,14 +50,14 @@ const selected = (ctx: CommandContext) => ctx.ui.selectedAttachment();
 
 export const open: Command<"attachment.open"> = {
   id: "attachment.open",
-  title: "Open attachment",
+  title: tr("Open attachment"),
   when: (ctx) => selected(ctx) !== null,
   run: (ctx) => (selected(ctx)?.open(), { kind: "effect" }),
 };
 
 export const download: Command<"attachment.download"> = {
   id: "attachment.download",
-  title: "Download attachment",
+  title: tr("Download attachment"),
   when: (ctx) => selected(ctx) !== null,
   run: (ctx) => (selected(ctx)?.download(), { kind: "effect" }),
 };
@@ -64,7 +65,7 @@ export const download: Command<"attachment.download"> = {
 export const retry: Command<"attachment.retry"> = {
   id: "attachment.retry",
   server: true,
-  title: "Retry upload",
+  title: tr("Retry upload"),
   when(ctx) {
     const id = selected(ctx)?.id;
     return id !== undefined && ctx.attachments.local(id)?.state === "failed";

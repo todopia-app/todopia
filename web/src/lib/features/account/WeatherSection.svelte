@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from "../../core/i18n";
   import type { Commands } from "../../commands";
   import { preferences, type TemperatureUnitChoice, type WeatherChoice } from "../../model/settings";
   import type { SyncEngine } from "../../sync";
@@ -27,12 +28,12 @@
   const unit = $derived(prefs.temperatureUnit);
 
   const MODES: { value: WeatherChoice; label: string }[] = [
-    { value: "off", label: "Off" },
-    { value: "day", label: "By day" },
-    { value: "hours", label: "By day and hour" },
+    { value: "off", label: t("Off") },
+    { value: "day", label: t("By day") },
+    { value: "hours", label: t("By day and hour") },
   ];
   const UNITS: { value: TemperatureUnitChoice; label: string }[] = [
-    { value: "auto", label: "Auto" },
+    { value: "auto", label: t("Auto") },
     { value: "c", label: "°C" },
     { value: "f", label: "°F" },
   ];
@@ -53,7 +54,7 @@
   const showField = $derived(place === null || changing);
 
   const errorNote = (e: WeatherError) =>
-    e === "unavailable" ? "Weather is not available right now." : e === "rate_limited" ? "Too many searches. Try again in a moment." : "The search failed. Try again.";
+    e === "unavailable" ? t("Weather is not available right now.") : e === "rate_limited" ? t("Too many searches. Try again in a moment.") : t("The search failed. Try again.");
 
   const label = (h: PlaceHit) => [h.name, h.region, h.country].filter((p) => p !== "").join(", ");
   const storedName = (h: PlaceHit) => [h.name, h.country].filter((p) => p !== "").join(", ");
@@ -113,11 +114,11 @@
           note = errorNote(r.error);
           return;
         }
-        choose(r.value === null ? { name: "Current location", region: "", country: "", lat, lon } : { ...r.value, lat, lon });
+        choose(r.value === null ? { name: t("Current location"), region: "", country: "", lat, lon } : { ...r.value, lat, lon });
       },
       (err) => {
         locating = false;
-        note = err.code === err.PERMISSION_DENIED ? "Location access was denied." : "Your location could not be found.";
+        note = err.code === err.PERMISSION_DENIED ? t("Location access was denied.") : t("Your location could not be found.");
       },
       { timeout: LOCATE_TIMEOUT_MS, maximumAge: LOCATE_MAX_AGE_MS },
     );
@@ -138,30 +139,30 @@
 </script>
 
 <div class="groups">
-  <Group label="Weather" disabled={!loaded}>
-    <Row label="Show" hint="The forecast on the calendar's days.">
+  <Group label={t("Weather")} disabled={!loaded}>
+    <Row label={t("Show")} hint={t("The forecast on the calendar's days and on Today.")}>
       <Segmented
-        label="Show weather"
+        label={t("Show weather")}
         value={mode}
         options={MODES.map((o) => ({ ...o, title: commands.title("settings.weather", { weather: o.value }) }))}
         onselect={(v) => commands.run("settings.weather", { weather: v })}
       />
     </Row>
-    <Row label="Place" stack>
+    <Row label={t("Place")} stack>
       {#if place !== null && !changing}
         <div class="chosen">
           <span class="place">{place.name}</span>
-          <button type="button" class="link" onclick={change}>Change</button>
+          <button type="button" class="link" onclick={change}>{t("Change")}</button>
         </div>
       {/if}
       {#if showField}
         <div class="search" bind:this={field}>
           <div class="search-bar">
             <div class="search-input">
-              <TextInput bind:value={query} placeholder="Search city…" attrs={{ "aria-label": "Search for a place", autocomplete: "off", oninput: onquery }} />
+              <TextInput bind:value={query} placeholder={t("Search city…")} attrs={{ "aria-label": t("Search for a place"), autocomplete: "off", oninput: onquery }} />
             </div>
             {#if canLocate}
-              <button type="button" class="loc-btn" disabled={locating} onclick={locate}>Use my location</button>
+              <button type="button" class="loc-btn" disabled={locating} onclick={locate}>{t("Use my location")}</button>
             {/if}
           </div>
           {#if hits.length > 0}
@@ -175,9 +176,9 @@
       {/if}
       {#if note}<p class="note" role="alert">{note}</p>{/if}
     </Row>
-    <Row label="Unit">
+    <Row label={t("Unit")}>
       <Segmented
-        label="Temperature unit"
+        label={t("Temperature unit")}
         value={unit}
         options={UNITS.map((o) => ({ ...o, title: commands.title("settings.temperatureUnit", { unit: o.value }) }))}
         onselect={(v) => commands.run("settings.temperatureUnit", { unit: v })}
@@ -185,7 +186,7 @@
     </Row>
   </Group>
   <p class="attribution">
-    Weather data: <a href="https://api.met.no/" target="_blank" rel="noopener noreferrer">MET Norway</a> · Places:
+    {t("Weather data:")} <a href="https://api.met.no/" target="_blank" rel="noopener noreferrer">MET Norway</a> · {t("Places:")}
     <a href="https://www.geonames.org/" target="_blank" rel="noopener noreferrer">GeoNames</a>
   </p>
 </div>

@@ -1,3 +1,4 @@
+import { t as tr } from "../core/i18n";
 import { epochDayOfIso } from "../core/time";
 import type { Task } from "../core/pb/todopia/sync/v1/entities_pb";
 import { project, type Projection } from "../model/projection";
@@ -45,7 +46,7 @@ export interface DeleteDeps {
  */
 function deleteSeries(ctx: CommandContext, p: Projection, group: readonly DeleteItem[], scope: DeleteScope, d: DeleteDeps): { message: string; follow: boolean } | undefined {
   const base = group[0]!.t;
-  const trash = () => (p.add(d.trash(p, base)), { message: "Task deleted", follow: false });
+  const trash = () => (p.add(d.trash(p, base)), { message: tr("Task deleted"), follow: false });
   if (scope === "unfinished") return trash();
   if (scope === "future") {
     // Latest first, so the earliest is the last.
@@ -54,7 +55,7 @@ function deleteSeries(ctx: CommandContext, p: Projection, group: readonly Delete
     const m = endBefore(base, earliest);
     if (m === null) return undefined;
     p.add([m]);
-    return { message: `Repeat ends before ${d.chip(base, epochDayOfIso(earliest)!)}`, follow: true };
+    return { message: tr("Repeat ends before {date}", { date: d.chip(base, epochDayOfIso(earliest)!) }), follow: true };
   }
   for (const i of group) {
     const t = p.tasks.get(base.id)!;
@@ -62,7 +63,7 @@ function deleteSeries(ctx: CommandContext, p: Projection, group: readonly Delete
     if (r === null) return trash();
     p.add(r.mutations);
   }
-  return { message: "Occurrence deleted", follow: true };
+  return { message: tr("Occurrence deleted"), follow: true };
 }
 
 /**
@@ -73,7 +74,7 @@ function deleteSeries(ctx: CommandContext, p: Projection, group: readonly Delete
 export function deleteRepeatStep(ctx: CommandContext, scope: DeleteScope, d: DeleteDeps): { mutations: readonly Mutation[]; moves: DeleteFollow[]; message: string } | undefined {
   const p = project(ctx.engine);
   const moves: DeleteFollow[] = [];
-  let message = "Task deleted";
+  let message = tr("Task deleted");
   // Only "All unfinished" trashes a series with its subtree; the other scopes leave its subtasks, so a
   // selected one is trashed on its own (I1).
   const covers = (i: DeleteItem) => i.occurrence === undefined || scope === "unfinished";

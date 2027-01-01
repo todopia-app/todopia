@@ -21,10 +21,15 @@
   - `POST /oauth/register` (RFC 7591, JSON `client_name`, `redirect_uris`, `logo_uri`; anything else ignored) →
     `grant.Register` → `201` with `client_id`, `client_id_issued_at` (`Deps.Now`), the stored metadata,
     `token_endpoint_auth_method: "none"`, our grant and response types, whatever the client asked.
-  - `GET /api/assistants/requests/{id}` → `{"client":{"name","host","known","native","selfDeclared"},"scopes":[…]}`.
-  - `POST /api/assistants/requests/{id}` body `{"allow":bool,"write":bool,"zone":"Europe/Chisinau"}` →
+  - `GET /api/assistants/requests/{id}` → `{"client":{"name","host","known","native","selfDeclared"},"scopes":[…],
+    "sees":{"money","journal","shared"}}`: how the page's two checkboxes begin (`seesOf`, ADR 0103): both true for an account without a
+    connected assistant; else the account's settings as they are, `shared` true.
+  - `POST /api/assistants/requests/{id}` body `{"allow":bool,"write":bool,"sees":{"money":bool,"journal":bool},"zone":"Europe/Chisinau"}` →
     `{"redirect":"<redirect_uri>?code=tpc_…&iss=…&state=…"}` (Allow) or `…?error=access_denied&iss=…&state=…` (Cancel);
     the SPA sends the browser there.
+    An Allow with `sees` writes the two settings and the code in one transaction (`approve`: `Engine.ApplyFn` around
+    `grant.ApproveIn`, as the person; their devices hear of it); without `sees` (a page loaded before it had the two) it leaves them.
+    Cancel, a refusal and the token endpoint never touch them (`sees_integration_test.go`).
   - **Settings → AI assistants** (`settings.go`; `session.Require`, `no-store`, the exact `Origin` on writes as the consent
     POST): `GET /api/assistants/grants` → `[{"id","name","known","native","write","createdAt","lastUsedAt"}]` (newest
     first; `native` = `!Grant.Hosted`; `name` and `known` are what the consent page showed, stored on the grant at approval
@@ -47,7 +52,7 @@
     with `Allow: POST`), behind `auth.RequireBearerToken` (see the invariants).
 - **Layer:** 6 (api).
 - **May import:** `identity/grant`, `identity/secret` (`DecodeChallenge`), `identity/session`, `api/authapi`
-  (`ClientIP`, `LimitKey`), `assistants/tools` (`Caller`, `CallerKey`), `assistants/actions` (Settings' list and undo), `planner` (`LoadZone`), `platform/pb` (reject codes, entity kinds), `platform/db/q`
+  (`ClientIP`, `LimitKey`), `sync/engine` (`Build`), `assistants/tools` (`Caller`, `CallerKey`), `assistants/actions` (Settings' list and undo), `planner` (`LoadZone`), `platform/pb` (reject codes, entity kinds), `platform/db/q`
   (`GetPersonalWorkspaceForUser`), `platform/ratelimit`, the go-sdk's `mcp` and `auth`. Tests also import `api/router`,
   `sync/engine`, `sync/entity` (a personal workspace) and `platform/db/*`.
 - **Must not import:** nothing imports it except `api/router` and `cmd/server`. No SQL or OAuth rules of its own

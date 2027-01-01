@@ -1,5 +1,6 @@
 import { Extension, Node, type JSONContent } from "@tiptap/core";
 import { NodeSelection, Plugin, type EditorState } from "@tiptap/pm/state";
+import { t } from "../../../core/i18n";
 import type { Attachment } from "../../../core/pb/todopia/sync/v1/entities_pb";
 import { KIND_AUDIO, KIND_IMAGE } from "../../../model/attachment";
 import { FileView } from "./file-view";
@@ -81,7 +82,7 @@ class InlineView extends AttachmentView {
   protected render(row: Attachment | undefined): void {
     this.dom.innerHTML = svg(this.node.attrs.image ? "image" : "file", 12);
     this.dom.append(el("span", "att-name", this.name));
-    this.dom.title = row ? this.name : `${this.name} (attachment unavailable)`;
+    this.dom.title = row ? this.name : t("{name} (attachment unavailable)", { name: this.name });
   }
 }
 

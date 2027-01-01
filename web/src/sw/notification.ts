@@ -7,7 +7,11 @@ export interface ShownReminder {
   options: ShowOptions;
 }
 
-const ICON = "/apple-touch-icon.png";
+// Chill Planner's name and icon at its own host, as `core/site.ts` has them (its test holds the two together): the worker
+// imports nothing of the app.
+const chill = /^(chillplanner\.com|chill\.localhost)$/.test(globalThis.location?.hostname ?? "");
+const NAME = chill ? "Chill Planner" : "todopia";
+const ICON = chill ? "/chill/apple-touch-icon.png" : "/apple-touch-icon.png";
 const DAY_MS = 86_400_000;
 // English names, as the app writes dates (the worker imports nothing of the app, A22).
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
@@ -17,7 +21,7 @@ const ISO_INSTANT = /^\d{4}-\d{2}-\d{2}T/;
 
 /** What an unreadable payload shows: a push must always show something (Chrome penalizes silent ones). */
 function fallback(): ShownReminder {
-  return { title: "todopia · Reminder", options: { tag: "todopia", renotify: true, icon: ICON, data: {} } };
+  return { title: `${NAME} · Reminder`, options: { tag: "todopia", renotify: true, icon: ICON, data: {} } };
 }
 
 /**

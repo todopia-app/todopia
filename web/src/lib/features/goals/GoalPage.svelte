@@ -1,43 +1,50 @@
 <script lang="ts">
   import { onDestroy, untrack } from "svelte";
+  import { t as tr } from "../../core/i18n";
+  import { site } from "../../core/site";
   import type { Commands } from "../../commands";
-  import { TaskStatus, type Task } from "../../core/pb/todopia/sync/v1/entities_pb";
+  import { TaskStatus } from "../../core/pb/todopia/sync/v1/entities_pb";
   import { deviceZone, epochDayOfIso } from "../../core/time";
-  import { liveGoal } from "../../model/goal";
+  import { isLifeArea } from "../../life/pages";
+  import { countSteps, isBySteps, liveGoal } from "../../model/goal";
   import { readRows } from "../../model/goal-edit";
   import { crossed, formatCompact, formatFull, goalNumbers, progress } from "../../model/goal-math";
   import { hueOf } from "../../model/list";
   import { pinnedGoalIds, preferences } from "../../model/settings";
+  import { completedMs } from "../../model/tasks";
   import type { DragItem } from "../../model/drop";
   import type { Search } from "../../search";
   import type { SyncEngine } from "../../sync";
   import { Icon } from "../../ui";
   import { themeMascotIconUrl } from "../../ui/themes/catalog";
   import { CommandMenu, type DropZones } from "../../widgets";
+  import { areaName } from "./areas";
   import Celebration from "./Celebration.svelte";
+  import GoalIcon from "./GoalIcon.svelte";
   import { prepareJoy, type Joy } from "./joy";
   import History from "./History.svelte";
   import LogPopover from "./LogPopover.svelte";
   import Numbers from "./Numbers.svelte";
-  import { dayMonth, logHint, monthYear, numberCards, percentLabel, recentMomentum, signed, statusText } from "./page";
+  import { dayMonth, fullDate, logHint, numberCards, percentLabel, recentMomentum, signed, statusText } from "./page";
   import { roadStops } from "./road";
   import Road from "./Road.svelte";
   import Steps from "./Steps.svelte";
 
-  // The goal page (goals spec §6.2-§6.5) in the calendar's area, mounted by `GoalHost` while its goal is live: one hero
-  // card (a bar with the title, the status, the start, Edit and ⋯; the current value with its percent and Log
-  // progress; the road, a climb up a ridge with the goal's steps as stones; the three numbers as a strip) above the
-  // history and the steps. Logging (the popover, `goal.log`) moves the road's marker from the old value to the new one
-  // (~1.1 s, ease-out; none under reduced motion) while the page's numbers already show the committed store; passing a
-  // milestone or the target then celebrates the furthest one passed. The settings come from `preferences(engine,
-  // userId)`: the mascot (the theme's icon, or a dot), the celebrations, the completion sound (`fanfare`, the shell's).
-  // A stone and a step's row light together on hover (`hoveredTaskId`).
+  // A goal's page (goals spec §6.2-§6.5, ADR 0100), mounted by `GoalHost` while its goal is live, in two places: among the life
+  // pages (`/app/goals/<id>`, in their dress: `.pp`), and in the calendar's area beside the sidebar, where tasks are dragged
+  // into the steps (`beside`: its cards are the app's own). On top the name, the life area, the deadline and the reason. By a
+  // number: the value, the road, the steps and the history; by its steps: the ring and the whole list. Logging (the
+  // popover, `goal.log`) moves the road's marker from the old value to the new one (~1.1 s, ease-out; none under reduced
+  // motion) while the page's numbers already show the committed store; passing a milestone or the target then celebrates
+  // the furthest one passed. The settings come from `preferences(engine, userId)`: the mascot (the theme's icon, or a dot),
+  // the celebrations, the completion sound (`fanfare`, the shell's). A stone and a step's row light together on hover.
   let {
     engine,
     commands,
     search,
     zones,
     goalId,
+    beside = true,
     today,
     userId,
     theme = "light",
@@ -52,6 +59,8 @@
     /** The app's drop zones, for the steps' drags. */
     zones?: DropZones<DragItem>;
     goalId: string;
+    /** In the calendar's area, beside the sidebar; else among the life pages. */
+    beside?: boolean;
     /** The device's today, `YYYY-MM-DD` (the page's numbers are as of it). */
     today: string;
     /** The signed-in user, whose settings the page follows. */
@@ -75,28 +84,24 @@
   const rows = $derived(readRows(engine.checkinsOf(goalId)));
   const numbers = $derived(goal === undefined ? undefined : goalNumbers(goal, rows, today));
   const prefs = $derived(preferences(engine, userId));
-  const mascot = $derived(prefs.mascot ? themeMascotIconUrl(theme, prefs.appIcon) : undefined);
+  const mascot = $derived(prefs.mascot && !site.mark ? themeMascotIconUrl(theme, prefs.appIcon) : undefined);
   const todayDay = $derived(epochDayOfIso(today) ?? 0);
   const isPinned = $derived(userId !== undefined && pinnedGoalIds(engine.settingsOf(userId)).includes(goalId));
   let hoveredTaskId = $state<string | undefined>(undefined);
   let historyOpen = $state(false);
-  const lastLog = $derived.by(() => {
-    const last = rows.at(-1);
-    if (goal === undefined || last === undefined) return undefined;
-    const before = rows.at(-2)?.value ?? goal.startValue;
-    return `${dayMonth(last.date)} · ${formatFull(last.value, goal.prefix, locale)} · ${signed(last.value - before, goal.prefix, locale)}`;
-  });
+  const recent = $derived(rows.map((row, i) => ({ row, delta: row.value - (rows[i - 1]?.value ?? goal?.startValue ?? 0) })).slice(-4).reverse());
 
   // The road's stones: every done step of the goal, oldest first (by completion).
-  const doneSteps = $derived.by(() => {
-    const done: Task[] = [];
-    for (const t of engine.tasks.values()) {
-      if (t.goalId === goalId && t.deletedAt === undefined && t.status === TaskStatus.DONE) done.push(t);
-    }
-    const at = (t: Task) => (t.completedAt === undefined ? Infinity : Number(t.completedAt.seconds));
-    done.sort((a, b) => at(a) - at(b) || (a.id < b.id ? -1 : 1));
-    return done;
-  });
+  const doneSteps = $derived(
+    engine
+      .stepsOf(goalId)
+      .filter((t) => t.status === TaskStatus.DONE)
+      .sort((a, b) => (completedMs(a) === completedMs(b) ? 0 : completedMs(a) - completedMs(b)) || (a.id < b.id ? -1 : 1)),
+  );
+  const bySteps = $derived(goal !== undefined && isBySteps(goal));
+  const counted = $derived(countSteps(engine, goalId));
+  const share = $derived(counted.all === 0 ? 0 : counted.done / counted.all);
+  const RING = 2 * Math.PI * 24;
 
   // A travel along the road after a log: the value it shows now and where it started; undefined at rest.
   let travel = $state<{ from: number; value: number }>();
@@ -117,7 +122,7 @@
   let joy = $state.raw<Joy>();
   let endJoy: (() => void) | undefined;
   function readyJoy() {
-    if (endJoy || !prefs.mascot || !prefs.celebrations || reducedMotion()) return;
+    if (endJoy || site.mark || !prefs.mascot || !prefs.celebrations || reducedMotion()) return;
     endJoy = prepareJoy(theme, prefs.mascotLighting, (j) => (joy = j));
   }
   function dropJoy() {
@@ -197,9 +202,9 @@
     if (g === undefined) return;
     const reached = stop === g.targetValue;
     celebration = {
-      heading: reached ? "Goal reached" : "Milestone reached",
+      heading: reached ? tr("Goal reached") : tr("Milestone reached"),
       value: formatFull(stop, g.prefix, locale),
-      detail: reached ? g.title : `${formatFull(Math.abs(g.targetValue - stop), g.prefix, locale)} to go · ${Math.round(progress(g, stop) * 100)}% of the way`,
+      detail: reached ? g.title : `${tr("{value} to go", { value: formatFull(Math.abs(g.targetValue - stop), g.prefix, locale) })} · ${tr("{percent} of the way", { percent: percentLabel(progress(g, stop)) })}`,
       motion: motion && prefs.celebrations,
     };
     if (prefs.completionSound !== "off") fanfare?.();
@@ -207,7 +212,6 @@
 
   const since = $derived(rows.at(-1)?.date ?? goal?.startDate ?? today);
   const status = $derived(numbers === undefined ? undefined : statusText(numbers));
-  const tone = $derived(numbers === undefined ? "calm" : numbers.reached || numbers.status.kind === "ahead" || numbers.status.kind === "on-track" ? "good" : "calm");
   const hue = $derived(hueOf(goal?.color ?? ""));
   const cards = $derived(goal && numbers ? numberCards(goal, numbers, locale) : []);
 </script>
@@ -215,99 +219,118 @@
 {#if goal && numbers}
   <section
     class="goal-page"
+    class:beside
     aria-labelledby="goal-page-title"
     style:--goal-ink="var(--pop-{hue}-ink)"
     style:--goal-surface="var(--pop-{hue}-surface)"
   >
-    <div class="topbar col">
-      <button type="button" class="back" aria-label="Back to calendar" onclick={() => commands.run("goal.close")}>← Calendar</button>
-    </div>
+    <div class="goal-col">
+      <button type="button" class="goal-back" onclick={() => commands.run("goal.close")}>{`← ${beside ? tr("Calendar") : tr("Goals")}`}</button>
 
-    <div class="col">
-      <!-- Only what moves a person (owner 2026-12-15): the goal, where they are, the mountain, how far the next camp is,
-           what to do next. The pace, the plan's numbers and the full log stay one click away. -->
-      <header class="hero">
-        <div class="hero-id">
-          <h1 id="goal-page-title" class="title">{goal.title}</h1>
-          {#if status}<span class="status" data-tone={tone} role="status" aria-label="Status">{status}</span>{/if}
-          <div class="hero-actions">
-            <button type="button" class="log" bind:this={logButton} aria-keyshortcuts="L" onclick={() => (logOpen = !logOpen)}>
-              <span class="log-plus" aria-hidden="true">+</span> Log progress <kbd aria-hidden="true">L</kbd>
-            </button>
-            <button type="button" class="ghost-btn" onclick={() => commands.run("goal.editDialog", { id: goal.id })}>Edit</button>
-            <button
-              type="button"
-              class="icon-btn"
-              aria-label="Goal actions"
-              aria-haspopup="menu"
-              bind:this={moreAnchor}
-              onclick={() => (moreOpen = !moreOpen)}
-            >
-              <Icon name="more-horizontal" size={16} />
-            </button>
-          </div>
+      <header class="goal-head">
+        <span class="goal-sign" aria-hidden="true"><GoalIcon area={goal.area} size={24} /></span>
+        <div class="goal-who">
+          {#if isLifeArea(goal.area) || goal.deadline}
+            <p class="goal-meta">
+              {#if isLifeArea(goal.area)}<em>{areaName(goal.area)}</em>{/if}
+              {#if isLifeArea(goal.area) && goal.deadline}<span aria-hidden="true">·</span>{/if}
+              {#if goal.deadline}<span>{tr("by {date}", { date: fullDate(goal.deadline) })}</span>{/if}
+            </p>
+          {/if}
+          <h1 id="goal-page-title" class="goal-name">{goal.title}</h1>
+          {#if goal.why}<p class="goal-why">{tr("“{text}”", { text: goal.why })}</p>{/if}
         </div>
-        <div class="hero-bottom">
-          <div class="hero-figure">
-            <span class="now" data-current>{formatFull(shown, goal.prefix, locale)}</span>
-            <span class="of">of {formatFull(goal.targetValue, goal.prefix, locale)}{goal.unit ? ` ${goal.unit}` : ""}</span>
-            <span class="pct" data-percent>{percentLabel(progress(goal, shown))}</span>
-          </div>
+        <div class="goal-does">
+          {#if bySteps}
+            <span class="goal-ring" role="img" aria-label={percentLabel(share)} data-percent>
+              <svg width="54" height="54" viewBox="0 0 54 54" aria-hidden="true">
+                <circle cx="27" cy="27" r="24" />
+                {#if share > 0}<circle class="goal-arc" cx="27" cy="27" r="24" stroke-dasharray="{RING * share} {RING}" transform="rotate(-90 27 27)" />{/if}
+              </svg>
+              <i>{percentLabel(share)}</i>
+            </span>
+          {:else}
+            <button type="button" class="goal-log" bind:this={logButton} aria-keyshortcuts="L" onclick={() => (logOpen = !logOpen)}>
+              <span aria-hidden="true">+</span> {tr("Log progress")}
+            </button>
+          {/if}
+          <button type="button" class="goal-dots" aria-label={tr("Goal actions")} aria-haspopup="menu" bind:this={moreAnchor} onclick={() => (moreOpen = !moreOpen)}>
+            <Icon name="more-horizontal" size={16} />
+          </button>
         </div>
       </header>
 
-      <div class="stage">
-        <Road
-          {goal}
-          value={shown}
-          from={travel?.from}
-          plan={numbers.plan}
-          {mascot}
-          {locale}
-          {doneSteps}
-          checkins={rows}
-          {zone}
-          highlightedId={hoveredTaskId}
-          onhover={(id) => (hoveredTaskId = id)}
-          onopen={(id) => commands.run("task.open", { id, mode: "full" })}
-        />
-      </div>
+      {#if !bySteps}
+        <section class="card">
+          <div class="goal-figure">
+            <span class="goal-now" data-current>{formatFull(shown, goal.prefix, locale)}</span>
+            <span class="goal-of">{tr("of {target}", { target: `${formatFull(goal.targetValue, goal.prefix, locale)}${goal.unit ? ` ${goal.unit}` : ""}` })}</span>
+            <span class="goal-pct" data-percent>{percentLabel(progress(goal, shown))}</span>
+          </div>
+          <div class="stage">
+            <Road
+              {goal}
+              value={shown}
+              from={travel?.from}
+              plan={numbers.plan}
+              {mascot}
+              {locale}
+              {doneSteps}
+              checkins={rows}
+              {zone}
+              highlightedId={hoveredTaskId}
+              onhover={(id) => (hoveredTaskId = id)}
+              onopen={(id) => commands.run("task.open", { id, mode: "full" })}
+            />
+          </div>
+          <p class="goal-next" data-next>
+            {#if numbers.reached}
+              <span>{tr("Summit reached")}</span>
+            {:else if nextCampIdx >= 0}
+              {@const c = camps[nextCampIdx]!}
+              <span>
+                <strong>{formatCompact(Math.abs(c.value - shown), goal.prefix, locale)}</strong>
+                {c.finish ? tr("to the summit") : tr("to the {value} camp", { value: formatCompact(c.value, goal.prefix, locale) })}
+              </span>
+            {/if}
+            {#if status && !numbers.reached}<span role="status" aria-label={tr("Status")}>{status}</span>{/if}
+            {#if momentum}<span class="goal-momentum">{momentum}</span>{/if}
+          </p>
+        </section>
+      {/if}
 
-      <p class="next" data-next>
-        {#if numbers.reached}
-          <span class="reached">Summit reached</span>
-        {:else if nextCampIdx >= 0}
-          {@const c = camps[nextCampIdx]!}
-          <strong>{formatCompact(Math.abs(c.value - shown), goal.prefix, locale)}</strong>
-          {c.finish ? "to the summit" : `to the ${formatCompact(c.value, goal.prefix, locale)} camp`}
-        {/if}
-        <span class="meta">
-          {#if momentum}<span class="momentum">{momentum}</span>{/if}
-          <span>{doneSteps.length > 0 ? `${doneSteps.length} ${doneSteps.length === 1 ? "step" : "steps"} done · ` : ""}since {monthYear(goal.startDate)}</span>
-        </span>
-      </p>
-
-      <Steps
-        {engine}
-        {commands}
-        {search}
-        {zones}
-        {goalId}
-        today={todayDay}
-        {zone}
-        highlightedId={hoveredTaskId}
-        onhover={(id) => (hoveredTaskId = id)}
-      />
-
-      <div class="more-history">
-        <button type="button" class="history-toggle" aria-expanded={historyOpen} onclick={() => (historyOpen = !historyOpen)}>
-          <span class="history-name">History</span>
-          {#if historyOpen}<span class="history-last">{rows.length === 1 ? "1 check-in" : `${rows.length} check-ins`}</span>{:else if lastLog}<span class="history-last">{lastLog}</span>{/if}
-          <span class="history-chev" aria-hidden="true"><Icon name={historyOpen ? "chevron-up" : "chevron-down"} size={13} /></span>
-        </button>
-        {#if historyOpen}
-          <Numbers {cards} />
-          <History {goal} {rows} {numbers} {today} {locale} {commands} />
+      <div class="goal-pair" class:alone={bySteps}>
+        <div class="card tinted">
+          <Steps
+            {engine}
+            {commands}
+            {search}
+            {zones}
+            {goalId}
+            today={todayDay}
+            {zone}
+            everyDone={bySteps}
+            count={counted.all === 0 ? undefined : tr("{n} of {all}", { n: counted.done, all: counted.all })}
+            highlightedId={hoveredTaskId}
+            onhover={(id) => (hoveredTaskId = id)}
+          />
+        </div>
+        {#if !bySteps}
+          <div class="card">
+            <button type="button" class="history-toggle" aria-expanded={historyOpen} onclick={() => (historyOpen = !historyOpen)}>
+              <span class="history-name">{tr("History")}</span>
+              <span class="history-chev" aria-hidden="true"><Icon name={historyOpen ? "chevron-up" : "chevron-down"} size={13} /></span>
+            </button>
+            {#if historyOpen}
+              <div class="goal-full"><Numbers {cards} /><History {goal} {rows} {numbers} {today} {locale} {commands} /></div>
+            {:else}
+              {#each recent as { row, delta } (row.id)}
+                <p class="goal-logged"><span>{dayMonth(row.date)}</span><b>{formatFull(row.value, goal.prefix, locale)}</b><small>{signed(delta, goal.prefix, locale)}</small></p>
+              {:else}
+                <p class="goal-logged quiet">{tr("Nothing logged yet")}</p>
+              {/each}
+            {/if}
+          </div>
         {/if}
       </div>
     </div>
@@ -319,7 +342,7 @@
         anchor={moreAnchor}
         entries={[
           { id: "goal.editDialog", args: { id: goal.id } },
-          isPinned ? { id: "goal.unpin", args: { id: goal.id }, label: "Unpin from top bar" } : { id: "goal.pin", args: { id: goal.id }, label: "Pin to top bar" },
+          isPinned ? { id: "goal.unpin", args: { id: goal.id }, label: tr("Unpin from top bar") } : { id: "goal.pin", args: { id: goal.id }, label: tr("Pin to top bar") },
           { divider: true },
           { id: "goal.delete", args: { id: goal.id } },
         ]}
@@ -330,8 +353,8 @@
     {#if logOpen}
       <LogPopover
         anchor={logButton ?? null}
-        name="Log progress"
-        label="{goal.title} — now"
+        name={tr("Log progress")}
+        label={tr("{title} — now", { title: goal.title })}
         initial={numbers.current}
         prefix={goal.prefix}
         unit={goal.unit}
@@ -360,8 +383,16 @@
 {/if}
 
 <style>
-  /* The goal page, reduced to what moves a person (owner 2026-12-15): one narrow column, no cards, no strips. */
+  /* Every class says whose it is: the life pages and Tailwind have a .back, a .now and a .ring of their own. */
+  /* Among the life pages their own sheets dress the cards (`.pp .card`, the theme's `look`); beside the sidebar the app's
+     tokens do. --accent means something else there, so the rows' hover is said here for both. */
   .goal-page {
+    --accent: color-mix(in oklch, var(--foreground) 7%, transparent);
+    --accent-foreground: var(--foreground);
+    --heading: var(--serif, inherit);
+    color: var(--foreground);
+  }
+  .beside {
     flex: 1;
     min-width: 0;
     overflow: auto;
@@ -369,270 +400,294 @@
     box-sizing: border-box;
     padding: 0.875rem 1.75rem 6rem;
     background: var(--background);
-    color: var(--foreground);
   }
-  .goal-page::-webkit-scrollbar {
+  .beside::-webkit-scrollbar {
     display: none;
   }
-  .col {
-    max-width: 52rem;
+  .beside .goal-col {
+    max-width: 62rem;
     margin-inline: auto;
   }
-
-  .topbar {
-    display: flex;
-    align-items: center;
-    margin-bottom: 1rem;
+  .beside .card {
+    min-width: 0;
+    padding: 1.125rem 1.25rem;
+    border: 1px solid color-mix(in oklch, var(--border) 60%, transparent);
+    border-radius: min(var(--radius-card), 1.25rem);
+    background: var(--card);
   }
-  .back {
+  p,
+  h1 {
+    margin: 0;
+  }
+  .goal-back {
+    margin: 0 0 0.875rem -0.25rem;
     padding: 0.25rem 0.5rem;
-    margin-left: -0.5rem;
     border: 0;
     border-radius: var(--radius-control);
     background: none;
     color: var(--muted-foreground);
     font: inherit;
-    font-size: var(--text-12);
-    font-weight: 500;
+    font-size: var(--text-13);
     cursor: var(--cursor-hand);
-  }
-  .hero-actions {
-    display: flex;
-    align-items: center;
-    gap: 0.25rem;
-    margin-left: auto;
-  }
-  .ghost-btn,
-  .icon-btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    height: 1.875rem;
-    padding: 0 0.5625rem;
-    border: 0;
-    border-radius: var(--radius-control);
-    background: transparent;
-    color: color-mix(in oklch, var(--muted-foreground) 80%, transparent);
-    font: inherit;
-    font-size: var(--text-12);
-    font-weight: 500;
-    cursor: var(--cursor-hand);
-  }
-  .icon-btn {
-    width: 1.875rem;
-    padding: 0;
-  }
-  @media (hover: hover) and (pointer: fine) {
-    .back:hover,
-    .ghost-btn:hover,
-    .icon-btn:hover {
-      background: var(--accent);
-      color: var(--accent-foreground);
-    }
   }
 
-  /* The goal and where the person is: the name, its status, one big number, the one action. */
-  .hero {
+  .goal-head {
     display: flex;
-    flex-direction: column;
-    gap: 1rem;
-    margin-bottom: 0;
-  }
-  .hero-id {
-    display: flex;
-    flex-wrap: wrap;
     align-items: center;
-    gap: var(--space-2);
+    gap: 1.125rem;
+    margin: 0 0.25rem 1.375rem;
+  }
+  .goal-sign {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 3.375rem;
+    height: 3.375rem;
+    border-radius: 1rem;
+    background: color-mix(in srgb, var(--goal-ink) 16%, transparent);
+    color: var(--goal-ink);
+  }
+  .goal-who {
+    flex: 1;
     min-width: 0;
   }
-  .title {
-    margin: 0;
-    font-size: 1.25rem;
+  .goal-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 0.4375rem;
+    color: var(--muted-foreground);
+    font-size: var(--text-13);
+  }
+  .goal-meta em {
+    color: color-mix(in srgb, var(--goal-ink), var(--foreground) 20%);
+    font-style: normal;
+  }
+  .goal-name {
+    margin: 0.125rem 0;
+    overflow-wrap: anywhere;
+    font-family: var(--heading);
+    font-size: 2.125rem;
+    font-weight: 400;
+    line-height: 1.15;
+  }
+  .beside .goal-name {
+    font-size: 1.625rem;
     font-weight: 600;
     letter-spacing: -0.02em;
-    line-height: 1.25;
   }
-  .status {
-    color: var(--pop-amber-ink);
-    font-size: var(--text-12);
-    font-weight: 500;
-  }
-  .status::before {
-    margin-right: var(--space-2);
-    color: var(--muted-foreground);
-    content: "·";
-  }
-  .status[data-tone="good"] {
-    color: var(--pop-green-ink);
-  }
-  .hero-bottom {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: flex-end;
-    justify-content: space-between;
-    gap: var(--space-3);
-  }
-  .hero-figure {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: 0.625rem;
-    font-variant-numeric: tabular-nums;
-  }
-  .now {
-    font-size: 3.5rem;
-    font-weight: 600;
-    letter-spacing: -0.045em;
-    line-height: 0.9;
-  }
-  .of {
+  .goal-why {
+    overflow-wrap: anywhere;
     color: var(--muted-foreground);
     font-size: var(--text-14);
+    font-style: italic;
   }
-  .log {
-    display: inline-flex;
+  .goal-does {
+    display: flex;
+    flex: none;
     align-items: center;
-    gap: 0.375rem;
-    height: 1.875rem;
-    padding: 0 0.75rem;
+    gap: 0.5rem;
+  }
+  .goal-log {
+    height: 2.25rem;
+    padding: 0 1rem;
     border: 0;
     border-radius: var(--radius-control);
-    background: var(--card);
-    color: var(--foreground);
+    background: var(--primary);
+    color: var(--primary-foreground);
     font: inherit;
-    font-size: var(--text-13);
+    font-size: var(--text-14);
     font-weight: 500;
     white-space: nowrap;
     cursor: var(--cursor-hand);
-    box-shadow:
-      inset 0 0 0 1px color-mix(in oklch, var(--border) 72%, transparent),
-      var(--shadow-xs);
   }
-  .log-plus {
-    color: var(--goal-ink);
-    font-weight: 600;
+  .goal-dots {
+    display: grid;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+    border: 0;
+    border-radius: var(--radius-control);
+    background: none;
+    color: var(--muted-foreground);
+    cursor: var(--cursor-hand);
   }
   @media (hover: hover) and (pointer: fine) {
-    .log:hover {
+    .goal-back:hover,
+    .goal-dots:hover {
       background: var(--accent);
       color: var(--accent-foreground);
-      box-shadow:
-        inset 0 0 0 1px color-mix(in oklch, var(--border) 95%, transparent),
-        var(--shadow-sm);
     }
   }
-  kbd {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    margin-left: 0.125rem;
-    color: color-mix(in oklch, var(--muted-foreground) 65%, transparent);
-    font-family: var(--font-mono);
-    font-size: 0.6875rem;
-    font-weight: 500;
-    line-height: 1;
+  .goal-ring {
+    position: relative;
+    display: grid;
+    place-items: center;
+  }
+  .goal-ring circle {
+    fill: none;
+    stroke: color-mix(in oklab, var(--goal-ink) 24%, transparent);
+    stroke-width: 5;
+  }
+  .goal-ring .goal-arc {
+    stroke: var(--goal-ink);
+    stroke-linecap: round;
+  }
+  .goal-ring i {
+    position: absolute;
+    font-size: var(--text-13);
+    font-style: normal;
+    font-variant-numeric: tabular-nums;
   }
 
-  /* The mountain: the page's one picture, edge to edge of the column, rounded, nothing around it. */
-  .stage {
-    margin-top: 2.75rem;
-  }
-
-  /* The next camp: the one number to chase, and today's gain beside it. */
-  .next {
+  .goal-figure {
     display: flex;
     flex-wrap: wrap;
-    align-items: center;
-    gap: 0.375rem;
+    align-items: baseline;
+    gap: 0.125rem 0.75rem;
+    font-variant-numeric: tabular-nums;
+  }
+  .goal-now {
+    font-family: var(--heading);
+    font-size: 3.5rem;
+    line-height: 1;
+  }
+  .beside .goal-now {
+    font-weight: 600;
+    letter-spacing: -0.04em;
+  }
+  .goal-of {
+    color: var(--muted-foreground);
+    font-size: 1rem;
+  }
+  .goal-pct {
+    margin-left: auto;
+    color: var(--muted-foreground);
+    font-size: var(--text-14);
+  }
+  .stage {
+    margin-top: 2.25rem;
+  }
+  .goal-next {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 1rem;
     min-height: 1.25rem;
-    margin: 0.75rem 0 2rem;
-    padding-bottom: 1.75rem;
-    border-bottom: 1px solid color-mix(in oklch, var(--border) 38%, transparent);
+    margin-top: 0.5rem;
     color: var(--muted-foreground);
     font-size: var(--text-13);
     font-variant-numeric: tabular-nums;
   }
-  .next strong {
+  .goal-next strong {
     color: var(--foreground);
     font-weight: 600;
   }
-  .reached {
-    color: var(--foreground);
-    font-weight: 500;
-  }
-  .meta {
-    display: inline-flex;
-    flex-wrap: wrap;
-    justify-content: flex-end;
-    gap: 0.75rem;
+  .goal-momentum {
     margin-left: auto;
-    font-size: var(--text-12);
-  }
-  .momentum {
     color: var(--goal-ink);
-    font-weight: 500;
-  }
-  .pct {
-    display: inline-flex;
-    align-items: center;
-    height: 1.25rem;
-    padding: 0 0.4375rem;
-    border-radius: var(--radius-control);
-    background: color-mix(in oklch, var(--goal-ink) 12%, transparent);
-    color: var(--goal-ink);
-    font-size: var(--text-12);
-    font-weight: 500;
   }
 
-  /* The full log, one click away. */
-  .more-history {
-    display: flex;
-    flex-direction: column;
-    gap: 1.75rem;
-    margin-top: 2.75rem;
-    padding-top: 1.25rem;
-    border-top: 1px solid color-mix(in oklch, var(--border) 38%, transparent);
+  .goal-pair {
+    display: grid;
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    align-items: start;
+    gap: 0.9375rem;
+    margin-top: 0.9375rem;
+  }
+  .goal-pair.alone {
+    grid-template-columns: minmax(0, 1fr);
+    margin-top: 0;
+  }
+  .card.tinted {
+    background: radial-gradient(300px 220px at 100% 0, color-mix(in srgb, var(--goal-ink), transparent 90%), transparent), var(--card);
   }
   .history-toggle {
     display: flex;
     align-items: center;
-    gap: 0.625rem;
     width: 100%;
-    padding: 0.375rem 0.5rem;
-    margin-inline: -0.5rem;
-    box-sizing: content-box;
+    margin-bottom: 0.5rem;
+    padding: 0;
     border: 0;
-    border-radius: var(--radius-control);
     background: none;
     color: var(--muted-foreground);
     font: inherit;
-    font-size: var(--text-13);
+    font-size: var(--text-14);
     text-align: left;
     cursor: var(--cursor-hand);
   }
   .history-name {
     color: var(--foreground);
-    font-weight: 500;
-  }
-  .history-last {
-    font-variant-numeric: tabular-nums;
+    font-weight: 600;
   }
   .history-chev {
     display: inline-flex;
     margin-left: auto;
   }
-  @media (hover: hover) and (pointer: fine) {
-    .history-toggle:hover {
-      background: var(--accent);
-      color: var(--foreground);
-    }
+  .goal-full {
+    display: grid;
+    gap: 1.5rem;
+    margin-top: 1rem;
+  }
+  .goal-logged {
+    display: flex;
+    align-items: baseline;
+    gap: 0.375rem;
+    padding: 0.4375rem 0;
+    font-size: var(--text-14);
+    font-variant-numeric: tabular-nums;
+  }
+  .goal-logged.quiet {
+    color: var(--muted-foreground);
+  }
+  .goal-logged b {
+    margin-left: auto;
+    font-weight: 600;
+  }
+  .goal-logged small {
+    min-width: 2.5rem;
+    color: var(--muted-foreground);
+    font-size: var(--text-13);
+    text-align: right;
   }
   @media (max-width: 767px) {
-    .goal-page {
+    .beside {
       padding-inline: 1rem;
     }
-    .now {
+    .goal-head {
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      margin-inline: 0;
+    }
+    .goal-sign {
+      width: 2.75rem;
+      height: 2.75rem;
+    }
+    .goal-name,
+    .beside .goal-name {
+      font-size: 1.5rem;
+    }
+    .goal-head {
+      align-items: flex-start;
+    }
+    .goal-who {
+      flex-basis: 60%;
+    }
+    .goal-does:has(.goal-log) {
+      order: 1;
+      width: 100%;
+    }
+    .goal-does .goal-log {
+      flex: 1;
+    }
+    .goal-now {
       font-size: 2.75rem;
+    }
+    .goal-pair {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .goal-back,
+    .goal-log,
+    .history-toggle {
+      min-height: 2.75rem;
     }
   }
 </style>

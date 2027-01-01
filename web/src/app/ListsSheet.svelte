@@ -14,6 +14,7 @@
 
 <script lang="ts">
   import { flushSync, onDestroy, onMount, tick, untrack, type Snippet } from "svelte";
+  import { t } from "../lib/core/i18n";
   import type { DragItem } from "../lib/model/drop";
   import { Icon } from "../lib/ui";
   import type { DropZones } from "../lib/widgets";
@@ -280,7 +281,7 @@
       data-lists-handle
       class:resting
       aria-expanded={at !== "strip"}
-      aria-label={at === "strip" ? `Show the lists: ${label}, ${count}` : at === "half" ? "Hide the lists" : "Show the calendar"}
+      aria-label={at === "strip" ? t("Show the lists: {label}, {n}", { label, n: count }) : at === "half" ? t("Hide the lists") : t("Show the calendar")}
       style:--rest="{REST_MS}ms"
       onpointerdown={down}
       onpointermove={move}
@@ -292,14 +293,14 @@
       }}
     >
       <span class="grip"></span>
-      {#if full}<span class="name"><Icon name="calendar" size={15} />Calendar</span>
+      {#if full}<span class="name"><Icon name="calendar" size={15} />{t("Calendar")}</span>
       {:else if !shown}<span class="name">{label}{#if count > 0}<span class="count">{count}</span>{/if}</span>
-      {:else if !learned}<span class="hint">Hold a task, then drag it to a day</span>{/if}
+      {:else if !learned}<span class="hint">{t("Hold a task, then drag it to a day")}</span>{/if}
     </button>
   {/if}
   <div class="lists" inert={on && at === "strip"}>{@render children()}</div>
   {#if full && dragging}
-    <div bind:this={bar} class="bar" class:resting style:--rest="{REST_MS}ms" aria-hidden="true">Hold here to open the calendar</div>
+    <div bind:this={bar} class="bar" class:resting style:--rest="{REST_MS}ms" aria-hidden="true">{t("Hold here to open the calendar")}</div>
   {/if}
 </div>
 

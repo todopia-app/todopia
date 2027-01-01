@@ -7,8 +7,12 @@ import { Plan, type Entitlement } from "../core/pb/todopia/sync/v1/entities_pb";
 
 export interface Access {
   plan: Plan;
-  /** The end of access in epoch ms; null = no end (LIFETIME, UNLIMITED, no row). */
+  /** The end of access in epoch ms; null = no end (LIFETIME, UNLIMITED, an account with Chill, no row). */
   accessUntilMs: number | null;
+  /** The end of the full version on an account with Chill, whose access goes on after it (ADR 0110); null = the level is full while there is access. */
+  fullUntilMs: number | null;
+  /** What the access gives now: everything, or Chill (no calendars from other apps, AI assistants or imports). */
+  level: "full" | "chill";
   renews: boolean;
   /** A subscription is past due: "update your card". */
   paymentFailed: boolean;
@@ -24,10 +28,13 @@ const DAY_MS = 86_400_000;
 export function accessOf(row: Entitlement | undefined, nowMs: number): Access {
   const plan = row?.plan ?? Plan.UNSPECIFIED;
   const accessUntilMs = row?.accessUntil === undefined ? null : timestampMs(row.accessUntil);
+  const fullUntilMs = row?.fullUntil === undefined ? null : timestampMs(row.fullUntil);
   const known = row !== undefined && plan !== Plan.UNSPECIFIED;
   return {
     plan,
     accessUntilMs,
+    fullUntilMs,
+    level: fullUntilMs !== null && nowMs >= fullUntilMs ? "chill" : "full",
     renews: row?.renews ?? false,
     paymentFailed: row?.paymentFailed ?? false,
     canEdit: !known || accessUntilMs === null || nowMs < accessUntilMs,

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from "../../core/i18n";
   import type { Commands } from "../../commands";
   import type { Access } from "../../sync";
   import { Button } from "../../ui";
@@ -13,14 +14,14 @@
   const waiting = $derived(heldLine(held));
 </script>
 
-<div class="banner" role="region" aria-label="Plan">
+<div class="banner" role="region" aria-label={t("Plan")}>
   <div class="text">
     <p>{endedLine(access)}</p>
     {#if waiting}<p class="held" data-held={held}>{waiting}</p>{/if}
   </div>
   <div class="actions">
-    <Button variant="primary" onclick={() => commands.run("billing.open")}>Choose a plan</Button>
-    <Button onclick={() => commands.run("data.export")}>Export</Button>
+    <Button variant="primary" onclick={() => commands.run("billing.open")}>{t("Choose a plan")}</Button>
+    <Button onclick={() => commands.run("data.export")}>{t("Export")}</Button>
   </div>
 </div>
 

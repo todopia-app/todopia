@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t as tr } from "../core/i18n";
   import { CalendarAccess, CalendarLoadState, CalendarProvider, type ExternalCalendar } from "../core/pb/todopia/sync/v1/entities_pb";
   import type { Commands } from "../commands";
   import { takeLinkWish, type LinkWish } from "../model/calendar-intent";
@@ -10,6 +11,7 @@
   import CalendarLinkForm from "./CalendarLinkForm.svelte";
   import CommandMenu from "./CommandMenu.svelte";
   import type { MenuEntry } from "./CommandMenuView.svelte";
+  import FullVersion from "./FullVersion.svelte";
 
   // Feather arrow-up-right: quiet external-link cue on the work-account help footer.
   const ARROW_UP_RIGHT = '<line x1="7" y1="17" x2="17" y2="7"></line><polyline points="7 7 17 7 17 17"></polyline>';
@@ -44,26 +46,28 @@
   function calendarMenu(id: string, color: string): Entry[] {
     return [
       { id: "calendars.showOnly", args: { id } },
-      { header: "Colour" },
+      { header: tr("Colour") },
       ...HUES.map((h) => ({ id: "calendars.setColor" as const, args: { id, hue: h }, dot: `var(--pop-${h}-ink)`, checked: h === hueOf(color) })),
     ];
   }
   const linkMenu = (account: string, id: string, name: string, color: string): Entry[] => [
-    { id: "calendars.rename", args: { id, name }, label: "Rename…", onchoose: () => (renaming = { id, name }) },
-    { id: "calendars.connect", args: { provider: "link" }, label: "Replace link…", onchoose: () => (form = { source: "link", account }) },
-    { id: "calendars.refresh", args: { account }, label: "Refresh" },
+    { id: "calendars.rename", args: { id, name }, label: tr("Rename…"), onchoose: () => (renaming = { id, name }) },
+    { id: "calendars.connect", args: { provider: "link" }, label: tr("Replace link…"), onchoose: () => (form = { source: "link", account }) },
+    { id: "calendars.refresh", args: { account }, label: tr("Refresh") },
     { divider: true },
     ...calendarMenu(id, color),
     { divider: true },
-    { id: "calendars.disconnect", args: { account }, label: "Remove…" },
+    { id: "calendars.disconnect", args: { account }, label: tr("Remove…") },
   ];
   // A way per service, the ones this server has (ADR 0084). Google alone keeps its own button.
+  /** On Chill nothing connects and what is connected is paused (ADR 0110): one line says so in the offers' place. */
+  const chill = $derived(can("billing.upgrade"));
   const more = $derived(can("calendars.connect", { provider: "link" }));
   const addMenu = (): Entry[] => [
     { id: "calendars.connect", args: { provider: "google" }, label: "Google Calendar" },
     { id: "calendars.connect", args: { provider: "outlook" }, label: "Outlook", onchoose: () => (form = { source: "outlook" }) },
     { id: "calendars.connect", args: { provider: "icloud" }, label: "iCloud Calendar", onchoose: () => (form = { source: "icloud" }) },
-    { id: "calendars.connect", args: { provider: "link" }, label: "Other calendar link", onchoose: () => (form = { source: "link" }) },
+    { id: "calendars.connect", args: { provider: "link" }, label: tr("Other calendar link"), onchoose: () => (form = { source: "link" }) },
   ];
   function rename() {
     const r = renaming;
@@ -95,7 +99,7 @@
     {#if renaming?.id === c.id}
       <input
         class="rename"
-        aria-label="Calendar name"
+        aria-label={tr("Calendar name")}
         maxlength="200"
         bind:value={renaming.name}
         {@attach focusAll}
@@ -119,11 +123,11 @@
       >
         <span class="box" class:on={!c.hidden} aria-hidden="true">{#if !c.hidden}<Icon name="check" size={12} />{/if}</span>
         <span class="name">{c.name}</span>
-        {#if c.loadState === CalendarLoadState.LOADING && !c.hidden}<span class="note">Loading…</span>{/if}
-        {#if c.loadState === CalendarLoadState.TOO_LARGE}<span class="note">Too many events to show</span>{/if}
+        {#if c.loadState === CalendarLoadState.LOADING && !c.hidden}<span class="note">{tr("Loading…")}</span>{/if}
+        {#if c.loadState === CalendarLoadState.TOO_LARGE}<span class="note">{tr("Too many events to show")}</span>{/if}
       </button>
     {/if}
-    <button type="button" class="more" aria-label="{c.name} options" onclick={(e) => (menu = { entries, anchor: e.currentTarget })}>
+    <button type="button" class="more" aria-label={tr("{name} options", { name: c.name })} onclick={(e) => (menu = { entries, anchor: e.currentTarget })}>
       <Icon name="more-horizontal" size={16} />
     </button>
   </li>
@@ -145,22 +149,24 @@
           </div>
           <div class="account-actions">
             {#if !compact}
-              <button type="button" class="disconnect" onclick={() => run("calendars.disconnect", { account: g.account.id })}>Disconnect…</button>
+              <button type="button" class="disconnect" onclick={() => run("calendars.disconnect", { account: g.account.id })}>{tr("Disconnect…")}</button>
             {/if}
             <!-- Only while the menu has an entry: the demo has neither Refresh nor Disconnect (server commands). -->
             {#if can("calendars.refresh", { account: g.account.id }) || can("calendars.disconnect", { account: g.account.id })}
-              <button type="button" class="more" aria-label="{g.account.email} options" aria-haspopup="menu" onclick={(e) => (menu = { entries: accountMenu(g.account.id), anchor: e.currentTarget })}>
+              <button type="button" class="more" aria-label={tr("{email} options", { email: g.account.email })} aria-haspopup="menu" onclick={(e) => (menu = { entries: accountMenu(g.account.id), anchor: e.currentTarget })}>
                 <Icon name="more-horizontal" size={16} />
               </button>
             {/if}
           </div>
         </div>
-        {#if status === "reconnect"}
-          <p class="state warn">Reconnect needed <button type="button" class="link" onclick={() => (g.account.provider === CalendarProvider.ICLOUD ? (form = { source: "icloud", account: g.account.id }) : run("calendars.connect"))}>Reconnect</button></p>
+        {#if chill}
+          <p class="state">{tr("Paused")}</p>
+        {:else if status === "reconnect"}
+          <p class="state warn">{tr("Reconnect needed")} <button type="button" class="link" onclick={() => (g.account.provider === CalendarProvider.ICLOUD ? (form = { source: "icloud", account: g.account.id }) : run("calendars.connect"))}>{tr("Reconnect")}</button></p>
         {:else if status === "unreachable"}
-          <p class="state warn">Can't reach {serviceName(g.account)}</p>
+          <p class="state warn">{tr("Can't reach {service}", { service: serviceName(g.account) })}</p>
         {:else if status === "loading"}
-          <p class="state">Loading…</p>
+          <p class="state">{tr("Loading…")}</p>
         {/if}
         <ul class="rows">
           {#each g.calendars as c (c.id)}
@@ -170,21 +176,23 @@
       </section>
     {/each}
     {#if links.length > 0}
-      <section class="account" data-links aria-label="Calendar links">
-        <div class="account-head"><span class="email">Calendar links</span></div>
+      <section class="account" data-links aria-label={tr("Calendar links")}>
+        <div class="account-head"><span class="email">{tr("Calendar links")}</span></div>
         <ul class="rows">
           {#each links as g (g.account.id)}
             {@const status = calendarStatus(g.account, g.calendars)}
             {#each g.calendars as c (c.id)}
               {@render row(c, linkMenu(g.account.id, c.id, c.name, c.color))}
-              {#if status === "reconnect"}
+              {#if chill}
+                <li class="state" data-link-state={g.account.id}>{tr("Paused")}</li>
+              {:else if status === "reconnect"}
                 <li class="state warn" data-link-state={g.account.id}>
-                  This link stopped working <button type="button" class="link" onclick={() => (form = { source: "link", account: g.account.id })}>Replace link…</button>
+                  {tr("This link stopped working")} <button type="button" class="link" onclick={() => (form = { source: "link", account: g.account.id })}>{tr("Replace link…")}</button>
                 </li>
               {:else if status === "unreachable"}
-                <li class="state warn" data-link-state={g.account.id}>Can't reach {serviceName(g.account)}</li>
+                <li class="state warn" data-link-state={g.account.id}>{tr("Can't reach {service}", { service: serviceName(g.account) })}</li>
               {:else if c.access === CalendarAccess.FREE_BUSY}
-                <li class="state" data-link-state={g.account.id}>This link shares only busy times. Publish the calendar with all details to see the names.</li>
+                <li class="state" data-link-state={g.account.id}>{tr("This link shares only busy times. Publish the calendar with all details to see the names.")}</li>
               {:else if !compact}
                 <li class="state">{serviceName(g.account)} · {updatedAgo(ms(g.account.lastSyncedAt), now())}</li>
               {/if}
@@ -193,10 +201,11 @@
         </ul>
       </section>
     {/if}
+    {#if chill}<FullVersion {commands} what="calendars" paused={groups.length > 0} />{/if}
     {#if groups.length === 0 && (can("calendars.connect") || more)}
       <!-- No account yet (quiet UI 2026-12-15): two clean lines, one high-contrast Google CTA, and a hairline-separated help footer. -->
       <div class="empty">
-        <p class="lead">See your {more ? "" : "Google Calendar "}events beside your tasks. Todopia never edits them.</p>
+        <p class="lead">{more ? tr("See your events beside your tasks. Todopia never edits them.") : tr("See your Google Calendar events beside your tasks. Todopia never edits them.")}</p>
         {#if can("calendars.connect")}
           <button type="button" class="connect primary" onclick={() => run("calendars.connect")}>
             <!-- Google's "G" in its four brand colours (Google's sign-in branding guidelines). -->
@@ -206,32 +215,32 @@
               <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z" />
               <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z" />
             </svg>
-            Connect Google Calendar
+            {tr("Connect Google Calendar")}
           </button>
         {/if}
         {#if more}
-          <button type="button" class="connect primary" onclick={() => (form = { source: "outlook" })}>Connect Outlook</button>
+          <button type="button" class="connect primary" onclick={() => (form = { source: "outlook" })}>{tr("Connect Outlook")}</button>
           {#if can("calendars.connect", { provider: "icloud" })}
-            <button type="button" class="connect primary" onclick={() => (form = { source: "icloud" })}>Connect iCloud Calendar</button>
+            <button type="button" class="connect primary" onclick={() => (form = { source: "icloud" })}>{tr("Connect iCloud Calendar")}</button>
           {/if}
-          <button type="button" class="connect add" onclick={() => (form = { source: "link" })}><Icon name="plus" size={14} />Add a calendar link</button>
+          <button type="button" class="connect add" onclick={() => (form = { source: "link" })}><Icon name="plus" size={14} />{tr("Add a calendar link")}</button>
         {/if}
         {#if can("calendars.connect")}
-          <a class="help" href={WORK_ACCOUNT_HELP} target="_blank" rel="noopener noreferrer">Can't connect a work account?<Icon paths={ARROW_UP_RIGHT} size={12} /></a>
+          <a class="help" href={WORK_ACCOUNT_HELP} target="_blank" rel="noopener noreferrer">{tr("Can't connect a work account?")}<Icon paths={ARROW_UP_RIGHT} size={12} /></a>
         {/if}
       </div>
     {:else}
       <div class="foot">
         {#if more}
-          <button type="button" class="connect add" aria-haspopup="menu" onclick={(e) => (menu = { entries: addMenu(), anchor: e.currentTarget })}><Icon name="plus" size={14} />Add calendar</button>
+          <button type="button" class="connect add" aria-haspopup="menu" onclick={(e) => (menu = { entries: addMenu(), anchor: e.currentTarget })}><Icon name="plus" size={14} />{tr("Add calendar")}</button>
         {:else if can("calendars.connect")}
-          <button type="button" class="connect add" onclick={() => run("calendars.connect")}><Icon name="plus" size={14} />Add Google account</button>
+          <button type="button" class="connect add" onclick={() => run("calendars.connect")}><Icon name="plus" size={14} />{tr("Add Google account")}</button>
         {/if}
         {#if groups.length > 0 && !compact}
           <p class="all">
-            <button type="button" class="link" disabled={!can("calendars.showAll")} onclick={() => run("calendars.showAll")}>Show all</button>
+            <button type="button" class="link" disabled={!can("calendars.showAll")} onclick={() => run("calendars.showAll")}>{tr("Show all")}</button>
             <span aria-hidden="true">·</span>
-            <button type="button" class="link" disabled={!can("calendars.hideAll")} onclick={() => run("calendars.hideAll")}>Hide all</button>
+            <button type="button" class="link" disabled={!can("calendars.hideAll")} onclick={() => run("calendars.hideAll")}>{tr("Hide all")}</button>
           </p>
         {/if}
       </div>

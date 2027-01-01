@@ -1,3 +1,4 @@
+import { t, tk } from "../../core/i18n";
 import { setOnboardingDone } from "../../model/settings";
 import type { Command } from "../types";
 import { row } from "./settings";
@@ -10,8 +11,8 @@ import { row } from "./settings";
 export const open: Command<"onboarding.open"> = {
   id: "onboarding.open",
   searchOnly: true,
-  title: "Welcome tour",
-  keywords: ["onboarding", "tour", "welcome", "intro", "help", "features", "guide", "tutorial", "what's new"],
+  title: t("Welcome tour"),
+  keywords: tk("onboarding, tour, welcome, intro, help, features, guide, tutorial, what's new"),
   when: (ctx) => row(ctx) !== undefined,
   run(ctx) {
     ctx.ui.showOverlay("onboarding");
@@ -21,7 +22,7 @@ export const open: Command<"onboarding.open"> = {
 
 export const done: Command<"onboarding.done"> = {
   id: "onboarding.done",
-  title: "Close the welcome tour",
+  title: t("Close the welcome tour"),
   internal: true,
   when: (ctx) => row(ctx) !== undefined,
   run(ctx) {

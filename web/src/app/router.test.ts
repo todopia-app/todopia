@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Route } from "../lib/commands";
+import { AUTH_PATHS } from "../lib/features/auth/routes";
+import { LIFE_AREAS, LIFE_PAGES, pagePath } from "../lib/life/pages";
 import { createRouter, parseRoute, routePath } from "./router.svelte";
 
 /** A consent request's id, as `/oauth/authorize` names it in `/app/connect/<request>` (AI assistants spec §1.2). */
@@ -14,6 +16,30 @@ describe("parseRoute", () => {
     expect(parseRoute("/app")).toEqual({ name: "home" });
     expect(parseRoute("/app/xyz")).toEqual({ name: "home" });
     expect(parseRoute("/app/signin")).toEqual({ name: "home" });
+  });
+
+  it("maps every life page and every life area to itself (ADR 0097); an area needs its name, no other page takes one", () => {
+    for (const page of LIFE_PAGES) {
+      expect(parseRoute(pagePath(page))).toEqual({ name: "page", page });
+      expect(parseRoute(`${pagePath(page)}/`)).toEqual({ name: "page", page });
+    }
+    for (const area of LIFE_AREAS) expect(parseRoute(`/app/area/${area}`)).toEqual({ name: "page", page: "area", area });
+    for (const path of ["/app/area", "/app/area/", "/app/area/soul", "/app/today/body", "/app/Today", "/app/calendar", "/today", "/app/area/body/more"]) expect(parseRoute(path), path).toEqual({ name: "home" });
+  });
+
+  it("no page has an address of the sign-in: a password set at /app/reset leads to the calendar", () => {
+    const pages: string[] = LIFE_PAGES.map((page) => pagePath(page));
+    for (const path of Object.values(AUTH_PATHS)) {
+      expect(pages).not.toContain(path);
+      expect(parseRoute(path), path).toEqual({ name: "home" });
+    }
+  });
+
+  it("maps /app/goals/<goal uuid> to that goal's page among the life pages; any other id is home (ADR 0100)", () => {
+    expect(parseRoute(`/app/goals/${REQUEST}`)).toEqual({ name: "page", page: "goals", goal: REQUEST });
+    expect(parseRoute(`/app/goals/${REQUEST}/`)).toEqual({ name: "page", page: "goals", goal: REQUEST });
+    expect(parseRoute(`/app/goals/${REQUEST.toUpperCase()}`)).toEqual({ name: "page", page: "goals", goal: REQUEST });
+    for (const path of ["/app/goals/studio", `/app/goals/${REQUEST}0`, `/app/goals/${REQUEST}/steps`, `/app/books/${REQUEST}`]) expect(parseRoute(path), path).toEqual({ name: "home" });
   });
 
   it("maps /app/connect/<request uuid> to the consent route; any other id is home", () => {
@@ -31,7 +57,7 @@ describe("parseRoute", () => {
 
 describe("routePath", () => {
   it("round-trips through parseRoute; the dialog is not part of the path", () => {
-    const routes: Route[] = [{ name: "home" }, { name: "settings" }, { name: "connect", request: REQUEST }];
+    const routes: Route[] = [{ name: "home" }, { name: "settings" }, { name: "connect", request: REQUEST }, { name: "page", page: "money" }, { name: "page", page: "area", area: "mind" }, { name: "page", page: "goals", goal: REQUEST }];
     for (const r of routes) expect(parseRoute(routePath(r))).toEqual(r);
     expect(routePath({ name: "settings", dialog: "deleteAccount" })).toBe("/app/settings");
     expect(routePath({ name: "connect", request: REQUEST })).toBe(`/app/connect/${REQUEST}`);
@@ -39,7 +65,7 @@ describe("routePath", () => {
 });
 
 /** A browser history of entries {state, path}; `back()` fires popstate like a browser. */
-function fakeWindow(path: string, state: unknown = null, search = "") {
+function fakeWindow(path: string, state: unknown = null, search = "", hash = "") {
   const entries = [{ state, path, search }];
   let at = 0;
   const listeners: Array<() => void> = [];
@@ -50,6 +76,7 @@ function fakeWindow(path: string, state: unknown = null, search = "") {
     get search() {
       return entries[at]!.search;
     },
+    hash,
   };
   const split = (url: string) => {
     const i = url.indexOf("?");
@@ -195,6 +222,37 @@ describe("createRouter", () => {
     expect(f.listeners).toHaveLength(1);
     r.dispose();
     expect(f.listeners).toHaveLength(0);
+  });
+});
+
+describe("the page used last (ADR 0097)", () => {
+  const last = () => ({ name: "page", page: "journal" }) as const;
+
+  it("opens on a bare start, in the address too, with no entry of its own", () => {
+    const f = fakeWindow("/app/");
+    expect(createRouter(f.win, "/app/", false, last).route).toEqual({ name: "page", page: "journal" });
+    expect(f.entries).toEqual([{ state: null, path: "/app/journal", search: "" }]);
+  });
+
+  it("gives way to an address that asks for something: a page, the settings, a question, a fragment", () => {
+    expect(createRouter(fakeWindow("/app/money").win, "/app/", false, last).route).toEqual({ name: "page", page: "money" });
+    expect(createRouter(fakeWindow("/app/settings").win, "/app/", false, last).route).toEqual({ name: "settings" });
+    // The menu's own link to the calendar, opened in a tab of its own.
+    const f = fakeWindow("/app/calendar");
+    expect(createRouter(f.win, "/app/", false, last).route).toEqual({ name: "home" });
+    for (const f of [fakeWindow("/app/", null, "?task=t1"), fakeWindow("/app/", null, "", "#theme=dark")]) expect(createRouter(f.win, "/app/", false, last).route).toEqual({ name: "home" });
+  });
+
+  it("is the calendar when nothing is remembered, and is asked only once: going to the calendar stays there", () => {
+    expect(createRouter(fakeWindow("/app/").win, "/app/", false, () => undefined).route).toEqual({ name: "home" });
+    const f = fakeWindow("/app/");
+    const r = createRouter(f.win, "/app/", false, last);
+    r.navigate({ name: "home" });
+    expect(r.route).toEqual({ name: "home" });
+    f.go(-1);
+    expect(r.route).toEqual({ name: "page", page: "journal" });
+    f.go(1);
+    expect(r.route).toEqual({ name: "home" });
   });
 });
 

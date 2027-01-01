@@ -17,6 +17,9 @@ importers:
       '@fontsource-variable/commissioner':
         specifier: ^5.3.0
         version: 5.3.0
+      '@fontsource-variable/fraunces':
+        specifier: ^6.0.3
+        version: 6.0.3
       '@fontsource-variable/ibm-plex-sans':
         specifier: ^5.3.0
         version: 5.3.0
@@ -50,9 +53,21 @@ importers:
       '@fontsource/fira-sans':
         specifier: ^5.3.0
         version: 5.3.0
+      '@fontsource/gowun-batang':
+        specifier: ^6.0.1
+        version: 6.0.1
+      '@fontsource/kaisei-decol':
+        specifier: ^6.0.1
+        version: 6.0.1
       '@fontsource/philosopher':
         specifier: ^5.3.0
         version: 5.3.0
+      '@fontsource/tiro-devanagari-hindi':
+        specifier: ^6.0.2
+        version: 6.0.2
+      '@lucide/svelte':
+        specifier: 1.96.0
+        version: 1.96.0(svelte@5.57.3(@typescript-eslint/types@8.74.0))
       '@tiptap/core':
         specifier: 3.33.1
         version: 3.33.1(@tiptap/pm@3.33.1)
@@ -113,6 +128,9 @@ importers:
       '@tiptap/suggestion':
         specifier: 3.33.1
         version: 3.33.1(@floating-ui/dom@1.8.0)(@tiptap/core@3.33.1(@tiptap/pm@3.33.1))(@tiptap/pm@3.33.1)
+      dodopayments-checkout:
+        specifier: 2.3.0
+        version: 2.3.0
       idb:
         specifier: ^8.0.4
         version: 8.0.4
@@ -304,6 +322,9 @@ packages:
   '@fontsource-variable/commissioner@5.3.0':
     resolution: {integrity: sha512-0IEvi8SO1slc5Pc9tA4OtA01I8UiCcEq/uh12oNjfHuABU9Lnz61l2V8o2cMPUUo3BAo5MbISVK2I/DSpBRw7Q==}
 
+  '@fontsource-variable/fraunces@6.0.3':
+    resolution: {integrity: sha512-7FDBqTuk3bvI0sSIMpTalWKRHuJQNdjKIdb7Sxq4lbS6CFOnNm85P/Mr+7ly+GRq3EpNZmXo2+uyf+wcf/SNew==}
+
   '@fontsource-variable/geist@5.3.0':
     resolution: {integrity: sha512-j0m+vLQuG5XAYoHtGCVu0spvlGreR3EzpECUVzkFmI1mTVnAO38l/NEPDCFgZ177JxzYJCLSmTQibIiYPilGrA==}
 
@@ -340,8 +361,17 @@ packages:
   '@fontsource/fira-sans@5.3.0':
     resolution: {integrity: sha512-z1SKSG7eRhm3srlb7rQ3j77QP4TP7OFxCZ4wUWhCdt+3hOF9K0AyvybpAsz6+JWNcCVV7AqC7dbOT3e67P2r5A==}
 
+  '@fontsource/gowun-batang@6.0.1':
+    resolution: {integrity: sha512-jPg1ol+sU3Iaq8KlK6eHik0vMP4xz8Uma6Regt/TqRnSTIhL40pY1itcbD2xHXwAJTr50Yb5jdwF5qmaokPaXg==}
+
+  '@fontsource/kaisei-decol@6.0.1':
+    resolution: {integrity: sha512-Erx/ezyI9wOUmzamQY2hgCBU3XC1IXZrG+4vAuw/Q0q+EuEc6v7AWMVD8V0K8Dy10nJ5FyWj61+1+rK+qU5bOQ==}
+
   '@fontsource/philosopher@5.3.0':
     resolution: {integrity: sha512-jeycHVDesgFOcJkcsloZSqW/iVDAPd0/a9O5VRI3jmoIn1rNgedhJfosZpQttZHfsT+p28aLTmS61wAEjf9ljA==}
+
+  '@fontsource/tiro-devanagari-hindi@6.0.2':
+    resolution: {integrity: sha512-pqHvzO+IPE7dQqVYZnMnX+TIBacx825ZR3HbLKhMQRP2hM4zIkiiRCcZLK3mwyQFC9EdJAdH5lnCeyJAT1/a0A==}
 
   '@humanfs/core@0.19.2':
     resolution: {integrity: sha512-UhXNm+CFMWcbChXywFwkmhqjs3PRCmcSa/hfBgLIb7oQ5HNb1wS0icWsGtSAUNgefHeI+eBrA8I1fxmbHsGdvA==}
@@ -390,6 +420,11 @@ packages:
 
   '@keyv/serialize@1.1.1':
     resolution: {integrity: sha512-dXn3FZhPv0US+7dtJsIi2R+c7qWYiReoEh5zUntWCf4oSpMNib8FDhSoed6m3QyZdx5hK7iLFkYk3rNxwt8vTA==}
+
+  '@lucide/svelte@1.96.0':
+    resolution: {integrity: sha512-09vECdzXYnTJjpWJ4UXd0o8ASHncTxHi8nF9RyIx/E0s8JK51PQIbr2+Unbu8PpnDDR7PJmDEb9CktdepF/ulA==}
+    peerDependencies:
+      svelte: ^5
 
   '@oxc-project/types@0.156.0':
     resolution: {integrity: sha512-1Duyg48TdJNdyhEB8Xn1L36bT9Pv6GUtlKjHxOys8xkaF/rQq3XJE+bAurSK/AgIz5mGFsb77cn9Pb20+WCScw==}
@@ -1118,6 +1153,10 @@ packages:
 
   devalue@5.9.4:
     resolution: {integrity: sha512-sPAT4pztbu6586/hrhOnMKS17IJrvg12mXiSPSS3W5qDeN2RGgvZ0diZCm31dBbnevfVmujNO3IM2wrS4Y2Rhg==}
+
+  dodopayments-checkout@2.3.0:
+    resolution: {integrity: sha512-PHjk1PrG6BLYXW5vJ6LdlQJv8QuIE8WmD4HGeeF9rO2e76TpnAGKU6pOmwGQK8RoqWEuAdb7fqD3fwjGr/1zOw==}
+    engines: {node: '>=18.0.0'}
 
   enhanced-resolve@5.26.0:
     resolution: {integrity: sha512-9vhedylFonb2YGogzUKX6+Ja72gOJbN1QHAqdrvqLwhdl/QWbKopzoUC9EbQNVsAns/bx/4uyqalrQAoy1IByw==}
@@ -2105,6 +2144,8 @@ snapshots:
 
   '@fontsource-variable/commissioner@5.3.0': {}
 
+  '@fontsource-variable/fraunces@6.0.3': {}
+
   '@fontsource-variable/geist@5.3.0': {}
 
   '@fontsource-variable/ibm-plex-sans@5.3.0': {}
@@ -2129,7 +2170,13 @@ snapshots:
 
   '@fontsource/fira-sans@5.3.0': {}
 
+  '@fontsource/gowun-batang@6.0.1': {}
+
+  '@fontsource/kaisei-decol@6.0.1': {}
+
   '@fontsource/philosopher@5.3.0': {}
+
+  '@fontsource/tiro-devanagari-hindi@6.0.2': {}
 
   '@humanfs/core@0.19.2':
     dependencies:
@@ -2175,6 +2222,10 @@ snapshots:
       keyv: 5.6.0
 
   '@keyv/serialize@1.1.1': {}
+
+  '@lucide/svelte@1.96.0(svelte@5.57.3(@typescript-eslint/types@8.74.0))':
+    dependencies:
+      svelte: 5.57.3(@typescript-eslint/types@8.74.0)
 
   '@oxc-project/types@0.156.0': {}
 
@@ -2813,6 +2864,8 @@ snapshots:
   detect-libc@2.1.2: {}
 
   devalue@5.9.4: {}
+
+  dodopayments-checkout@2.3.0: {}
 
   enhanced-resolve@5.26.0:
     dependencies:

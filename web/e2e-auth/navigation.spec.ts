@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { accountMenu, calendar, createList, groupBy, listRow, newTaskField, openNewTask, ribbon, modKey, showLists, sheetHandle, signedInPage, expectGrouping } from "./session";
+import { accountMenu, calendar, createAccount, createList, groupBy, listRow, newTaskField, openAccountPage, openNewTask, ribbon, modKey, showLists, sheetHandle, signedInPage, expectGrouping } from "./session";
 
 // Navigation commands and their focus targets (M4a spec §4.3): `g i` reveals the Inbox, `g c` the
 // calendar; two-key sequences never start in a text field. Every test starts from its own
@@ -133,7 +133,7 @@ test("the settings dialog leaves the planner as it was: the sidebar keeps its pl
       account: await bar.getByRole("button", { name: "Account menu" }).boundingBox(),
     };
 
-    await bar.getByRole("button", { name: "Settings" }).click();
+    await page.getByTestId("nav-rail").getByRole("button", { name: "Settings" }).click();
     await expect(settings).toBeVisible();
     // Nothing under the dialog moves, and the toggle keeps its look (lit while the panel shows).
     await expect(toggle).toBeVisible();
@@ -150,5 +150,32 @@ test("the settings dialog leaves the planner as it was: the sidebar keeps its pl
     expect(await toggle.boundingBox()).toEqual(before.toggle);
     if (shown) await toggle.click(); // the second round with the sidebar hidden
   }
+  await page.context().close();
+});
+
+test("on a new device the side menu comes with the account's settings at once: the planner beside it does not glide past the window", async ({ browser }) => {
+  const page = await openAccountPage(browser, await createAccount(), {
+    // The bar's right edge in every frame from the one the menu comes in.
+    beforeGoto: async (context) => {
+      await context.addInitScript(() => {
+        const edges: number[] = ((window as unknown as { __edges: number[] }).__edges = []);
+        const look = () => {
+          if (document.querySelector("[data-testid=nav-rail]")) edges.push(document.querySelector("header")!.getBoundingClientRect().right);
+          if (edges.length < 30) requestAnimationFrame(look);
+        };
+        requestAnimationFrame(look);
+      });
+    },
+  });
+  const edges = () => page.evaluate(() => (window as unknown as { __edges: number[] }).__edges);
+  await expect.poll(async () => (await edges()).length).toBe(30);
+  expect([...new Set(await edges())]).toEqual([page.viewportSize()!.width]);
+
+  // Unfolding is the person's own doing: there the planner glides with the menu, and the two end side by side.
+  const rail = page.getByTestId("nav-rail");
+  const folded = (await calendar(page).boundingBox())!;
+  await rail.getByRole("button", { name: "Unfold the menu" }).click();
+  await expect.poll(async () => (await calendar(page).boundingBox())!.x).toBeGreaterThan(folded.x + 100);
+  await expect.poll(async () => page.locator("header").first().evaluate((e) => e.getBoundingClientRect().right)).toBe(page.viewportSize()!.width);
   await page.context().close();
 });

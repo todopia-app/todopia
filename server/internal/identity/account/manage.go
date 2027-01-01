@@ -176,6 +176,8 @@ func deleteAccount(ctx context.Context, qs *q.Queries, user pgtype.UUID, email s
 			{"tasks", qs.DeleteWorkspaceTasks},
 			{"goal check-ins", qs.DeleteWorkspaceGoalCheckins},
 			{"goals", qs.DeleteWorkspaceGoals},
+			{"life records", qs.DeleteWorkspaceLifeRecords},
+			{"life photos", qs.DeleteWorkspaceLifePhotos},
 			{"tags", qs.DeleteWorkspaceTags},
 			{"lists", qs.DeleteWorkspaceLists},
 			{"members", qs.DeleteWorkspaceMembers},

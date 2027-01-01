@@ -1,9 +1,9 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import "../../ui/tokens.css";
-import { EntityKind, Op, TaskStatus } from "../../core/pb/todopia/sync/v1/entities_pb";
-import { goalCheckin } from "../../../../test/sync-fixtures";
-import { mountGoalPage, openHistory, TODAY, youtube, YT } from "../../../../test/goal-page-harness";
+import { EntityKind, GoalMeasure, Op, ScheduleKind, TaskStatus } from "../../core/pb/todopia/sync/v1/entities_pb";
+import { goalCheckin, task } from "../../../../test/sync-fixtures";
+import { mountGoalPage, openHistory, TODAY, youtube, youtubeSteps, YT } from "../../../../test/goal-page-harness";
 
 // The goal page (goals spec §6.2; the simple page, owner 2026-12-15): the name with its status, the current value and
 // Log progress, the road with its passed milestones and the plan's ring, the next camp's distance, the steps and
@@ -65,7 +65,7 @@ describe("GoalPage", () => {
     expect(cards[0]!.textContent).toContain("+");
   });
 
-  it("on a wide area the page keeps one narrow column: the header, the road and the steps share its edges", async () => {
+  it("on a wide area the page keeps one narrow column: the header, the road's card and the two under it share its edges", async () => {
     await page.viewport(1800, 900);
     const target = document.body.appendChild(document.createElement("div"));
     target.style.cssText = "position: fixed; inset: 0; display: flex";
@@ -74,11 +74,14 @@ describe("GoalPage", () => {
       await expect.element(page.getByRole("region", { name: "Steps" })).toBeVisible();
       const box = (el: Element) => el.getBoundingClientRect();
       const head = box(document.querySelector("header")!);
-      const steps = box(page.getByRole("region", { name: "Steps" }).element());
-      const road = box(document.querySelector("[data-marker]")!.closest("svg")!);
+      const card = (el: Element) => box(el.closest(".card")!);
+      const steps = card(page.getByRole("region", { name: "Steps" }).element());
+      const history = card(page.getByRole("button", { name: /^History/ }).element());
+      const road = card(document.querySelector("[data-marker]")!);
       expect(road.width).toBeLessThan(target.getBoundingClientRect().width - 400);
-      for (const r of [head, steps]) expect(Math.abs(r.left - road.left)).toBeLessThan(2);
-      expect(Math.abs(head.right - road.right)).toBeLessThan(2);
+      // The name has no card of its own and may stand in a little.
+      for (const [r, inset] of [[head, 12], [steps, 2]] as const) expect(Math.abs(r.left - road.left)).toBeLessThan(inset);
+      for (const [r, inset] of [[head, 12], [history, 2]] as const) expect(Math.abs(r.right - road.right)).toBeLessThan(inset);
     } finally {
       target.remove();
       await page.viewport(1280, 800);
@@ -128,23 +131,24 @@ describe("GoalPage", () => {
     await expect.poll(() => engine.tasks.get("s4")!.status).toBe(TaskStatus.DONE);
   });
 
-  it("steps stand in two columns: what is left under Steps, what is done in a group Done beside it", async () => {
+  it("what is done stands under what is left, in a group Done; the last check-ins stand beside the steps", async () => {
     await mountGoalPage();
     const done = page.getByRole("group", { name: "Done" });
     await expect.element(done).toBeVisible();
     const ids = (root: Element) => [...root.querySelectorAll("[data-task-id]")].map((e) => e.getAttribute("data-task-id")).sort();
     expect(ids(done.element())).toEqual(["s1", "s2", "s3"]);
-    expect(ids(document.querySelector(".rows")!)).toEqual(["s4", "s5"]);
-    expect(done.element().getBoundingClientRect().left).toBeGreaterThan(document.querySelector(".rows")!.getBoundingClientRect().right - 1);
+    const left = document.querySelector(".rows")!;
+    expect(ids(left)).toEqual(["s4", "s5"]);
+    expect(done.element().getBoundingClientRect().top).toBeGreaterThan(left.getBoundingClientRect().bottom - 1);
+    expect(page.getByRole("button", { name: /^History/ }).element().getBoundingClientRect().left).toBeGreaterThan(left.getBoundingClientRect().right - 1);
   });
 
-  it("the History row tells the last check-in while closed and the count once open", async () => {
+  it("while the history is closed the last check-ins stand there, newest first", async () => {
     await mountGoalPage();
-    const toggle = page.getByRole("button", { name: /^History/ });
-    const text = () => toggle.element().textContent?.replace(/\s+/g, " ").trim();
-    await expect.poll(text).toMatch(/^History Dec \d+ · 23,400 · \+/);
+    const logged = () => [...document.querySelectorAll(".goal-logged")].map((e) => [...e.children].map((c) => c.textContent?.trim()).join(" "));
+    await expect.poll(logged).toEqual(["Dec 8 23,400 +800", "Dec 1 22,600 +900", "Nov 15 21,700 +900", "Nov 1 20,800 +2,600"]);
     await openHistory();
-    await expect.poll(text).toMatch(/^History \d+ check-ins$/);
+    await expect.poll(logged).toEqual([]);
   });
 
   it("a goal logged only on its start day shows a note for the chart, not a flat line", async () => {
@@ -204,20 +208,20 @@ describe("GoalPage", () => {
 
   it("under the road, the one number to chase: how far the next camp is, and the week's gain", async () => {
     await mountGoalPage();
-    await expect.poll(() => document.querySelector("[data-next]")?.textContent?.replace(/\s+/g, " ").trim()).toBe("1.6k to the 25k camp +800 this week 3 steps done · since Sep 2025");
+    await expect.poll(() => document.querySelector("[data-next]")?.textContent?.replace(/\s+/g, " ").trim()).toBe("1.6k to the 25k camp 12 weeks behind plan +800 this week");
     await expect.element(page.getByText("45%", { exact: true })).toBeVisible();
   });
 
   it("past the last camp the next line counts to the summit", async () => {
     const g = youtube({ startValue: 0, startDate: "2026-12-01", targetValue: 100, deadline: "", milestones: [25] });
     await mountGoalPage({ goal: g, checkins: [goalCheckin("a", "yt", { date: "2026-12-01", value: 40 })] });
-    await expect.poll(() => document.querySelector("[data-next]")?.textContent?.replace(/\s+/g, " ").trim()).toBe("60 to the summit 3 steps done · since Dec 2026");
+    await expect.poll(() => document.querySelector("[data-next]")?.textContent?.replace(/\s+/g, " ").trim()).toBe("60 to the summit");
   });
 
   it("a reached goal: the next line says the summit is reached", async () => {
     const g = youtube({ startValue: 0, startDate: "2026-12-01", targetValue: 100, deadline: "", milestones: [25] });
     await mountGoalPage({ goal: g, checkins: [goalCheckin("a", "yt", { date: "2026-12-01", value: 100 })] });
-    await expect.poll(() => document.querySelector("[data-next]")?.textContent?.replace(/\s+/g, " ").trim()).toBe("Summit reached 3 steps done · since Dec 2026");
+    await expect.poll(() => document.querySelector("[data-next]")?.textContent?.replace(/\s+/g, " ").trim()).toBe("Summit reached");
   });
 
   it("+ Add a step creates a task in the Inbox linked to the goal", async () => {
@@ -230,5 +234,38 @@ describe("GoalPage", () => {
     const created = [...engine.tasks.values()].find((t) => t.title === "Cut three Shorts")!;
     expect(created).toMatchObject({ listId: "inbox", goalId: YT, status: TaskStatus.TODO });
     await expect.element(field).toHaveValue("");
+  });
+});
+
+describe("GoalPage of a goal by its steps (ADR 0100)", () => {
+  const studio = () => youtube({ title: "Open my own studio", measure: GoalMeasure.STEPS, why: "To work with my hands", area: "work", startValue: 0, startDate: "2026-12-01", targetValue: 1, milestones: [], unit: "", deadline: "2027-12-31" });
+
+  it("shows why, the life area and the ring of its steps; nothing of a number", async () => {
+    await mountGoalPage({ goal: studio(), checkins: [] });
+    await expect.element(page.getByText("“To work with my hands”")).toBeVisible();
+    await expect.element(page.getByText("Craft", { exact: true })).toBeVisible();
+    // Three of five.
+    await expect.element(page.getByRole("img", { name: "60%" })).toBeVisible();
+    await expect.element(page.getByRole("button", { name: "Log progress" })).not.toBeInTheDocument();
+    await expect.element(page.getByRole("button", { name: /^History/ })).not.toBeInTheDocument();
+    expect(document.querySelector("[data-current], [data-marker], [data-next]")).toBeNull();
+  });
+
+  it("the ring follows a tick; a step that will not be done and one that repeats are not counted", async () => {
+    const extra = [task("w1", { listId: "inbox", title: "Rent a hall", goalId: YT, status: TaskStatus.WONT_DO }), task("r1", { listId: "inbox", title: "Draw every week", goalId: YT, rrule: "FREQ=WEEKLY", scheduleKind: ScheduleKind.ALL_DAY, startDate: TODAY, endDate: TODAY })];
+    await mountGoalPage({ goal: studio(), checkins: [], tasks: [...youtubeSteps(), ...extra] });
+    const steps = page.getByRole("region", { name: "Steps" });
+    await expect.element(page.getByRole("img", { name: "60%" })).toBeVisible();
+    await expect.element(steps.getByText("Draw every week")).toBeVisible();
+    await userEvent.click(steps.getByRole("checkbox", { name: /Thumbnail A\/B test/ }));
+    await expect.element(page.getByRole("img", { name: "80%" })).toBeVisible();
+  });
+
+  it("goes back to where it was opened from: the calendar, or the goals", async () => {
+    const { screen } = await mountGoalPage({ goal: studio(), checkins: [] });
+    await expect.element(page.getByRole("button", { name: "← Calendar" })).toBeVisible();
+    await screen.unmount();
+    await mountGoalPage({ goal: studio(), checkins: [], beside: false });
+    await expect.element(page.getByRole("button", { name: "← Goals" })).toBeVisible();
   });
 });

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from "../../core/i18n";
   import { dateOfEpochDay, formatDay, formatWeekday } from "../../core/time";
   import type { CalendarDay } from "./calendar-state.svelte";
   import DayProgress from "./DayProgress.svelte";
@@ -35,7 +36,7 @@
 </script>
 
 <div class="date-cell" class:has-ring={progress !== undefined} class:today class:weekend={highlightWeekends && date.dayOfWeek >= 6} data-date={date.toString()}>
-  <button type="button" class="date-label" tabindex="-1" data-selection-own aria-label="Select tasks on {formatDay(date, 'chip')}" onclick={onpick}>
+  <button type="button" class="date-label" tabindex="-1" data-selection-own aria-label={t("Select tasks on {day}", { day: formatDay(date, 'chip') })} onclick={onpick}>
     <span class="weekday">{formatWeekday(date.dayOfWeek)}</span> <span class="day-num"><span class="digits">{date.day}</span></span>
   </button>
   {#if forecast || progress}

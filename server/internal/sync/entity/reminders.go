@@ -37,6 +37,9 @@ func remindersFromPB(field string, rs []*pb.Reminder) ([]reminder.Reminder, *pla
 	return out, nil
 }
 
+// RemindersToPB is a list of reminders as the wire has it (assistants/tools writes the default ones).
+func RemindersToPB(list []reminder.Reminder) []*pb.Reminder { return remindersToPB(list) }
+
 // remindersToPB converts a stored list to the wire (nil when empty). Values
 // are within planner/reminder's bounds for every stored row.
 func remindersToPB(list []reminder.Reminder) []*pb.Reminder {

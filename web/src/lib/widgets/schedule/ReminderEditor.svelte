@@ -14,6 +14,7 @@
 
 <script lang="ts">
   import { tick } from "svelte";
+  import { t } from "../../core/i18n";
   import { canonical, MAX_REMINDERS, presets, reminderCode, reminderLabel, type Reminder, type ReminderKind } from "../../model/reminders";
   import { Icon, type MenuItem } from "../../ui";
   import Menu from "../../ui/Menu.svelte";
@@ -58,7 +59,7 @@
   });
   const items = $derived<MenuItem[]>([
     ...presets(kind).map((r) => ({ id: reminderCode(r), label: reminderLabel(r, hour12), disabled: present.has(reminderCode(r)) })),
-    { id: "custom", label: "Custom…" },
+    { id: "custom", label: t("Custom…") },
   ]);
 
   /**
@@ -120,7 +121,7 @@
           {@const name = reminderLabel(r, hour12)}
           <li class="chip">
             <span>{name}</span>
-            <button type="button" class="remove" aria-label={`Remove reminder: ${name}`} onclick={() => remove(i)}>
+            <button type="button" class="remove" aria-label={t("Remove reminder: {name}", { name })} onclick={() => remove(i)}>
               <Icon name="x" size={14} />
             </button>
           </li>
@@ -139,18 +140,18 @@
         menu = menu ? undefined : addButton;
       }}
     >
-      + Add reminder
+      {t("+ Add reminder")}
     </button>
   </div>
-  {#if full}<p class="hint">At most {MAX_REMINDERS} reminders</p>{/if}
+  {#if full}<p class="hint">{t("At most {n} reminders", { n: MAX_REMINDERS })}</p>{/if}
 
   {#if customOpen && !full}
     {#key attempt}
       {#await loadCustom() then { default: Custom }}
         <Custom {kind} {present} {hour12} onadd={oncustom} />
-        <button type="button" class="cancel" onclick={cancel}>Cancel</button>
+        <button type="button" class="cancel" onclick={cancel}>{t("Cancel")}</button>
       {:catch}
-        <p class="hint" role="status">The custom form could not load. Choose Custom… to try again.</p>
+        <p class="hint" role="status">{t("The custom form could not load. Choose Custom… to try again.")}</p>
       {/await}
     {/key}
   {/if}

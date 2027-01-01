@@ -773,3 +773,37 @@ func TestTaskCreateHistory(t *testing.T) {
 		wantCode(t, "update with "+path, err, code(planner.CodeInvalid))
 	}
 }
+
+// pinned (ADR 0102) is stored and loaded as written, false for a task created without it; the codec's Validate clears it with
+// the conversion to a task.
+func TestTaskPinned(t *testing.T) {
+	e := newEnv(t)
+	l := e.mkList(e.ws, nil, "L")
+	x := task.Task{ID: uuid.New(), WorkspaceID: e.ws, ListID: l.ID, Title: "n", Status: task.StatusNote, SortKey: "a1",
+		Pinned: true, ScheduleKind: task.ScheduleNone, CreatedAt: e.now, UpdatedAt: e.now}
+	if err := e.tasksC.Write(e.ctx, e.tx, entity.TaskRow{Task: x}, planner.OpCreate, false); err != nil {
+		t.Fatal(err)
+	}
+	if got := e.loadTask(x.ID); !got.Pinned || got.Status != task.StatusNote {
+		t.Fatalf("loaded %+v", got)
+	}
+	prev, _, err := e.tasksC.Load(e.ctx, e.tx, e.ws, x.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	next := x
+	next.Status = task.StatusTodo
+	row, err := e.tasksC.Validate(e.ctx, e.tx, e.ws, prev, entity.TaskRow{Task: next}, planner.OpUpdate, e.now)
+	if err != nil || row.(entity.TaskRow).Pinned {
+		t.Fatalf("converted: %v %+v", err, row)
+	}
+	if err := e.tasksC.Write(e.ctx, e.tx, row, planner.OpUpdate, true); err != nil {
+		t.Fatal(err)
+	}
+	if got := e.loadTask(x.ID); got.Pinned {
+		t.Fatalf("still pinned %+v", got)
+	}
+	if got := e.loadTask(e.mkTask(e.ws, l.ID, nil, "plain").ID); got.Pinned {
+		t.Fatalf("plain %+v", got)
+	}
+}

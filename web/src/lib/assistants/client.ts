@@ -1,3 +1,4 @@
+import { t } from "../core/i18n";
 // The HTTP client of the assistants API (AI assistants spec §1.1, §1.2, §6): the consent page's request and decision,
 // Settings' connections and recent changes, and Undo. Server operations like sign-in, not the person's data written
 // locally, so the UI awaits them (invariant 1 is not touched). Never throws: every failure is an `AssistantResult`
@@ -14,14 +15,23 @@ export interface ClientInfo {
   selfDeclared: boolean;
 }
 
+/** The pages an assistant sees only when the person says so (ADR 0101, ADR 0103). The two are the account's. */
+export interface Sees {
+  money: boolean;
+  journal: boolean;
+}
+
 export interface ConsentRequest {
   client: ClientInfo;
   scopes: string[];
+  /** How Money and Journal begin. `shared`: an assistant is connected already, and they hold for it too. */
+  sees: Sees & { shared: boolean };
 }
 
 export interface Decision {
   allow: boolean;
   write: boolean;
+  sees: Sees;
   zone: string;
 }
 
@@ -44,6 +54,8 @@ export interface Action {
   titles: string[];
   createdAt: string;
   undone: boolean;
+  /** It deleted for good: there is nothing to undo. */
+  final?: boolean;
 }
 
 /** One page of the recent changes; `next` is the opaque cursor of the following page ("" at the end). */
@@ -73,6 +85,7 @@ export type AssistantErrorCode =
   | "already_undone"
   | "too_old"
   | "payment_required"
+  | "full_version"
   | "rate_limited"
   | "refused"
   | "too_large"
@@ -85,18 +98,19 @@ export type AssistantResult<T> = { ok: true; value: T } | { ok: false; code: Ass
 // A Record: a code added to the union without a sentence is a compile error. Its keys are also the codes the server's
 // `error` field may carry that this client knows.
 const TEXT: Record<AssistantErrorCode, string> = {
-  offline: "AI assistants need a connection — try again.",
-  unauthenticated: "Sign in to continue.",
-  not_found: "This no longer exists.",
-  expired: "This request has expired. Start again from your assistant.",
-  already_undone: "This change was already undone.",
-  too_old: "This change is too old to undo.",
-  payment_required: "Your plan does not allow changes right now.",
-  rate_limited: "Too many requests — try again in a moment.",
-  refused: "Some of it could not be undone, so nothing was changed.",
-  too_large: "This change is too large to undo at once.",
-  bad_cursor: "The list could not be loaded — try again.",
-  failed: "Something went wrong and nothing was changed — try again.",
+  offline: t("AI assistants need a connection — try again."),
+  unauthenticated: t("Sign in to continue."),
+  not_found: t("This no longer exists."),
+  expired: t("This request has expired. Start again from your assistant."),
+  already_undone: t("This change was already undone."),
+  too_old: t("This change is too old to undo."),
+  payment_required: t("Your plan does not allow changes right now."),
+  full_version: t("This is in the full version. See Settings → Plan."),
+  rate_limited: t("Too many requests — try again in a moment."),
+  refused: t("Some of it could not be undone, so nothing was changed."),
+  too_large: t("This change is too large to undo at once."),
+  bad_cursor: t("The list could not be loaded — try again."),
+  failed: t("Something went wrong and nothing was changed — try again."),
 };
 
 /** The sentence for a failure. */

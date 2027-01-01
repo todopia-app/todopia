@@ -1,4 +1,5 @@
 import { tick } from "svelte";
+import { t } from "../../core/i18n";
 import type { TaskCover } from "../../core/pb/todopia/sync/v1/entities_pb";
 import { deviceZone, wallClock } from "../../core/time";
 import { plainTitle } from "../../core/title-links";
@@ -17,7 +18,7 @@ import {
 } from "../../model/calendar";
 import { shownCover } from "../../model/cover";
 import { eventItems } from "../../model/external-calendars";
-import { formatCompact, goalProgress, liveGoal } from "../../model/goal";
+import { goalFigures, goalProgress, isBySteps, liveGoal } from "../../model/goal";
 import { hueOf, type Hue } from "../../model/list";
 import { seriesOf } from "../../model/repeat";
 import type { SyncEngine } from "../../sync";
@@ -49,7 +50,7 @@ const MINUTE_MS = 60_000;
 export function lookOf(engine: SyncEngine, id: string): { title: string; hue: Hue; repeats: boolean; cover: TaskCover | undefined; tone: PriorityTone | undefined } {
   const task = engine.tasks.get(id);
   const clean = task ? plainTitle(task.title) : "";
-  const title = clean.trim() !== "" ? clean : "Untitled task";
+  const title = clean.trim() !== "" ? clean : t("Untitled task");
   const repeats = task !== undefined && task.rrule !== "" && seriesOf(task) !== undefined;
   const list = task ? engine.lists.get(task.listId) : undefined;
   return { title, hue: hueOf(list?.color ?? ""), repeats, cover: task ? shownCover(task, list) : undefined, tone: task ? PRIORITY_TONE[task.priority] : undefined };
@@ -59,7 +60,7 @@ export function lookOf(engine: SyncEngine, id: string): { title: string; hue: Hu
 export type PriorityTone = "red" | "amber" | "blue";
 const PRIORITY_TONE: Partial<Record<number, PriorityTone>> = { 3: "red", 2: "amber", 1: "blue" };
 
-/** What a card's goal mark draws (goals spec §6.7): the live goal's id, title, hue, the target's compact value and how far it is. */
+/** What a card's goal mark draws (goals spec §6.7): the live goal's id, title, hue, the target's compact value (by steps "2 / 5") and how far it is. */
 export interface GoalMark {
   id: string;
   title: string;
@@ -73,7 +74,10 @@ const locale = typeof navigator === "undefined" ? "en" : navigator.language;
 /** The mark of a task's goal; none for no link, a trashed or a missing goal (a dangling link is never an error). Read by `Card` only (not by `lookOf`: bars and ghosts never draw it), per card, on a store change. */
 export function goalMarkOf(engine: SyncEngine, taskId: string): GoalMark | undefined {
   const g = liveGoal(engine, engine.tasks.get(taskId)?.goalId);
-  return g === undefined ? undefined : { id: g.id, title: g.title, hue: hueOf(g.color), target: formatCompact(g.targetValue, g.prefix, locale), progress: goalProgress(engine, g).progress };
+  if (g === undefined) return undefined;
+  const now = goalProgress(engine, g);
+  const { at, of } = goalFigures(g, now, locale);
+  return { id: g.id, title: g.title, hue: hueOf(g.color), target: isBySteps(g) ? `${at} / ${of}` : of, progress: now.progress };
 }
 
 type DayLists = { grid: readonly GridItem[]; header: readonly HeaderItem[] };

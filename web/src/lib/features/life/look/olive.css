@@ -1,0 +1,578 @@
+/* Olive: the old grove over the sea of ../scenes/olive. Sage cards with cream words, shelves of olive wood on a wall of
+   terracotta, a glass of sea-green water, and the gold of new oil for what is done and what can be pressed. */
+:root[data-theme="olive"] :is(.life, .pp) {
+  --life-accent: #efdf9c;
+  --life-on-accent: #2f331f;
+  --life-accent-ink: #f3e6ae;
+  --life-page: radial-gradient(1000px 560px at 82% -6%, #6a6947, transparent), linear-gradient(180deg, #5d6346, #566042);
+
+  --nav-ground: #505740;
+  --nav-lit-ink: #2f331f;
+  --nav-today: #f3e6ae;
+  --nav-calendar: #b4d6ea;
+  --nav-goals: #b2ddc0;
+  --nav-journal: #dcc9f0;
+  --nav-library: #f0c598;
+  --nav-money: #cfe3a0;
+  --nav-vision: #f6b9a2;
+  --nav-notes: #f3dc8c;
+  --nav-reset: #c9d2f4;
+  --nav-areas: #a9dcd8;
+  --nav-trophies: #f3dc8c;
+}
+
+:root[data-theme="olive"] .life .rail {
+  box-shadow: inset 0 0 0 1px rgb(255 246 214 / 0.07);
+}
+
+:root[data-theme="olive"] .pp {
+  --cell-share: 86%;
+  --oil: #efdf9c;
+  --good: #cfe3a0;
+  --row: #434a35;
+  --row2: #4a513b;
+  --sh: inset 0 1px 0 rgb(255 246 214 / 0.07), 0 14px 30px -16px rgb(24 27 12 / 0.6);
+
+  .card,
+  .hero {
+    border-radius: 20px;
+  }
+
+  .card {
+    background-color: #525941;
+  }
+
+  .scrub {
+    color: #fdf6df;
+    background: rgb(47 51 31 / 0.55);
+    box-shadow: inset 0 0 0 1px rgb(255 246 214 / 0.22);
+  }
+
+  .scrub input[type='range']::-webkit-slider-runnable-track {
+    background: linear-gradient(90deg, #b9c7a0, #f3e2a2 52%, #dd8a5c 74%, #3a4a50);
+  }
+
+  .scrub input[type='range']::-webkit-slider-thumb,
+  input[type='range']::-webkit-slider-thumb {
+    background: #fdf6df;
+    border-color: #d9c67c;
+  }
+
+  .pill {
+    color: #fdf6df;
+    background: rgb(47 51 31 / 0.5);
+  }
+
+  /* ---------- Controls ---------- */
+
+  .btn {
+    font-weight: 600;
+    background: linear-gradient(180deg, #f5e8b0, #e3cf84);
+    box-shadow: 0 8px 18px -10px rgb(24 27 12 / 0.8);
+  }
+
+  .btn.ghost2 {
+    color: var(--ink);
+    background: var(--row);
+    box-shadow: none;
+  }
+
+  .chip {
+    background: #4a513b;
+    box-shadow: none;
+  }
+
+  .chip.on {
+    color: var(--on-accent);
+    background: var(--accent);
+  }
+
+  .seg {
+    background: #414833;
+  }
+
+  .seg .on {
+    color: #2f331f;
+    font-weight: 600;
+    background: #f0e6bd;
+    box-shadow: none;
+  }
+
+  .rnd {
+    border-color: #7f8765;
+  }
+
+  .rnd.w {
+    color: #2f331f;
+    background: #fbf3d6;
+  }
+
+  input:not([type='range'], [type='checkbox']),
+  select,
+  textarea {
+    border-color: #767d5d;
+    background: #464d38;
+  }
+
+  .menu {
+    background: #59614a;
+    box-shadow: 0 18px 40px -12px rgb(24 27 12 / 0.7), 0 0 0 1px #7a8262;
+  }
+
+  .bar {
+    background: rgb(33 37 20 / 0.42);
+  }
+
+  .veil {
+    background: rgb(58 63 42 / 0.76);
+  }
+
+  .modal {
+    background: linear-gradient(180deg, #5b6349, #4e553e);
+    box-shadow: 0 40px 90px -24px rgb(20 23 10 / 0.8), inset 0 0 0 1px rgb(255 246 214 / 0.1);
+  }
+
+  .toast,
+  .timer {
+    background: #59614a;
+    box-shadow: 0 18px 44px -14px rgb(20 23 10 / 0.75), inset 0 0 0 1px rgb(243 230 174 / 0.28);
+  }
+
+  .pv {
+    background: radial-gradient(80% 60% at 50% 60%, #8a8257, #4a513b);
+  }
+
+  /* ---------- Habits: glazed tiles that fill up ---------- */
+
+  .habit {
+    --fill: color-mix(in srgb, var(--c) 44%, #39402b);
+    border-radius: 17px;
+  }
+
+  .hbg {
+    background: linear-gradient(170deg, color-mix(in srgb, var(--c) 22%, #474e39), color-mix(in srgb, var(--c) 13%, #414833));
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 42%, #6a7254);
+  }
+
+  .habit:hover .hbg {
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 70%, #fff3d0), 0 12px 24px -14px rgb(24 27 12 / 0.8);
+  }
+
+  .habit .fill {
+    background: linear-gradient(180deg, var(--fill), color-mix(in srgb, var(--c) 32%, #39402b));
+  }
+
+  .habit.done .hbg {
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c), #fff3d0 34%), 0 10px 20px -14px rgb(24 27 12 / 0.8);
+  }
+
+  .habit .glow {
+    background: radial-gradient(rgb(255 240 196 / 0.9), transparent 68%);
+  }
+
+  .habit.done .glow {
+    opacity: 0.34 !important;
+  }
+
+  .habit .hb span {
+    color: #f5eed6;
+  }
+
+  .habit:not(.done) :is(.ic, .dots),
+  .habit .play {
+    color: color-mix(in srgb, var(--c), #fff6e0 68%);
+  }
+
+  .habit.done .ic {
+    color: #2f331f;
+    background: #f7ecc6;
+  }
+
+  .habit.done .dialring circle {
+    stroke: #f7ecc6;
+  }
+
+  .habit .dialring circle:last-child {
+    stroke: color-mix(in srgb, var(--c), #fff6e0 34%);
+  }
+
+  .habit .stk,
+  .habit.done .dots {
+    color: #fdf6df;
+  }
+
+  .wk i {
+    background: rgb(255 246 214 / 0.2);
+  }
+
+  .habit .wk .y {
+    background: color-mix(in srgb, var(--c), #fff3d0 48%);
+  }
+
+  .plantnew,
+  .dash > .habits .bed {
+    border-radius: 17px;
+  }
+
+  .plantnew,
+  .task.new,
+  .task.waiting {
+    border-color: #7f8765;
+  }
+
+  .dash > .habits .bed {
+    background: #4b523c;
+  }
+
+  /* ---------- Mood and the three tasks ---------- */
+
+  .moods .on {
+    color: #2f331f;
+    background: #f0e6bd;
+  }
+
+  .task {
+    background: #454c37;
+  }
+
+  .task.new,
+  .task.waiting {
+    background: none;
+  }
+
+  .task.first {
+    background: linear-gradient(170deg, #f5e8b0, #e0cb7f);
+    box-shadow: 0 10px 22px -14px rgb(24 27 12 / 0.9);
+  }
+
+  .task.done {
+    background: #4a513b;
+  }
+
+  /* ---------- The day: a temple on the cape, olive trees on the hill ---------- */
+
+  .sched {
+    color: #fdf6df;
+    background: radial-gradient(32% 66% at 65% 74%, rgb(246 190 116 / 0.9), rgb(240 170 100 / 0) 74%), linear-gradient(90deg, #53654f, #62724e 26%, #7d7248 44%, #94603f 60%, #6a4a42 72%, #37423f 85%, #1e2a2e);
+  }
+
+  .sched::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 12%;
+    height: 104px;
+    pointer-events: none;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='860' height='104' viewBox='0 0 860 104'%3E%3Cg fill='%23394529' fill-opacity='.82'%3E%3Cpath d='M87.0 94.0C93.0 84.0 90.0 72.0 81.0 60.0L87.0 58.0C91.0 66.0 95.0 69.0 97.0 72.0C100.0 66.0 105.0 62.0 110.0 56.0L115.0 59.0C108.0 68.0 103.0 74.0 104.0 82.0L108.0 94.0ZM56.0 56.0C50.0 46.0 62.0 36.0 70.0 38.0C72.0 26.0 90.0 22.0 96.0 28.0C104.0 20.0 122.0 26.0 123.0 37.0C134.0 36.0 142.0 48.0 134.0 55.0C128.0 63.0 116.0 62.0 110.0 58.0C102.0 64.0 92.0 63.0 87.0 58.0C78.0 65.0 62.0 64.0 56.0 56.0ZM189.5 94.8C193.8 87.6 191.7 79.0 185.2 70.3L189.5 68.9C192.4 74.6 195.3 76.8 196.7 79.0C198.9 74.6 202.5 71.8 206.1 67.4L209.7 69.6C204.6 76.1 201.0 80.4 201.8 86.2L204.6 94.8ZM167.2 67.4C162.9 60.2 171.5 53.0 177.3 54.5C178.7 45.8 191.7 43.0 196.0 47.3C201.8 41.5 214.7 45.8 215.4 53.8C223.4 53.0 229.1 61.7 223.4 66.7C219.0 72.5 210.4 71.8 206.1 68.9C200.3 73.2 193.1 72.5 189.5 68.9C183.0 73.9 171.5 73.2 167.2 67.4ZM630.3 93.2C636.8 82.4 633.5 69.4 623.8 56.5L630.3 54.3C634.6 63.0 638.9 66.2 641.1 69.4C644.3 63.0 649.7 58.6 655.1 52.2L660.5 55.4C653.0 65.1 647.6 71.6 648.6 80.2L653.0 93.2ZM596.8 52.2C590.3 41.4 603.3 30.6 611.9 32.7C614.1 19.8 633.5 15.4 640.0 21.9C648.6 13.3 668.1 19.8 669.2 31.6C681.0 30.6 689.7 43.5 681.0 51.1C674.6 59.7 661.6 58.6 655.1 54.3C646.5 60.8 635.7 59.7 630.3 54.3C620.6 61.9 603.3 60.8 596.8 52.2ZM741.2 94.4C745.7 86.8 743.4 77.7 736.6 68.6L741.2 67.0C744.2 73.1 747.2 75.4 748.8 77.7C751.0 73.1 754.8 70.1 758.6 65.5L762.4 67.8C757.1 74.6 753.3 79.2 754.1 85.3L757.1 94.4ZM717.6 65.5C713.0 57.9 722.2 50.3 728.2 51.8C729.8 42.7 743.4 39.7 748.0 44.2C754.1 38.2 767.8 42.7 768.5 51.1C776.9 50.3 783.0 59.4 776.9 64.8C772.3 70.8 763.2 70.1 758.6 67.0C752.6 71.6 745.0 70.8 741.2 67.0C734.3 72.4 722.2 71.6 717.6 65.5ZM398 104V32h5v72ZM413 104V32h5v72ZM428 104V32h5v72ZM443 104V32h5v72ZM458 104V32h5v72ZM473 104V32h5v72ZM488 104V32h5v72ZM392 22h112l-6 9H394ZM392 18h98l4 4H392ZM514 104V32h5v72ZM532 104V46h5v58Z'/%3E%3C/g%3E%3C/svg%3E") 0 100% / 860px 104px repeat-x;
+  }
+
+  .hill stop {
+    stop-color: #808b55;
+  }
+
+  .hill stop:nth-child(2) {
+    stop-color: #7a8250;
+  }
+
+  .hill stop:nth-child(3) {
+    stop-color: #7c6b42;
+  }
+
+  .hill stop:nth-child(4) {
+    stop-color: #4a4b38;
+  }
+
+  .hill stop:last-child {
+    stop-color: #20291f;
+  }
+
+  .tix span {
+    text-shadow: 0 1px 3px rgb(32 36 18 / 0.8);
+  }
+
+  .nowl .mn {
+    background: #fbf3d6;
+    box-shadow: 0 0 22px 6px rgb(251 238 190 / 0.4);
+  }
+
+  .ev {
+    color: #333722;
+    background: #f7efd4;
+    border-radius: 12px;
+    box-shadow: 0 10px 20px -10px rgb(24 27 12 / 0.7);
+  }
+
+  .ev.past {
+    background: #e5dfc0;
+  }
+
+  .ev small {
+    color: #5b5f42;
+  }
+
+  .ev.dn b {
+    opacity: 0.8;
+  }
+
+  .ev.dn .o {
+    color: #f7efd4;
+    background: #6b7747;
+    border-color: #6b7747;
+  }
+
+  .ev > i {
+    background: color-mix(in srgb, var(--c), #7a4a2c 45%);
+  }
+
+  .hov.on {
+    color: #333722;
+    background: #f7efd4;
+  }
+
+  .sched .clear {
+    color: #fdf6df;
+  }
+
+  /* ---------- Water ---------- */
+
+  .water {
+    color: #f6f6e6;
+    background: radial-gradient(70% 46% at 50% 100%, #6d9490, transparent), linear-gradient(180deg, #4c5f56, #48655f);
+  }
+
+  .water > p b,
+  .wedit input {
+    color: #f6f6e6;
+  }
+
+  .water > p,
+  .wset,
+  .wedit {
+    color: #d8e6da;
+  }
+
+  .glass [id$='-water'] stop:first-child {
+    stop-color: #c2e2d8;
+  }
+
+  .glass [id$='-water'] stop:last-child {
+    stop-color: #568f8f;
+  }
+
+  .glass > svg > path[stroke='#86a6c8'],
+  .glass > svg > ellipse[stroke] {
+    stroke: #d4e2cf;
+  }
+
+  .pour {
+    color: #21332f;
+    font-weight: 600;
+    background: linear-gradient(180deg, #cde5d8, #a9cdc1);
+    box-shadow: 0 8px 18px -10px rgb(24 27 12 / 0.8);
+  }
+
+  /* ---------- Breathing: a drop of oil ---------- */
+
+  .breath {
+    color: #fdf6df;
+    background: radial-gradient(54% 48% at 50% 52%, #8a7f45, transparent), #555b3d;
+  }
+
+  .breath .ch > p {
+    color: #eee6c4;
+  }
+
+  .lamp i {
+    background: rgb(243 222 140 / 0.2);
+  }
+
+  .lamp i:last-of-type {
+    background: radial-gradient(circle at 38% 30%, #fff8d8, #eed788 70%);
+  }
+
+  .lamp b {
+    color: #3a3a1c;
+  }
+
+  .breath .seg {
+    background: rgb(44 47 26 / 0.42);
+  }
+
+  .breath .seg button {
+    color: #f0e9cc;
+  }
+
+  .breath .seg .on {
+    color: #2f331f;
+    background: #f0e0a0;
+  }
+
+  /* ---------- Sleep ---------- */
+
+  .sleep0 {
+    color: #fdf6df;
+    background: radial-gradient(90% 60% at 84% 0, #5c5a55, transparent), linear-gradient(180deg, #38423f, #4a4a3e);
+  }
+
+  .sleep0 p,
+  .sleep0 .ch > p,
+  .nights > button {
+    color: #ebe6d0;
+  }
+
+  .nights i {
+    background: #aeb893;
+  }
+
+  .nights .t i {
+    background: linear-gradient(#f6e3a0, #dd935f);
+  }
+
+  .win0 > i {
+    background: linear-gradient(90deg, #aeb893, #f3dc8c);
+  }
+
+  .win0 button {
+    color: #3d4a48;
+    background: #fbf3d6;
+  }
+
+  .win0 button + button {
+    color: #a8611f;
+  }
+
+  /* ---------- Books: chestnut boards on a terracotta wall ---------- */
+
+  .lib {
+    --board-top: #dcb682;
+    --board: #a9784a;
+    --board-low: #6d472a;
+    color: #fff5df;
+    background: radial-gradient(60% 80% at 84% 40%, rgb(226 160 104 / 0.34), transparent), linear-gradient(180deg, #86593f, #74492f);
+  }
+
+  .lib h2 .chip,
+  .lib.big h4 .chip {
+    color: #3f2817;
+    background: #f3dfb4;
+  }
+
+  .rnd.d {
+    color: #fff5df;
+    background: rgb(255 245 223 / 0.18);
+  }
+
+  .lib .plant rect[fill='#e59a7c'] {
+    fill: #94a06a;
+  }
+
+  .lib .plant rect[fill='#a85f47'] {
+    fill: #59633c;
+  }
+
+  /* ---------- The rest of Today ---------- */
+
+  .bal .gd {
+    stroke: #858d6a;
+  }
+
+  .petal {
+    opacity: 0.96;
+  }
+
+  .hm i {
+    background: color-mix(in srgb, var(--oil) var(--v), #454c37);
+  }
+
+  .hm .td {
+    box-shadow: 0 0 0 1.5px #525941, 0 0 0 3px #fdf6df;
+  }
+
+  .pol,
+  .vi {
+    background: #f5ecd2;
+    box-shadow: 0 16px 28px -14px rgb(24 27 12 / 0.75);
+  }
+
+  .vi.wd {
+    background: linear-gradient(170deg, #f3e6ae, #e5d08a);
+  }
+
+  .vi.wd p,
+  .vi p,
+  .pol figcaption {
+    color: #393a22;
+  }
+
+  .vb {
+    background: radial-gradient(rgb(255 246 214 / 0.13) 1px, transparent 1.4px) 0 0/22px 22px, #4e553e;
+  }
+
+  /* The picture keeps its shapes; its sky is the one over the terrace. */
+  .trip {
+    background: radial-gradient(60% 100% at 84% 62%, #f3bd7a, transparent), linear-gradient(120deg, #55634c, #7d7850 46%, #b07c50);
+  }
+
+  .trip::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    background: linear-gradient(100deg, rgb(52 58 34 / 0.5), rgb(70 66 36 / 0.14) 60%);
+  }
+
+  .trip > :is(h2, p, strong) {
+    color: #fff8e4;
+  }
+
+  /* ---------- The other pages ---------- */
+
+  .goal {
+    background: radial-gradient(320px 220px at 100% 0, color-mix(in srgb, var(--c), transparent 66%), transparent), #525941;
+  }
+
+  .goal .gi,
+  .goal small em {
+    color: color-mix(in srgb, var(--c), #fff6e0 66%);
+  }
+
+  .gi {
+    background: color-mix(in srgb, var(--c), #3b412c 52%);
+  }
+
+  .goal .bar i,
+  .gboard .bar i {
+    background: color-mix(in srgb, var(--c), #fff3d0 34%);
+  }
+
+  .goal .dialring circle:last-child,
+  .gboard .dialring circle:last-child {
+    stroke: color-mix(in srgb, var(--c), #fff3d0 34%);
+  }
+
+  .note small em {
+    color: color-mix(in srgb, var(--c), #fff6e0 66%);
+  }
+
+  .frz i {
+    color: #2b4a4c;
+    background: #cbe6e2;
+  }
+
+  .nsg .y {
+    color: #2f331f;
+    background: #dbe29a;
+  }
+
+  .nf .on {
+    color: #2f331f;
+    background: #f0e6bd;
+  }
+
+  .lbr .bar i {
+    background: var(--oil);
+  }
+}

@@ -401,6 +401,9 @@ func TestWeeklyOptOut(t *testing.T) {
 	e.account("off@example.com", old, "", true)
 	on := e.account("on@example.com", old, "", false)
 	e.exec(`UPDATE app_user SET lifecycle_mail_off = true WHERE id = $1`, on.user)
+	// Made on the other site, whose words the report does not have (ADR 0111).
+	chill := e.account("chill@example.com", old, "", false)
+	e.exec(`UPDATE app_user SET site = 'chill' WHERE id = $1`, chill.user)
 	clk := &clock{t: now}
 	s := &fakeSender{}
 	l := e.loop(clk, s, weekly.Voice{})
@@ -409,6 +412,9 @@ func TestWeeklyOptOut(t *testing.T) {
 	}
 	if len(s.to("off@example.com")) != 0 {
 		t.Error("weekly_report_off got a report")
+	}
+	if len(s.to("chill@example.com")) != 0 {
+		t.Error("an account of another site got todopia's report")
 	}
 	if len(s.to("on@example.com")) != 1 {
 		t.Error("lifecycle_mail_off does not turn the report off")

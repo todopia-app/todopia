@@ -33,6 +33,7 @@ import (
 	"todopia/server/internal/platform/db/dbtest"
 	"todopia/server/internal/platform/db/q"
 	pb "todopia/server/internal/platform/pb/todopia/sync/v1"
+	"todopia/server/internal/platform/site"
 	"todopia/server/internal/sync/engine"
 	"todopia/server/internal/sync/entity"
 )
@@ -85,6 +86,8 @@ type env struct {
 	sessions *session.Store
 	logs     *logBuf
 	h        http.Handler
+	first    http.Handler // the tree of a site that sells before there is an account
+	second   http.Handler // the same, its till being Dodo (ADR 0113)
 	now      time.Time
 }
 
@@ -122,15 +125,34 @@ func newEnv(t *testing.T) *env {
 	}))
 	t.Cleanup(paddleSrv.Close)
 	cfg := &config.Billing{Env: "sandbox", APIKey: "pdl_sdbx_apikey_fake", WebhookSecret: secret, ClientToken: "test_fake_client_token",
-		PriceMonthly: "pri_monthly_fake", PriceYearly: "pri_yearly_fake", PriceYearPass: "pri_pass_fake", LifetimeProduct: "pro_lifetime_fake", TrialDays: 14,
+		PriceMonthly: "pri_monthly_fake", PriceYearly: "pri_yearly_fake", PriceYearPass: "pri_pass_fake", LifetimeProduct: "pro_lifetime_fake", PriceChill: "pri_chill_fake", TrialDays: 14,
 		APIBase: paddleSrv.URL}
 	log := slog.New(slog.NewTextHandler(e.logs, nil))
 	e.svc = billing.New(billing.Deps{Pool: pool, Engine: e.eng, Config: cfg, Now: clock, Log: log, Paddle: billing.PaddleClient(cfg), Funnel: e.funnel})
 	e.sessions = session.NewStore(pool, clock)
 	e.h = router.New(router.Deps{Sessions: e.sessions, Billing: &billingapi.Deps{Billing: e.svc, WebhookSecret: secret,
 		PublicOrigin: origin, Log: log, Now: clock}})
+	e.first = router.New(router.Deps{Sessions: e.sessions, Billing: &billingapi.Deps{Billing: e.svc, WebhookSecret: secret,
+		PublicOrigin: chillOrigin, PayFirst: true, Secure: true, Log: log, Now: clock}})
+	var sessions atomic.Int64
+	dodoSrv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		if r.URL.Path == "/checkouts" {
+			_, _ = fmt.Fprintf(w, `{"session_id":"cks_%[1]d","checkout_url":"https://test.checkout.example/session/cks_%[1]d"}`, sessions.Add(1))
+			return
+		}
+		w.WriteHeader(http.StatusInternalServerError)
+	}))
+	t.Cleanup(dodoSrv.Close)
+	cfg.Dodo = &config.Dodo{Mode: "test", APIKey: "dodo_test_fake", WebhookSecret: dodoSecret, ProductChill: "pdt_chill", ProductYear: "pdt_year", ProductFull: "pdt_full", APIBase: dodoSrv.URL}
+	second := billing.New(billing.Deps{Pool: pool, Engine: e.eng, Config: cfg, Now: clock, Log: log, Paddle: billing.PaddleClient(cfg), Dodo: billing.DodoClient(cfg.Dodo), Funnel: e.funnel})
+	e.second = router.New(router.Deps{Sessions: e.sessions, Billing: &billingapi.Deps{Billing: second, WebhookSecret: secret,
+		PublicOrigin: chillOrigin, Till: site.Dodo, DodoWebhook: true, PayFirst: true, Secure: true, Log: log, Now: clock}})
 	return e
 }
+
+// dodoSecret is obviously fake.
+const dodoSecret = "whsec_YWFhYWFhYWFh"
 
 func pgu(u uuid.UUID) pgtype.UUID { return pgtype.UUID{Bytes: u, Valid: true} }
 
@@ -266,7 +288,7 @@ func TestWebhookLifetimeGrants(t *testing.T) {
 		t.Fatalf("plan = %s, want lifetime", p)
 	}
 	rec := e.do(http.MethodGet, "/api/billing/offer", "", "", "")
-	wantStatus(t, rec, http.StatusOK, `{"lifetime":{"open":true,"price":49,"next":59,"left":24,"founders":1},"pass":{"usd":29},"pro":{"monthly":5.99,"yearly":48},"currency":"USD"}`)
+	wantStatus(t, rec, http.StatusOK, `{"lifetime":{"open":true,"price":49,"next":59,"left":24,"founders":1},"pass":{"usd":29},"pro":{"monthly":5.99,"yearly":48},"chill":{"usd":9.99},"currency":"USD"}`)
 	if cc := rec.Header().Get("Cache-Control"); cc != "public, max-age=60" {
 		t.Fatalf("offer Cache-Control = %q", cc)
 	}
@@ -476,4 +498,17 @@ func TestBillingOffRoutes404(t *testing.T) {
 			}
 		}
 	}
+}
+
+// The upgrade's price is the server's (ADR 0110): the ladder's now less what Chill cost; without Chill there is none.
+func TestUpgradeRoute(t *testing.T) {
+	e := newEnv(t)
+	user, tok := e.newUser()
+	wantStatus(t, e.do(http.MethodGet, "/api/billing/upgrade", "", "", origin), http.StatusUnauthorized, `{"error":"unauthenticated"}`)
+	wantStatus(t, e.do(http.MethodGet, "/api/billing/upgrade", "", tok, origin), http.StatusConflict, `{"error":"no_chill"}`)
+	if _, err := e.pool.Exec(e.ctx, `INSERT INTO billing_purchase (paddle_transaction_id, user_id, product, amount_minor, currency, origin, status)
+		VALUES ('txn_chill', $1, 'chill', 999, 'USD', 'web', 'paid')`, user); err != nil {
+		t.Fatal(err)
+	}
+	wantStatus(t, e.do(http.MethodGet, "/api/billing/upgrade", "", tok, origin), http.StatusOK, `{"open":true,"amount_minor":3901,"currency":"USD"}`)
 }

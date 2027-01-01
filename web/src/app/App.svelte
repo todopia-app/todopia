@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from "../lib/core/i18n";
   import { createAuthClient } from "../lib/auth";
   import { createAccount, createAccountEngine } from "../lib/model/account.svelte";
   import { loadAuth, loadedAuth } from "./auth-chunk";
@@ -63,7 +64,7 @@
   {#if screens}
     <screens.AuthScreens {auth} offline={account.offline} beforeSignIn={(o) => account.beforeSignIn(o)} onSignedIn={(me) => account.signedIn(me)} />
   {:else if failed}
-    <p role="alert">Could not load. Reload the page.</p>
+    <p role="alert">{t("Could not load. Reload the page.")}</p>
   {/if}
 {:else if account.status === "signedIn" && !held}
   <Shell {account} {auth} />

@@ -59,7 +59,7 @@ func (s *Service) issueAndSend(ctx context.Context, email string, p emailcode.Pu
 		s.d.Limits.Refund(codeEmailChecks(email)...)
 		return err
 	}
-	m, err := t.render(email, codeData(code, siteOf(s.d.PublicOrigin)))
+	m, err := t.render(email, codeData(code, s.d.Site))
 	if err != nil {
 		s.discard(ctx, email, p)
 		s.d.Limits.Refund(codeEmailChecks(email)...)

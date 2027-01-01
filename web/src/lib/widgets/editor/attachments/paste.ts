@@ -1,5 +1,6 @@
 import type { Editor, JSONContent } from "@tiptap/core";
 import { NodeSelection, TextSelection } from "@tiptap/pm/state";
+import { t } from "../../../core/i18n";
 import { usage } from "../../../model/attachment";
 import type { IngestResult } from "../../../model/attachments.svelte";
 import { readRef } from "./markdown";
@@ -18,13 +19,13 @@ type Refusal = Extract<IngestResult, { ok: false }>["reason"];
 export function refusal(reason: Refusal, port: AttachmentsPort): string | undefined {
   switch (reason) {
     case "empty":
-      return "Empty files can't be attached";
+      return t("Empty files can't be attached");
     case "too-large":
-      return "This file is too large to attach";
+      return t("This file is too large to attach");
     case "unavailable":
-      return "This task can't take attachments right now";
+      return t("This task can't take attachments right now");
     case "quota":
-      return `Not enough space — ${formatSize(usage({ attachments: () => port.rows() }, Date.now()))} of ${formatSize(port.quota())} used`;
+      return t("Not enough space — {size} of {total} used", { size: formatSize(usage({ attachments: () => port.rows() }, Date.now())), total: formatSize(port.quota()) });
     default:
       return undefined;
   }
@@ -34,7 +35,7 @@ export function refusal(reason: Refusal, port: AttachmentsPort): string | undefi
 export async function insertFiles(editor: Editor, port: AttachmentsPort, files: readonly File[], at: Where, extra?: IngestExtra): Promise<void> {
   if (files.length === 0 || !port.enabled()) return;
   if (!(await port.load())) {
-    port.notify("Attachments could not load. Check your connection and try again.");
+    port.notify(t("Attachments could not load. Check your connection and try again."));
     return;
   }
   if (editor.isDestroyed) return;

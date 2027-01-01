@@ -1,5 +1,6 @@
 <script lang="ts">
   import { flushSync, onMount, tick, untrack } from "svelte";
+  import { t as tr, tx } from "../../core/i18n";
   import { inTextField, toggleKey, type CalendarScrollTarget, type CalendarView, type Commands, type SelectionGroup, type SelectionItem } from "../../commands";
   import { uuidv7 } from "../../core/id";
   import { dateOfEpochDay, formatDay, formatTime } from "../../core/time";
@@ -823,7 +824,7 @@
   const createHue = $derived(hueOf(engine.lists.get(inboxId(engine) ?? "")?.color ?? ""));
 </script>
 
-<section class="calendar" aria-label="Calendar">
+<section class="calendar" aria-label={tr("Calendar")}>
   <Toolbar
     engine={e}
     {commands}
@@ -960,9 +961,9 @@
       <!-- Over the grid, taking no pointer: a drag there still draws the task it describes. -->
       <p class="first-run" aria-hidden="true">
         <!-- By the pointer (CSS): a finger holds, a tap makes nothing (`gestures`, Touch), and a phone has no C key. -->
-        <span class="first-run-touch">Hold a time to add a task</span>
-        <span class="first-run-mouse">Drag across the calendar to plan a task</span>
-        <span class="first-run-mouse first-run-keys">or press <kbd>C</kbd> to jot one down</span>
+        <span class="first-run-touch">{tr("Hold a time to add a task")}</span>
+        <span class="first-run-mouse">{tr("Drag across the calendar to plan a task")}</span>
+        <span class="first-run-mouse first-run-keys">{#each tx("or press {key} to jot one down") as p, i (i)}{#if typeof p === "string"}{p}{:else}<kbd>C</kbd>{/if}{/each}</span>
       </p>
     {/if}
     {#if gestures.band}
@@ -971,7 +972,7 @@
     {/if}
   </div>
 
-  <div class="sr-only" aria-live="polite">{gestures.lifted === undefined ? "" : "Lifted. Drag to move, use the handles to change the time"}</div>
+  <div class="sr-only" aria-live="polite">{gestures.lifted === undefined ? "" : tr("Lifted. Drag to move, use the handles to change the time")}</div>
   <!-- Over another feature's zone that wants the source's ghost (the sidebar), the task's row follows the pointer (calendar-to-sidebar spec); "+" for a ⌥ copy. -->
   <DragGhost drag={floatingGhost}>
     {@const t = gestures.floating && e.tasks.get(gestures.floating.id)}

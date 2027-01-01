@@ -1,0 +1,48 @@
+/* The plain sheet of paper behind the privacy, terms and refund pages of chillplanner.com; written by hand (`web/chill/<page>/index.html`). */
+@import "./landing.css";
+
+.lp-legal {
+  max-width: 700px;
+  min-height: 100vh;
+  margin-inline: auto;
+  padding: calc(18px + env(safe-area-inset-top)) var(--gutter) 0;
+}
+.lp-legal .lp-brand {
+  padding-inline: 0;
+}
+.lp-legal main {
+  padding-block: clamp(40px, 8vw, 84px) 40px;
+}
+.lp-legal .lp-date {
+  margin-top: 12px;
+  color: var(--ink-soft);
+  font-size: 1rem;
+}
+.lp-legal h2 {
+  margin: 2em 0 0.45em;
+  font: 560 1.45rem/1.25 var(--serif);
+  letter-spacing: -0.012em;
+}
+.lp-legal main p {
+  margin-top: 0.8em;
+  text-wrap: pretty;
+}
+.lp-legal h2 + p {
+  margin-top: 0;
+}
+.lp-legal ul {
+  padding-left: 1.15em;
+  list-style: disc;
+}
+.lp-legal li {
+  margin-top: 0.4em;
+}
+.lp-legal li::marker {
+  color: #b4557e;
+}
+.lp-legal main a {
+  color: var(--accent);
+}
+.lp-legal footer {
+  padding-bottom: 56px;
+}

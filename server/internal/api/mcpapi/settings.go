@@ -54,6 +54,8 @@ type actionView struct {
 	Titles    []string  `json:"titles"`
 	CreatedAt time.Time `json:"createdAt"`
 	Undone    bool      `json:"undone"`
+	// Final is a change that deleted for good (actions.Final): it offers no Undo.
+	Final bool `json:"final,omitempty"`
 }
 
 // grants answers the account's connected assistants, newest first.
@@ -147,7 +149,7 @@ func (a *api) actionsList(w http.ResponseWriter, r *http.Request) {
 	for _, e := range rows {
 		v := actionView{
 			ID: e.ID.String(), Client: e.ClientName, Known: e.Known, Tool: e.Tool, Summary: e.Summary, Titles: e.Titles,
-			CreatedAt: e.CreatedAt, Undone: e.UndoneAt != nil,
+			CreatedAt: e.CreatedAt, Undone: e.UndoneAt != nil, Final: actions.Final(e.Tool),
 		}
 		if v.Titles == nil {
 			v.Titles = []string{}
@@ -228,6 +230,8 @@ func (a *api) undo(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusConflict, "already_undone")
 	case errors.Is(err, actions.ErrTooOld):
 		writeError(w, http.StatusGone, "too_old")
+	case errors.Is(err, actions.ErrFinal): // the page offers no Undo on one
+		writeError(w, http.StatusConflict, "refused")
 	case errors.Is(err, actions.ErrPaymentRequired):
 		writeError(w, http.StatusPaymentRequired, "payment_required") // billingapi.PaymentRequired's body
 	case errors.As(err, &refused):

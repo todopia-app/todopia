@@ -18,6 +18,7 @@ export const LAYERS = {
   stats: 2,
   model: 3,
   search: 3,
+  life: 3,
   commands: 4,
   widgets: 5,
   features: 6,
@@ -35,6 +36,9 @@ const EDITOR = "^src/lib/widgets/editor/";
 /** The service worker (M5c R17), a standalone root built to `/app/sw.js` (relative to web/). */
 const SW = "^src/sw/";
 
+/** The page of chillplanner.com (relative to web/), built apart (`vite.chill.config.ts`): the app's own pieces live on it. */
+const CHILL = "^src/landing-chill/";
+
 const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 /** Regexes (relative to web/) of the only places a module under src/ may live. */
@@ -42,7 +46,7 @@ function allowedPaths(layers) {
   const paths = Object.keys(layers).map((name) =>
     name === "features" ? "^src/lib/features/[^/]+/" : `^${escapeRe(layerPath(name))}`,
   );
-  paths.push("^src/landing/", SW);
+  paths.push("^src/landing/", CHILL, SW);
   return paths;
 }
 
@@ -121,12 +125,27 @@ export function buildForbiddenRules(layers) {
     from: { path: "^src/(lib|app|landing)/" },
     to: { path: SW },
   });
+  // The page of chillplanner.com shows pieces of the app, so it may import any layer of `src/lib`. Nothing imports it, or its pictures would come into the app.
+  rules.push({
+    name: "landing-chill-is-a-root",
+    comment: "nothing imports src/landing-chill/ (chillplanner.com), and it imports neither the app's shell nor todopia.app's landing",
+    severity: "error",
+    from: { path: "^src/", pathNot: CHILL },
+    to: { path: CHILL },
+  });
+  rules.push({
+    name: "landing-chill-is-a-root",
+    comment: "src/landing-chill/ imports src/lib only",
+    severity: "error",
+    from: { path: CHILL },
+    to: { path: "^src/(app|landing|sw)/" },
+  });
   // A module outside every registered layer would be unconstrained. dependency-cruiser has no
   // path-only module rule, so cover it from three sides: orphans, outgoing and incoming edges.
   const unregistered = { path: "^src/", pathNot: allowedPaths(layers) };
   const comment =
     "unregistered directory — add it to LAYERS: every module under src/ must live in a " +
-    "registered layer, src/lib/features/<name>/, src/app/, src/landing/ or src/sw/";
+    "registered layer, src/lib/features/<name>/, src/app/, src/landing/, src/landing-chill/ or src/sw/";
   rules.push({
     name: "no-unregistered-dir",
     comment,

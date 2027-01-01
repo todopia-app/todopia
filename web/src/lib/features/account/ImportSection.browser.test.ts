@@ -34,7 +34,7 @@ const SUMMARY: Summary = {
 const run = (id: string, over: Partial<Run> = {}): Run => ({ id, source: "ticktick_file", started_at: "2026-11-22T10:00:00Z", finished_at: "2026-11-22T10:00:05Z", undone_at: null, summary: SUMMARY, ...over });
 const ok = <T,>(value: T): ImportResult<T> => ({ ok: true, value });
 
-function setup(over: { client?: Partial<ImportClient>; commandsRun?: (id: string, a?: unknown) => unknown; runs?: Run[] } = {}) {
+function setup(over: { client?: Partial<ImportClient>; /** The account is at the Chill level: `billing.upgrade` is available. */ chill?: boolean; commandsRun?: (id: string, a?: unknown) => unknown; runs?: Run[] } = {}) {
   const client = {
     preview: vi.fn(async () => ok(SUMMARY)),
     run: vi.fn(async () => ok(run("new"))),
@@ -45,7 +45,7 @@ function setup(over: { client?: Partial<ImportClient>; commandsRun?: (id: string
     ...over.client,
   } as unknown as ImportClient & Record<"preview" | "run" | "runs" | "status" | "forget", ReturnType<typeof vi.fn>>;
   const commandsRun = vi.fn(over.commandsRun ?? (() => "ran"));
-  const commands = { run: commandsRun } as unknown as Commands;
+  const commands = { run: commandsRun, available: () => over.chill ?? false } as unknown as Commands;
   return { client, commandsRun, commands };
 }
 
@@ -715,5 +715,15 @@ describe("the default client", () => {
     expect((f.mock.calls as unknown as [string][]).map(([url]) => url)).toEqual(["/api/import/runs?ws=w1", "/api/import/microsoft-todo/status?ws=w1"]);
     expect(screen.getByRole("alert").elements()).toHaveLength(0);
     await screen.unmount();
+  });
+
+  it("on Chill one line stands in the place of the files; the runs stay, with their undo (ADR 0110)", async () => {
+    const s = setup({ runs: [run("r1")], chill: true });
+    await mount(s);
+    await expect.element(page.getByText("Imports from other apps are in the full version.", { exact: false })).toBeVisible();
+    await expect.element(page.getByRole("button", { name: /Undo import/ })).toBeVisible();
+    expect(document.querySelector(".tiles")).toBeNull();
+    await page.getByRole("button", { name: "Upgrade" }).click();
+    expect(s.commandsRun).toHaveBeenCalledWith("billing.upgrade");
   });
 });

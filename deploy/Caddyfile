@@ -9,19 +9,23 @@
 	}
 }
 
-{$TP_SITE:todopia.app} {
+# What both sites have (ADR 0111): the headers, the server's paths and the app. {args[0]} is the site's host, for the
+# WebSocket in the CSP; {args[1]} to {args[5]} are the hosts of the site's till (ADR 0113) for its `script-src`, `style-src`,
+# `img-src`, `connect-src` and `frame-src`: neither site allows the other's. The server tells the sites apart by the Host that Caddy passes on as it came.
+(planner) {
 	encode zstd gzip
 
 	# `{$TP_BLOB_ORIGIN}` is the R2 endpoint's origin (attachments, M5d spec §13): the browser PUTs the
 	# uploads there (`connect-src`) and plays voice notes from it (`media-src`); empty where there is none.
 	# `script-src` adds the sha256 of the app's one inline script, the theme boot of web/app/index.html (themes spec):
 	# web/src/app/theme-boot.test.ts fails when the script and this hash drift apart.
-	# Paddle (billing spec §5.5): Paddle.js from cdn.paddle.com (`script-src`; its stylesheets and images, `style-src`,
+	# todopia's till is Paddle (billing spec §5.5): Paddle.js from cdn.paddle.com (`script-src`; its stylesheets and images, `style-src`,
 	# `img-src`), the checkout overlay's frame from buy.paddle.com and its error page from cdn.paddle.com (`frame-src`),
 	# Paddle.js's previews from api.paddle.com (`connect-src`): the hosts the Paddle.js v2 script itself names (Paddle
 	# publishes no CSP list; deploy/AGENTS.md). `{$TP_PADDLE_SANDBOX_ORIGINS}` adds the sandbox's hosts on a dev stand
 	# only (`https://sandbox-buy.paddle.com https://sandbox-cdn.paddle.com https://sandbox-api.paddle.com`); empty in
-	# production, where it adds nothing.
+	# production, where it adds nothing. Chill Planner's is Dodo Payments (ADR 0113): the checkout's frame and the wallet
+	# script that its library adds to our page, from *.dodopayments.com, and the two wallets' own hosts (deploy/AGENTS.md).
 	header {
 		Strict-Transport-Security "max-age=31536000; includeSubDomains"
 		X-Content-Type-Options nosniff
@@ -29,14 +33,14 @@
 	}
 
 	# One CSP per response: every path's forbids framing, except the live demo's (ADR 0042), which the landing's hero
-	# frames from this same origin.
-	@demo path /app/demo /app/demo/
-	header @demo Content-Security-Policy "default-src 'self'; script-src 'self' 'sha256-oYrrq90DVyy28dMBLgU0qCsPtZWuW1G+rkMD6GH0ztY=' https://cdn.paddle.com {$TP_PADDLE_SANDBOX_ORIGINS}; style-src 'self' https://cdn.paddle.com {$TP_PADDLE_SANDBOX_ORIGINS}; img-src 'self' https://images.unsplash.com blob: data: {$TP_BLOB_ORIGIN} https://cdn.paddle.com {$TP_PADDLE_SANDBOX_ORIGINS}; media-src 'self' blob: {$TP_BLOB_ORIGIN}; connect-src 'self' wss://todopia.app {$TP_BLOB_ORIGIN} https://api.paddle.com {$TP_PADDLE_SANDBOX_ORIGINS}; frame-src 'self' https://buy.paddle.com https://cdn.paddle.com {$TP_PADDLE_SANDBOX_ORIGINS}; frame-ancestors 'self'; base-uri 'self'; object-src 'none'; form-action 'self'"
+	# frames from this same origin. So does the page of chillplanner.com with Today playing by itself (/chill/day/).
+	@demo path /app/demo /app/demo/ /chill/day /chill/day/
+	header @demo Content-Security-Policy "default-src 'self'; script-src 'self' 'sha256-oYrrq90DVyy28dMBLgU0qCsPtZWuW1G+rkMD6GH0ztY=' {args[1]}; style-src 'self' {args[2]}; img-src 'self' https://images.unsplash.com blob: data: {$TP_BLOB_ORIGIN} {args[3]}; media-src 'self' blob: {$TP_BLOB_ORIGIN}; connect-src 'self' wss://{args[0]} {$TP_BLOB_ORIGIN} {args[4]}; frame-src 'self' {args[5]}; frame-ancestors 'self'; base-uri 'self'; object-src 'none'; form-action 'self'"
 	# robots.txt lets crawlers fetch the demo, so the landing renders with its frame; noindex keeps the frame itself (the
 	# app's shell) out of the results.
 	header @demo X-Robots-Tag "noindex"
-	@notdemo not path /app/demo /app/demo/
-	header @notdemo Content-Security-Policy "default-src 'self'; script-src 'self' 'sha256-oYrrq90DVyy28dMBLgU0qCsPtZWuW1G+rkMD6GH0ztY=' https://cdn.paddle.com {$TP_PADDLE_SANDBOX_ORIGINS}; style-src 'self' https://cdn.paddle.com {$TP_PADDLE_SANDBOX_ORIGINS}; img-src 'self' https://images.unsplash.com blob: data: {$TP_BLOB_ORIGIN} https://cdn.paddle.com {$TP_PADDLE_SANDBOX_ORIGINS}; media-src 'self' blob: {$TP_BLOB_ORIGIN}; connect-src 'self' wss://todopia.app {$TP_BLOB_ORIGIN} https://api.paddle.com {$TP_PADDLE_SANDBOX_ORIGINS}; frame-src 'self' https://buy.paddle.com https://cdn.paddle.com {$TP_PADDLE_SANDBOX_ORIGINS}; frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self'"
+	@notdemo not path /app/demo /app/demo/ /chill/day /chill/day/
+	header @notdemo Content-Security-Policy "default-src 'self'; script-src 'self' 'sha256-oYrrq90DVyy28dMBLgU0qCsPtZWuW1G+rkMD6GH0ztY=' {args[1]}; style-src 'self' {args[2]}; img-src 'self' https://images.unsplash.com blob: data: {$TP_BLOB_ORIGIN} {args[3]}; media-src 'self' blob: {$TP_BLOB_ORIGIN}; connect-src 'self' wss://{args[0]} {$TP_BLOB_ORIGIN} {args[4]}; frame-src 'self' {args[5]}; frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self'"
 
 	root * /srv/todopia/current/web
 
@@ -79,6 +83,10 @@
 		try_files {path} /app/index.html
 		file_server
 	}
+}
+
+{$TP_SITE:todopia.app} {
+	import planner todopia.app "https://cdn.paddle.com {$TP_PADDLE_SANDBOX_ORIGINS}" "https://cdn.paddle.com {$TP_PADDLE_SANDBOX_ORIGINS}" "https://cdn.paddle.com {$TP_PADDLE_SANDBOX_ORIGINS}" "https://api.paddle.com {$TP_PADDLE_SANDBOX_ORIGINS}" "https://buy.paddle.com https://cdn.paddle.com {$TP_PADDLE_SANDBOX_ORIGINS}"
 
 	# /privacy, /terms, /refund, /help/<topic>, /alternatives, /vs/<slug> and /guides/<slug> are static pages (web/privacy/index.html, web/vs/ticktick/
 	# index.html, …): answered at once, no redirect to the slash.
@@ -90,6 +98,50 @@
 		}
 	}
 }
+
+# The second site, Chill Planner: the same build and the same server at another host. Off: nothing of it is served until
+# Caddy's environment says TP_SECOND_SITE=chill, beside TP_CHILL_ORIGIN and TP_CHILL_MAIL_FROM in the server's.
+(chill) {
+	{$TP_CHILL_SITE:chillplanner.com} {
+		import planner {$TP_CHILL_HOST:chillplanner.com} "https://*.dodopayments.com https://pay.google.com https://applepay.cdn-apple.com" "" "https://*.dodopayments.com https://www.gstatic.com" "https://*.dodopayments.com https://pay.google.com https://google.com/pay" "https://*.dodopayments.com https://pay.google.com"
+
+		# todopia's own pages are todopia's: one address each.
+		@todopia path /vs/* /guides/* /alternatives /alternatives/ /ai /ai/ /help/*
+		redir @todopia https://todopia.app{uri} 302
+
+		# Short links for posts: where a visitor came from and, after it, the theme of the reel (`/ig/halloween`). Short enough
+		# to type; the page counts both. None of them is a language's address.
+		@short path_regexp short ^/(ig|dm|plan|tt|yt)(?:/([a-z]{2,12}))?/?$
+		map {re.short.1} {from} {medium} {
+			dm instagram dm
+			plan instagram comment
+			tt tiktok bio
+			yt youtube bio
+			default instagram bio
+		}
+		redir @short /?utm_source={from}&utm_medium={medium}&utm_content={re.short.2}&theme={re.short.2} 302
+
+		# Its page in each language (`/de`), and the script that sends a first visit there: asked for anew on every visit, as `/` is.
+		@chillpage path_regexp ^/([a-z][a-z]/?|chill/first-visit\.js)$
+		header @chillpage Cache-Control "no-cache"
+
+		# The site's own pages and files are under /chill in the build: `/` is chill/index.html, and a page it has comes before
+		# todopia's of the same name (/privacy). The files of the app (/assets, /app-icons, /landing) are shared.
+		handle {
+			try_files /chill{path} /chill{path}/index.html {path} {path}/index.html
+			file_server {
+				precompressed br
+			}
+		}
+	}
+
+	{$TP_CHILL_WWW_SITE:www.chillplanner.com} {
+		redir https://{$TP_CHILL_HOST:chillplanner.com}{uri} permanent
+	}
+}
+(none) {
+}
+import {$TP_SECOND_SITE:none}
 
 {$TP_WWW_SITE:www.todopia.app} {
 	redir https://todopia.app{uri} permanent

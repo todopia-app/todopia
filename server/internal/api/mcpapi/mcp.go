@@ -5,6 +5,7 @@ import (
 	"errors"
 	"log/slog"
 	"net/http"
+	"time"
 
 	"github.com/modelcontextprotocol/go-sdk/auth"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
@@ -24,7 +25,11 @@ func MCP(d Deps) http.Handler {
 	if d.Log == nil {
 		d.Log = slog.Default()
 	}
+	if d.Now == nil {
+		d.Now = time.Now
+	}
 	a := &api{d: d}
+	a.gateTools(d.Tools)
 	h := mcp.NewStreamableHTTPHandler(func(*http.Request) *mcp.Server { return d.Tools }, &mcp.StreamableHTTPOptions{
 		Stateless: true, JSONResponse: true,
 		// The protection is for a local server a web page reaches by DNS rebinding; this one is reached through Caddy (a

@@ -1,9 +1,12 @@
 package tools
 
 import (
+	"bytes"
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
+	"reflect"
 	"slices"
 	"strings"
 
@@ -42,6 +45,10 @@ type TaskPatch struct {
 	Reminders     *[]ReminderIn `json:"reminders,omitempty" jsonschema:"Its reminders, replacing the ones it has, of its schedule's kind; [] for none."`
 	Priority      *string       `json:"priority,omitempty" jsonschema:"high, medium, low or none."`
 	Status        *string       `json:"status,omitempty" jsonschema:"todo (reopens a done or won't-do task with its closed parents, takes a backlog task out, makes a note a task); done or wont_do (closes it with its open subtasks; a repeating task one occurrence); backlog (someday: its date, repeat and reminders go); note (no checkbox, no date, no priority)."`
+	Before        string        `json:"before,omitempty" jsonschema:"Puts it right before this task (its id), in that task's list and under its parent."`
+	After         string        `json:"after,omitempty" jsonschema:"Puts it right after this task (its id); give before or after, not both."`
+	Pinned        *bool         `json:"pinned,omitempty" jsonschema:"For a note: whether it stands first on the Notes page."`
+	Skip          bool          `json:"skip,omitempty" jsonschema:"For a repeating task: true skips the occurrence (scope this, the default), or ends the repeat before it (scope following); nothing is kept of what is skipped. Alone with occurrence and scope. For the whole task use move_to_trash."`
 	Goal          *string       `json:"goal,omitempty" jsonschema:"Makes it a step of this goal (its id or title, get_goals); an empty one unlinks it."`
 	AddTags       []string      `json:"add_tags,omitempty" jsonschema:"Tag names to add, as create_tasks takes them: a missing tag is created."`
 	RemoveTags    []string      `json:"remove_tags,omitempty" jsonschema:"Tag names to remove, in any case."`
@@ -58,12 +65,12 @@ type UpdateIn struct {
 
 func addUpdateTasks(s *mcp.Server, t *toolset) {
 	add(s, t, writeTool("update_tasks", "Update tasks",
-		"Changes up to 50 tasks in one change the person can undo: the title, description, list or parent (a move), "+
+		"Changes up to 50 tasks in one change the person can undo: the title, description, list or parent (a move), place among its neighbours, "+
 			"schedule, repeat rule, reminders, priority, the goal it is a step of, tags (added or removed by name) and status (to do, done, won't "+
 			"do, backlog, note). A repeating task's change is about one occurrence (this, the default when one is "+
 			"given), that occurrence and the later ones (following: a new repeating task from it on, with a copy of its "+
 			"subtasks as open ones without dates, so a repeating subtask is copied without its date and repeat), or the "+
-			"whole task (all, the default); done or won't do completes one occurrence. Times are local, in the person's time zone. The whole call is checked "+
+			"whole task (all, the default); done or won't do completes one occurrence, skip leaves one out. Times are local, in the person's time zone. The whole call is checked "+
 			"first: a problem with any task changes nothing and names the task. Answers the tasks as they are now and "+
 			"the change's id.", false), t.updateTasks)
 }
@@ -146,6 +153,8 @@ type update struct {
 	// without a live goal takes the list's).
 	goals     listGoals
 	liveGoals map[uuid.UUID]bool
+	// goalsBySteps are those of them that are measured by their steps (ADR 0100).
+	goalsBySteps map[uuid.UUID]bool
 	// goalBook is read when a patch names a goal.
 	goalBook *goalBook
 	tags     *tagBook
@@ -210,13 +219,16 @@ func (t *toolset) newUpdate(ctx context.Context, c Caller, in UpdateIn) (*update
 		u.lists[l.ID.Bytes] = true
 	}
 	u.goals = newListGoals(u.listRows)
-	goals, err := t.q.AssistantLiveGoalIDs(ctx, ws)
+	goals, err := t.q.AssistantLiveGoals(ctx, ws)
 	if err != nil {
 		return nil, fmt.Errorf("update_tasks: goals: %w", err)
 	}
-	u.liveGoals = make(map[uuid.UUID]bool, len(goals))
+	u.liveGoals, u.goalsBySteps = make(map[uuid.UUID]bool, len(goals)), map[uuid.UUID]bool{}
 	for _, g := range goals {
-		u.liveGoals[g.Bytes] = true
+		u.liveGoals[g.ID.Bytes] = true
+		if g.BySteps {
+			u.goalsBySteps[g.ID.Bytes] = true
+		}
 	}
 	if slices.ContainsFunc(in.Tasks, func(p TaskPatch) bool { return p.Goal != nil }) {
 		if u.goalBook, err = t.readGoals(ctx, c.WorkspaceID); err != nil {
@@ -237,6 +249,9 @@ func (t *toolset) newUpdate(ctx context.Context, c Caller, in UpdateIn) (*update
 			if id, err := uuid.Parse(strings.TrimSpace(*p.Parent)); err == nil {
 				chained = append(chained, pgUUID(id))
 			}
+		}
+		if id, err := uuid.Parse(strings.TrimSpace(p.Before + p.After)); err == nil {
+			chained = append(chained, pgUUID(id))
 		}
 	}
 	if len(chained) > 0 {
@@ -306,6 +321,14 @@ func (u *update) loadEnds(ctx context.Context) error {
 	}
 	for _, p := range u.in.Tasks {
 		if id, err := uuid.Parse(strings.TrimSpace(p.ID)); err == nil {
+			if r, ok := u.w.rows[id]; ok {
+				addList(r.ListID)
+				if r.ParentTaskID != nil {
+					addParent(*r.ParentTaskID)
+				}
+			}
+		}
+		if id, err := uuid.Parse(strings.TrimSpace(p.Before + p.After)); err == nil {
 			if r, ok := u.w.rows[id]; ok {
 				addList(r.ListID)
 				if r.ParentTaskID != nil {
@@ -394,8 +417,17 @@ var (
 func readPatch(p TaskPatch) (st task.Status, scope string, err error) {
 	if p.Title == nil && p.Description == nil && p.List == nil && p.Parent == nil && p.Schedule == nil && !p.ClearSchedule &&
 		p.Repeat == nil && !p.ClearRepeat && p.Reminders == nil && p.Priority == nil && p.Status == nil && p.Goal == nil && len(p.AddTags) == 0 &&
-		len(p.RemoveTags) == 0 {
+		len(p.RemoveTags) == 0 && p.Before == "" && p.After == "" && p.Pinned == nil && !p.Skip {
 		return "", "", errors.New("nothing to change: give a field to change besides the id")
+	}
+	if p.Skip {
+		rest := p
+		if rest.ID, rest.Occurrence, rest.Scope, rest.Skip = "", "", "", false; !reflect.DeepEqual(rest, TaskPatch{}) {
+			return "", "", errors.New("skip goes alone, with occurrence and scope: what is skipped is gone")
+		}
+	}
+	if p.Before != "" && p.After != "" {
+		return "", "", errBeforeAndAfter
 	}
 	if p.Schedule != nil && p.ClearSchedule {
 		return "", "", errors.New("give schedule or clear_schedule, not both")
@@ -464,6 +496,9 @@ func (u *update) item(ctx context.Context, i int) error {
 			scope = "this"
 		}
 	}
+	if p.Skip {
+		return u.skip(i, t, isSeries, day == s.Anchor, occ, p.Scope == "" && occ == "", scope)
+	}
 	closing := st.Closed()
 	if scope == "following" && day == s.Anchor { // from the current occurrence on is the whole task
 		if closing {
@@ -531,6 +566,11 @@ func (u *update) fields(ctx context.Context, i int, holder uuid.UUID, p TaskPatc
 			return err
 		}
 	}
+	if p.Before != "" || p.After != "" {
+		if err := u.placeBeside(ctx, i, h(), p); err != nil {
+			return err
+		}
+	}
 	opening := st == task.StatusTodo && !done.status
 	if opening {
 		if err := u.status(i, h(), st, occ); err != nil {
@@ -542,7 +582,131 @@ func (u *update) fields(ctx context.Context, i int, holder uuid.UUID, p TaskPatc
 	}
 	u.merge = -1
 	if !done.status && st != "" && !opening {
-		return u.status(i, h(), st, occ)
+		if err := u.status(i, h(), st, occ); err != nil {
+			return err
+		}
+	}
+	if p.Pinned != nil && *p.Pinned != h().Pinned {
+		if h().Status != task.StatusNote {
+			return errors.New("only a note is pinned")
+		}
+		return u.set(i, holder, func(x *task.Task) { x.Pinned = *p.Pinned }, "pinned")
+	}
+	return nil
+}
+
+// skip leaves out the occurrence occ of series t (the web's task.skipOccurrence), or ends t the day before it (task.deleteRepeat's
+// “all future”). plain: the patch names neither an occurrence nor a scope, so the current one is meant.
+func (u *update) skip(i int, t task.Task, isSeries, current bool, occ string, plain bool, scope string) error {
+	last := errors.New("nothing would be left of it: use move_to_trash, where it can be restored")
+	switch {
+	case !isSeries:
+		return errors.New("skip is for a repeating task: use move_to_trash")
+	case scope == "all" && !plain:
+		return errors.New("skip is about one occurrence, or it and the following ones; for the whole task use move_to_trash")
+	case scope == "following":
+		e, ok := repeat.EndBefore(t, occ)
+		if !ok || current {
+			return last
+		}
+		return u.emitAll(i, []repeat.Edit{e})
+	}
+	today, err := u.today(t)
+	if err != nil {
+		return err
+	}
+	edits, _, ok := repeat.SkipOccurrence(u.w, t, occ, today)
+	if !ok {
+		return last
+	}
+	return u.emitAll(i, edits)
+}
+
+// placeBeside puts h right before or after the task the patch names: into that one's list and under its parent first when it is
+// elsewhere, then with a key between its neighbours there (the web's task-move).
+func (u *update) placeBeside(ctx context.Context, i int, h task.Task, p TaskPatch) error {
+	arg, isAfter, err := beside(p.Before, p.After)
+	if err != nil {
+		return err
+	}
+	id, err := uuid.Parse(arg)
+	target, ok := u.w.rows[id]
+	switch {
+	case err != nil || !ok:
+		return noTask(arg)
+	case target.DeletedAt != nil:
+		return errors.New("the task to put it beside is in Trash")
+	case id == h.ID:
+		return errors.New("it cannot stand beside itself")
+	case u.w.above(h.ID, id):
+		return errors.New("a task cannot go under itself or one of its subtasks")
+	}
+	if target.ListID != h.ListID || !sameParent(target.ParentTaskID, h.ParentTaskID) {
+		if p.List != nil || p.Parent != nil {
+			return errors.New("the task to put it beside is not there: leave out list and parent")
+		}
+		list, parent := target.ListID.String(), ""
+		if target.ParentTaskID != nil {
+			parent = target.ParentTaskID.String()
+			err = u.move(i, h, nil, &parent)
+		} else {
+			err = u.move(i, h, &list, &parent)
+		}
+		if err != nil {
+			return err
+		}
+		h = u.w.rows[h.ID]
+	}
+	q1 := q.AssistantSiblingsParams{WorkspaceID: pgUUID(u.c.WorkspaceID), ListIds: []pgtype.UUID{}, ParentIds: []pgtype.UUID{}}
+	if target.ParentTaskID != nil {
+		q1.ParentIds = append(q1.ParentIds, pgUUID(*target.ParentTaskID))
+	} else {
+		q1.ListIds = append(q1.ListIds, pgUUID(target.ListID))
+	}
+	rows, err := u.t.q.AssistantSiblings(ctx, q1)
+	if err != nil {
+		return broken{fmt.Errorf("neighbours: %w", err)}
+	}
+	// As stored, but for what the call has moved so far.
+	var set []keyed
+	for _, r := range rows {
+		if _, ok := u.w.rows[r.ID.Bytes]; !ok {
+			set = append(set, keyed{r.ID.Bytes, r.SortKey})
+		}
+	}
+	for _, r := range u.w.rows {
+		if r.DeletedAt == nil && sameParent(r.ParentTaskID, target.ParentTaskID) && (target.ParentTaskID != nil || r.ListID == target.ListID) {
+			set = append(set, keyed{r.ID, r.SortKey})
+		}
+	}
+	slices.SortFunc(set, func(a, b keyed) int { return cmp.Or(strings.Compare(a.key, b.key), bytes.Compare(a.id[:], b.id[:])) })
+	keys := dropKeys(set, h.ID, id, isAfter)
+	var others []pgtype.UUID
+	for other := range keys {
+		if _, ok := u.w.rows[other]; !ok {
+			others = append(others, pgUUID(other))
+		}
+	}
+	if len(others) > 0 {
+		full, err := u.t.q.AssistantTasksByIDs(ctx, q.AssistantTasksByIDsParams{WorkspaceID: pgUUID(u.c.WorkspaceID), Ids: others})
+		if err != nil {
+			return broken{fmt.Errorf("neighbours: %w", err)}
+		}
+		for _, r := range full {
+			if err := u.w.load(r.Task); err != nil {
+				return broken{err}
+			}
+		}
+	}
+	for _, k := range set {
+		if key, ok := keys[k.id]; ok && k.id != h.ID {
+			if err := u.set(i, k.id, func(x *task.Task) { x.SortKey = key }, "sort_key"); err != nil {
+				return err
+			}
+		}
+	}
+	if key, ok := keys[h.ID]; ok {
+		return u.setField(i, h.ID, func(x *task.Task) { x.SortKey = key }, "sort_key")
 	}
 	return nil
 }
@@ -1208,7 +1372,7 @@ func (u *update) today(t task.Task) (recurrence.Day, error) {
 
 // closeOccurrence closes the occurrence occ ("" = the current one) of series t as st (repeat.CloseOccurrence): a
 // closed copy, which the rest of the patch changes, and the series' exdate or advance; at the last occurrence the task
-// itself closes. It answers the task holding the occurrence.
+// itself closes. The copy is no step of a goal measured by its steps (ADR 0100, the web's closeOccurrence). It answers the task holding the occurrence.
 func (u *update) closeOccurrence(i int, t task.Task, occ string, st task.Status) (uuid.UUID, error) {
 	today, err := u.today(t)
 	if err != nil {
@@ -1221,6 +1385,14 @@ func (u *update) closeOccurrence(i int, t task.Task, occ string, st task.Status)
 	edits, _, ok := repeat.CloseOccurrence(u.w, t, occ, copyID, today, closedOf(st))
 	if !ok {
 		return uuid.Nil, fmt.Errorf("%s is not an occurrence of this task (get_agenda lists them)", clip(occ))
+	}
+	if t.GoalID != nil && u.goalsBySteps[*t.GoalID] {
+		for k := range edits {
+			if edits[k].Op == planner.OpCreate && edits[k].Link == nil && edits[k].Task.ID == copyID {
+				edits[k].Task.GoalID = nil
+				edits[k].Paths = slices.DeleteFunc(slices.Clone(edits[k].Paths), func(p string) bool { return p == "goal_id" })
+			}
+		}
 	}
 	return u.withCopy(i, t.ID, copyID, edits)
 }
@@ -1740,6 +1912,8 @@ func writePaths(dst *task.Task, src task.Task, paths []string) error {
 			dst.Cover = src.Cover
 		case "goal_id":
 			dst.GoalID = src.GoalID
+		case "pinned":
+			dst.Pinned = src.Pinned
 		default:
 			return fmt.Errorf("no projection of the path %q", p)
 		}

@@ -2,6 +2,7 @@ import { Extension } from "@tiptap/core";
 import type { Node as PMNode } from "@tiptap/pm/model";
 import { Plugin, PluginKey, TextSelection, type EditorState, type Transaction } from "@tiptap/pm/state";
 import { Decoration, DecorationSet, type EditorView } from "@tiptap/pm/view";
+import { t as tr } from "../../core/i18n";
 import { foldKeys, hiddenBlocks } from "../../model/heading-folds";
 
 // Folded headings (owner 2026-11-24, `model/heading-folds.ts`): a top-level heading with something
@@ -104,7 +105,7 @@ function chevron(folded: boolean) {
     b.className = "fold-toggle";
     b.contentEditable = "false";
     b.tabIndex = -1;
-    b.setAttribute("aria-label", folded ? "Expand section" : "Collapse section");
+    b.setAttribute("aria-label", folded ? tr("Expand section") : tr("Collapse section"));
     b.setAttribute("aria-expanded", String(!folded));
     // The chevron is drawn by the CSS (`.fold-toggle::after`), pointing down when open, right when folded.
     // The caret stays where it is: the press neither focuses the button nor moves the selection.

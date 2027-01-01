@@ -1,4 +1,7 @@
+import { tn } from "../../core/i18n";
+import type { Goal } from "../../core/pb/todopia/sync/v1/entities_pb";
 import { roundValue } from "../../model/goal-edit";
+import { HUES, type Hue } from "../../model/list";
 
 // The create / edit dialog's rules (goals spec §4.1, §6.4) on values rounded to 2 decimals, as the goal step stores them.
 
@@ -22,15 +25,15 @@ export function addMilestone(ms: readonly number[], v: number | undefined, start
 }
 
 /** What the dialog says when a change of start or target leaves `n` milestones outside. */
-export const droppedNote = (n: number): string => `${n} milestone${n === 1 ? " no longer fits" : "s no longer fit"} and will be removed`;
+export const droppedNote = (n: number): string => tn(n, "{n} milestone no longer fits and will be removed", "{n} milestones no longer fit and will be removed");
 
-/** `iso` (`YYYY-MM-DD`) moved by `months`, the day clamped to the target month's last (Jan 31 + 1 month = Feb 28). */
-export function addMonths(iso: string, months: number): string {
-  const [y, m, d] = iso.split("-").map(Number) as [number, number, number];
-  const first = new Date(Date.UTC(y, m - 1 + months, 1));
-  const last = new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth() + 1, 0)).getUTCDate();
-  first.setUTCDate(Math.min(d, last));
-  return first.toISOString().slice(0, 10);
+/** The hue after the newest goal's (a goal without a life area has no colour of its own to take); blue for the first. */
+export function hueAfterNewest(goals: Iterable<Goal>): Hue {
+  const at = (g: Goal) => (g.createdAt === undefined ? Infinity : Number(g.createdAt.seconds));
+  let newest: Goal | undefined;
+  for (const g of goals) if (newest === undefined || at(g) > at(newest) || (at(g) === at(newest) && g.id > newest.id)) newest = g;
+  const i = newest === undefined ? -1 : (HUES as readonly string[]).indexOf(newest.color);
+  return HUES[(i + 1) % HUES.length]!;
 }
 
 /** A typed unit: a leading `$` is the number's prefix ("$ per hour" → `$` and "per hour"), the rest the unit. */

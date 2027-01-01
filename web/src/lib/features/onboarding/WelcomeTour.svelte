@@ -1,29 +1,47 @@
 <script lang="ts">
   import { onMount, untrack } from "svelte";
   import { MediaQuery } from "svelte/reactivity";
+  import { t } from "../../core/i18n";
+  import { site } from "../../core/site";
   import type { Commands } from "../../commands";
   import { Button, Dialog, Icon, IconButton } from "../../ui";
   import { APP, viewOf, type Zoom } from "./camera";
-  import { TOUR_SCENES, type TourScene } from "./scenes";
+  import { CHILL_SCENES, TOUR_SCENES, type Piece, type TourScene } from "./scenes";
 
   // The welcome tour (onboarding spec §3, owner 2026-12-23): the landing's window in a modal. Tabs over the real app, which plays
   // one scene after another (`/app/demo#scene=<id>` in a frame, `src/app/demo/scenes`) in the theme on screen; a picked tab plays
-  // at once. It is to be watched: the frame takes no press, or a person would add tasks to a demo and lose them. Every way of
+  // at once. It is to be watched: the frame takes no press, or a person would add tasks to a demo and lose them.
+  // Each site has scenes of its own (ADR 0111): Chill Planner's show what its buyer has. Every way of
   // closing it (Start planning, ×, Esc, the scrim, a scene's button) runs `onboarding.done` first, then `onclose`, then the button's command.
-  let { commands, theme, onclose }: { commands: Commands; theme: string; onclose: () => void } = $props();
+  let {
+    commands,
+    theme,
+    onclose,
+    money,
+    tour = site.key === "chill" ? CHILL_SCENES : TOUR_SCENES,
+  }: {
+    commands: Commands;
+    theme: string;
+    onclose: () => void;
+    /** The month's money with a sample in it, a piece of another feature: `app` hands it in. */
+    money?: () => Promise<Piece>;
+    tour?: readonly TourScene[];
+  } = $props();
 
   const titleId = $props.id();
   const panelId = `${titleId}-panel`;
   const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
   // Followed while the tour is open: a tablet turns, a window grows.
   const phone = new MediaQuery("max-width: 767.98px");
-  const scenes = $derived(TOUR_SCENES.filter((s) => !phone.current || !s.wide));
+  const scenes = $derived(tour.filter((s) => !phone.current || !s.wide));
   // The scenes play in the theme the tour opened in; the Shortcuts one tries another on.
   const look = untrack(() => theme);
   const other = look === "blossom" ? "nordic" : "blossom";
   const ZOOM_MS = 900;
   /** The frame before fades under the new one this long, then goes. */
   const FADE_MS = 320;
+  /** The next scene loads this long before one that does not say that it is closing ends. */
+  const LOAD_AHEAD_MS = 1500;
 
   /** A scene in its own frame: `shown` on the stage, `coming` loading behind it. */
   interface Frame {
@@ -37,14 +55,16 @@
   const els: Record<number, HTMLIFrameElement> = {};
   let nextKey = 0;
 
-  let scene = $state.raw(TOUR_SCENES[0]!);
+  let scene = $state.raw(untrack(() => tour[0]!));
+  let piece = $state.raw<Piece>();
+  const Shown = $derived(piece?.component);
   let step = $state(0);
   let playing = $state(false);
   let stage = $state<HTMLDivElement>();
   let tablist = $state<HTMLDivElement>();
-  const cta = $derived(scene.cta && commands.available(scene.cta.command) ? scene.cta : undefined);
-  /** The picture of the first scene, until its frame is there: recorded in the two default themes only. */
-  const poster = $derived(look === "light" || look === "dark" ? `/landing/demo-${look}${phone.current ? "-phone" : ""}.webp` : undefined);
+  const cta = $derived(scene.cta && (("args" in scene.cta) ? commands.available(scene.cta.command, scene.cta.args) : commands.available(scene.cta.command)) ? scene.cta : undefined);
+  /** The picture of todopia's first scene, until its frame is there: recorded in the two default themes only. */
+  const poster = $derived(tour === TOUR_SCENES && (look === "light" || look === "dark") ? `/landing/demo-${look}${phone.current ? "-phone" : ""}.webp` : undefined);
 
   /** What of the scene on the stage is over: the scene, and the light filling its tab. Both, and the next one comes. */
   let past = { scene: false, light: false };
@@ -53,7 +73,7 @@
   let timers: ReturnType<typeof setTimeout>[] = [];
 
   const shownEl = () => (shown === undefined ? undefined : els[shown]);
-  const tell = (what: "play" | "stop") => shownEl()?.contentWindow?.postMessage(what, location.origin);
+  const tell = (what: "play" | "stop" | { theme: string }) => shownEl()?.contentWindow?.postMessage(what, location.origin);
 
   // The camera (`camera.ts`): where the frame stands, by its transform alone.
   let pan = 0;
@@ -63,6 +83,8 @@
   /** The styles of the scene's page; none while its document is empty (still loading). */
   const pageStyle = (el: HTMLIFrameElement) => el.contentDocument?.querySelector<HTMLElement>(":root")?.style;
   function place() {
+    // A piece is the app at the size of the frames, or a phone's own.
+    if (stage) stage.style.setProperty("--piece-k", String(phone.current ? 0.85 : stage.clientWidth / APP.width));
     const el = shownEl();
     if (!el || !stage) return;
     const [w, h] = [stage.clientWidth, stage.clientHeight];
@@ -115,6 +137,36 @@
     const old = coming;
     coming = nextKey++;
     frames = [...frames.filter((f) => f.key !== old), { key: coming, scene: s, ready: false }];
+    if (s.piece) void fetchPiece(coming);
+  }
+  /** A piece is ready once it is drawn; one that does not come is passed over. */
+  async function fetchPiece(key: number) {
+    try {
+      piece ??= await money?.();
+    } catch (e) {
+      console.error("tour: a piece did not load", e);
+    }
+    const frame = frames.find((f) => f.key === key);
+    if (key !== coming || !frame) return;
+    frame.ready = true;
+    show();
+  }
+  /** What the tour does for a scene that only stands there: its steps, its dresses, its end. */
+  function lead(key: number, s: TourScene) {
+    const at = (ms: number, then: () => void) => timers.push(setTimeout(() => shown === key && !waiting && then(), ms));
+    s.beats?.forEach((ms, i) =>
+      at(ms, () => {
+        step = i;
+        if (s.dresses) tell({ theme: s.dresses[i] ?? look });
+      }),
+    );
+    if (!s.beats) return;
+    at(s.ms - LOAD_AHEAD_MS, () => coming === undefined && load(beside(1)));
+    if (s.dresses || s.piece)
+      at(s.ms, () => {
+        past.scene = true;
+        ended();
+      });
   }
   /** The scene `by` tabs from this one, round the row. */
   const beside = (by: number) => scenes[(scenes.indexOf(scene) + by + scenes.length) % scenes.length]!;
@@ -132,6 +184,8 @@
     cancelAnimationFrame(gliding);
     gliding = 0;
     zoomed = null;
+    // One that stands still is seen from its beginning: nothing in it leads the camera.
+    if (next.scene.dresses) goal = 0;
     pan = goal;
     place();
     reveal();
@@ -141,7 +195,9 @@
       setTimeout(() => {
         if (shown !== next.key || waiting) return;
         playing = true;
-        tell("play");
+        // One that is only dressed stands still.
+        if (!next.scene.dresses) tell("play");
+        lead(next.key, next.scene);
       }, 100),
     );
   }
@@ -217,7 +273,9 @@
   function finish(then?: TourScene["cta"]) {
     commands.run("onboarding.done");
     onclose();
-    if (then) commands.run(then.command);
+    if (!then) return;
+    if ("args" in then) commands.run(then.command, then.args);
+    else commands.run(then.command);
   }
 
   // The window turned narrow and the scene's tab went with it: no light would fill, so the show starts over.
@@ -249,15 +307,15 @@
 <Dialog labelledby={titleId} width="min(72rem, calc((100dvh - 14.5rem) * 1.6))" padding="none" sheet onclose={() => finish()}>
   <div class="tour" class:playing data-tour>
     <header>
-      <h2 id={titleId}>Welcome to todopia</h2>
-      <IconButton label="Close" onclick={() => finish()}><Icon name="x" /></IconButton>
+      <h2 id={titleId}>{t("Welcome to todopia")}</h2>
+      <IconButton label={t("Close")} onclick={() => finish()}><Icon name="x" /></IconButton>
     </header>
     <!-- The arrows move between the tabs, whichever holds the focus. -->
     <div
       class="tabs"
       role="tablist"
       tabindex="-1"
-      aria-label="Features"
+      aria-label={t("Features")}
       bind:this={tablist}
       onkeydown={(e) => walk(e.key) && e.preventDefault()}
       onanimationend={() => ((past.light = true), ended())}
@@ -280,15 +338,19 @@
     <div class="screen" id={panelId} role="tabpanel" aria-label={scene.label} bind:this={stage}>
       {#if poster}<img class="poster" src={poster} alt="" />{/if}
       {#each frames as f (f.key)}
+        {#if f.scene.piece}
+          <div class="piece" class:on={f.key === shown} data-tour-frame={f.scene.id} inert>{#if Shown}<Shown {...piece?.props} theme={look} />{/if}</div>
+        {:else}
         <iframe
           bind:this={() => els[f.key], (el) => (el ? (els[f.key] = el) : delete els[f.key])}
           class:on={f.key === shown}
           data-tour-frame={f.scene.id}
-          title="todopia: {f.scene.label}"
-          src="/app/demo#scene={f.scene.id}&theme={look}&to={other}"
+          title={t("todopia: {label}", { label: f.scene.label })}
+          src={f.scene.address?.(look) ?? `/app/demo#scene=${f.scene.id}&theme=${look}&to=${other}`}
           tabindex="-1"
           aria-hidden="true"
         ></iframe>
+        {/if}
       {/each}
     </div>
     <footer>
@@ -297,7 +359,7 @@
       </p>
       <div class="actions">
         {#if cta}<Button onclick={() => finish(cta)}>{cta.label}</Button>{/if}
-        <Button variant="primary" onclick={() => finish()}>Start planning</Button>
+        <Button variant="primary" onclick={() => finish()}>{t("Start planning")}</Button>
       </div>
     </footer>
   </div>
@@ -410,6 +472,21 @@
       opacity 300ms ease-out,
       transform var(--zoom-ms, 0ms) cubic-bezier(0.5, 0, 0.12, 1);
   }
+  .piece {
+    position: absolute;
+    top: 0;
+    left: 0;
+    display: grid;
+    width: calc(100% / var(--piece-k, 1));
+    height: calc(100% / var(--piece-k, 1));
+    overflow: hidden;
+    transform: scale(var(--piece-k, 1));
+    transform-origin: 0 0;
+    background: var(--background);
+    opacity: 0;
+    transition: opacity 300ms ease-out;
+  }
+  .piece.on,
   iframe.on {
     opacity: 1;
   }

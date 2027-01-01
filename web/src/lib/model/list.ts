@@ -10,6 +10,7 @@ import {
   type TaskCover,
 } from "../core/pb/todopia/sync/v1/entities_pb";
 import { MutationSchema, type Mutation } from "../core/pb/todopia/sync/v1/sync_pb";
+import { t } from "../core/i18n";
 import { uuidv7 } from "../core/id";
 import type { SyncEngine } from "../sync";
 
@@ -21,6 +22,20 @@ import type { SyncEngine } from "../sync";
 
 export const HUES = ["blue", "green", "red", "orange", "purple", "pink", "amber", "neutral"] as const;
 export type Hue = (typeof HUES)[number];
+
+const HUE_TITLES: Record<Hue, string> = {
+  blue: t("Blue"),
+  green: t("Green"),
+  red: t("Red"),
+  orange: t("Orange"),
+  purple: t("Purple"),
+  pink: t("Pink"),
+  amber: t("Amber"),
+  neutral: t("Neutral"),
+};
+
+/** A hue's name in the UI language ("Blue"): the colour menus' rows. */
+export const hueTitle = (hue: Hue): string => HUE_TITLES[hue];
 
 /** The hue a stored colour renders as: `""` and unknown values are `neutral`. */
 export function hueOf(color: string): Hue {

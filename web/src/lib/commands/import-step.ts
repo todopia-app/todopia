@@ -1,3 +1,4 @@
+import { t } from "../core/i18n";
 import { createImportClient, errorText, type ImportClient } from "../imports/client";
 import { undoConfirm, undoDoneText } from "../imports/summary";
 import type { CommandArgs, CommandContext, EffectOutcome } from "./types";
@@ -16,7 +17,7 @@ export async function undoStep(ctx: CommandContext, a: CommandArgs["import.undo"
   const ws = ctx.account.account?.workspaceId;
   if (ws === undefined) return { ok: false, error: "unavailable" };
   const { title, body } = undoConfirm(a.counts);
-  if (!(await ctx.ui.confirm({ title, body, confirmLabel: "Delete for good", danger: true }))) return cancelled;
+  if (!(await ctx.ui.confirm({ title, body, confirmLabel: t("Delete for good"), danger: true }))) return cancelled;
   const r = await client.undo(ws, a.runId);
   if (r.ok) {
     ctx.ui.notify({ message: undoDoneText(r.value) });

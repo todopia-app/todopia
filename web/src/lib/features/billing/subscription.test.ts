@@ -9,9 +9,23 @@ const NOW = Date.UTC(2026, 11, 5, 12);
 const DAY = 86_400_000;
 const END = NOW + 31 * DAY;
 const OFFER: Offer = { lifetime: { open: true, price: 49, next: 59, left: 20, founders: 5 }, pass: { usd: 29 }, currency: "USD" };
-const acc = (o: Partial<Access>): Access => ({ plan: Plan.TRIAL, accessUntilMs: NOW + 9 * DAY, renews: false, paymentFailed: false, canEdit: true, trialDaysLeft: 9, billing: true, ...o });
+const acc = (o: Partial<Access>): Access => ({ plan: Plan.TRIAL, accessUntilMs: NOW + 9 * DAY, fullUntilMs: null, level: "full", renews: false, paymentFailed: false, canEdit: true, trialDaysLeft: 9, billing: true, ...o });
 
 describe("planCard", () => {
+  it("before anything is bought where one pays first: no trial is named (ADR 0111)", () => {
+    const none = acc({ accessUntilMs: NOW - DAY, canEdit: false, trialDaysLeft: null });
+    expect(planCard(none, OFFER, NOW, { codeOnly: true })).toMatchObject({ name: "No plan yet", status: "", actions: ["choose"] });
+  });
+
+  it("Chill: for good, with the upgrade; while its trial runs, until when it has the full version (ADR 0110)", () => {
+    const chill = acc({ plan: Plan.CHILL, accessUntilMs: null, fullUntilMs: NOW - DAY, level: "chill", trialDaysLeft: null });
+    expect(planCard(chill, OFFER, NOW)).toEqual({ name: "Chill", pro: false, price: null, status: "Yours for good", warn: false, actions: ["upgrade"], perks: false });
+    expect(planCard({ ...chill, fullUntilMs: END, level: "full" }, OFFER, NOW).status).toBe(`Yours for good. You have the full version until ${dateOf(END)}.`);
+    // A year that ended on an account with Chill is Chill again; one that runs says its end.
+    expect(planCard({ ...chill, plan: Plan.YEAR_PASS }, OFFER, NOW).name).toBe("Chill");
+    expect(planCard({ ...chill, plan: Plan.YEAR_PASS, fullUntilMs: END, level: "full" }, OFFER, NOW).status).toBe(`Until ${dateOf(END)}`);
+  });
+
   it("a year pass, running: one-time, its end, another year and Lifetime (ADR 0088)", () => {
     expect(planCard(acc({ plan: Plan.YEAR_PASS, accessUntilMs: END, trialDaysLeft: null }), OFFER, NOW)).toEqual({
       name: "Year pass",

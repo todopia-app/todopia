@@ -14,6 +14,7 @@
 </script>
 
 <script lang="ts">
+  import { t } from "../../core/i18n";
   import { formatTimeRange } from "../../core/time";
   import { MIN_PACK_MIN } from "../../model/calendar";
   import type { Hue } from "../../model/list";
@@ -74,8 +75,8 @@
   const placed = $derived(shape && (range ? shape.kind === "header" : shape.kind === "grid") ? shape : undefined);
   const text = $derived(shape ? rangeText(shape, hour12) : "");
   const label = $derived.by(() => {
-    if (!shape) return "New task";
-    return shape.kind === "grid" ? `New task, ${daysText(shape)}, ${text}` : `New task, ${text}${shape.time === undefined ? ", all day" : ""}`;
+    if (!shape) return t("New task");
+    return shape.kind === "grid" ? t("New task, {days}, {time}", { days: daysText(shape), time: text }) : shape.time === undefined ? t("New task, {days}, all day", { days: text }) : t("New task, {days}", { days: text });
   });
   const y = $derived(placed?.kind === "grid" && !isIdentity(axis) ? place(axis, placed.start) : undefined);
   const y2 = $derived(
@@ -174,7 +175,7 @@
           class="field"
           data-task-title
           aria-label={label}
-          placeholder="New task"
+          placeholder={t("New task")}
           autocomplete="off"
           spellcheck="false"
           {onkeydown}
@@ -191,7 +192,7 @@
         class="field"
         data-task-title
         aria-label={label}
-        placeholder="New task"
+        placeholder={t("New task")}
         autocomplete="off"
         spellcheck="false"
         {onkeydown}

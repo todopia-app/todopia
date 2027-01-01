@@ -11,7 +11,7 @@ import { isClosed } from "./task";
 
 // Goal and check-in builders and the read rule (goals spec §4, ADR 0069). Builders mirror
 // `server/internal/sync/entity/goal.go` (mask paths `title, color, unit, prefix, start_value, start_date, target_value,
-// deadline, milestones, sort_key`) and `goal_checkin.go` (`goal_id` on CREATE only, then `date, value, source`), and leave
+// deadline, milestones, sort_key, measure, why, area`) and `goal_checkin.go` (`goal_id` on CREATE only, then `date, value, source`), and leave
 // `clientMutId` (and, on a DELETE, `trashBatchId`) empty for the command runner. A check-in is never trashed on its own:
 // deleting one is a PURGE (as a link, ADR 0007); it goes to the trash and back with its goal's batch. Reached only through
 // lazy chunks, never by the shell (`scripts/check-entry.mjs` `goalStepSources`): the goal commands' step
@@ -45,6 +45,9 @@ const PATHS: readonly (readonly [keyof GoalPatch, string])[] = [
   ["deadline", "deadline"],
   ["milestones", "milestones"],
   ["sortKey", "sort_key"],
+  ["measure", "measure"],
+  ["why", "why"],
+  ["area", "area"],
 ];
 
 /** The patch value and mask of the goal fields `p` gives (a milestones array is copied: the caller's stays its own). */
@@ -167,6 +170,27 @@ export function setStepKey(t: Task, key: string): Mutation {
     patch: { case: "task", value: create(TaskSchema, { id: t.id, goalSortKey: key }) },
     mask: { paths: ["goal_sort_key"] },
   });
+}
+
+/**
+ * How much one press of a goal's − or + moves its number: the round number (1, 2, 5 × 10^k) nearest to 1 % of the way (1 km
+ * of 100, $50 of $4,200), never below 1 for a goal whose numbers are whole.
+ */
+export function pressSize(g: Goal, current: number): number {
+  const want = Math.abs(g.targetValue - g.startValue) / 100;
+  if (!(want > 0) || !Number.isFinite(want)) return 1;
+  const k = 10 ** Math.floor(Math.log10(want));
+  const size = [1, 2, 5, 10].map((n) => roundValue(n * k)).reduce((a, b) => (Math.abs(b - want) < Math.abs(a - want) ? b : a));
+  const isWhole = [g.startValue, g.targetValue, current, ...g.milestones].every(Number.isInteger);
+  return Math.max(isWhole ? 1 : 0.01, size);
+}
+
+/** The goal's number after one press (`by`: 1 toward the target, −1 back), stopping at the target and at the start. */
+export function pressed(g: Goal, current: number, by: 1 | -1): number {
+  const dir = Math.sign(g.targetValue - g.startValue) || 1;
+  const next = roundValue(current + dir * by * pressSize(g, current));
+  const end = by === 1 ? g.targetValue : g.startValue;
+  return dir * by * (next - end) > 0 ? end : next;
 }
 
 const cmp = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);

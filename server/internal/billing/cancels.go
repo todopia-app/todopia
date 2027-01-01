@@ -83,13 +83,20 @@ func cancelBackoff(attempt int) time.Duration {
 	return d
 }
 
-// RunCancels drains the cancel outbox at once and every cancelTick until ctx ends (cmd/server, billing on).
+// RunCancels drains the cancel outbox, the refunds of second payments and the mails of purchases that wait (guest.go) at
+// once and every cancelTick until ctx ends (cmd/server, billing on).
 func (s *Service) RunCancels(ctx context.Context) {
 	t := time.NewTicker(cancelTick)
 	defer t.Stop()
 	for {
 		if _, err := s.DrainCancels(ctx); err != nil && ctx.Err() == nil {
 			s.d.Log.WarnContext(ctx, "billing: cancel outbox pass", "err", err)
+		}
+		if err := s.DrainRefunds(ctx); err != nil && ctx.Err() == nil {
+			s.d.Log.WarnContext(ctx, "billing: refund outbox pass", "err", err)
+		}
+		if err := s.DrainGuestMails(ctx); err != nil && ctx.Err() == nil {
+			s.d.Log.WarnContext(ctx, "billing: purchase mail pass", "err", err)
 		}
 		select {
 		case <-ctx.Done():

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from "../../core/i18n";
   import { appIconName, appIconUrl, type AppIconStyle } from "../../ui/theme-icon";
 
   // The app icon's style tiles (app icons spec 2026-11-29 §4): tiles straight on the card, the size and the
@@ -30,7 +31,7 @@
   }
 </script>
 
-<div class="tiles" role="radiogroup" aria-label="App icon">
+<div class="tiles" role="radiogroup" aria-label={t("App icon")}>
   {#each options as o, i (o.value)}
     {@const checked = o.value === value}
     <button

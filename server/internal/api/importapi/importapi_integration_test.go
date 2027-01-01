@@ -874,3 +874,32 @@ func TestImportNoAccess402(t *testing.T) {
 	e.setAccessUntil(nil)
 	jsonBody[run.UndoResult](t, e.undo(ran.ID.String()), 200)
 }
+
+// setChill writes the workspace's entitlement at the Chill level: access without an end, the full version over (ADR 0110).
+func (e *env) setChill(fullUntil time.Time) {
+	e.t.Helper()
+	if _, err := e.pool.Exec(e.ctx, `INSERT INTO entitlement (id, workspace_id, user_id, plan, full_until) VALUES ($1, $2, $1, 'chill', $3)
+		ON CONFLICT (id) DO UPDATE SET plan = 'chill', access_until = NULL, full_until = EXCLUDED.full_until`, e.user, e.ws, fullUntil); err != nil {
+		e.t.Fatal(err)
+	}
+}
+
+// At the Chill level an import answers 402 full_version and changes nothing, from every source; the preview stays open,
+// and what was imported before can still be undone. While the full version runs, Chill imports.
+func TestImportChill402(t *testing.T) {
+	t.Parallel()
+	basic := fixture(t, "basic.csv")
+	e := newEnv(t)
+	e.setChill(t0)
+	jsonBody[plan.Summary](t, e.preview(basic), 200)
+	e.setChill(t0.Add(time.Hour))
+	ran := jsonBody[run.Run](t, e.importFile(basic), 200)
+	e.setChill(t0) // the full version ends at full_until itself
+	tasks := e.count("task")
+	wantError(t, e.importFile(basic), 402, "full_version")
+	wantError(t, e.todoist(""), 402, "full_version")
+	if e.count("task") != tasks || e.count("import_run") != 1 {
+		t.Fatal("a refused import wrote")
+	}
+	jsonBody[run.UndoResult](t, e.undo(ran.ID.String()), 200)
+}

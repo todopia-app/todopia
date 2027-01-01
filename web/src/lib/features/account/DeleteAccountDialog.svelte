@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount } from "svelte";
+  import { t } from "../../core/i18n";
   import type { Commands } from "../../commands";
   import { messageFor } from "../../commands/messages";
   import { Dialog } from "../../ui";
@@ -27,15 +28,15 @@
   });
 </script>
 
-<Dialog title="Delete account" onclose={() => !busy && onclose()}>
+<Dialog title={t("Delete account")} onclose={() => !busy && onclose()}>
   <div class="content">
     {#if sendError}<p role="alert" class="error">{sendError}</p>{/if}
     <CodeStep
       {email}
-      intro="This permanently deletes your account and all its tasks on every device. We sent a code to {email}."
+      intro={t("This permanently deletes your account and all its tasks on every device. We sent a code to {email}.", { email })}
       danger
       bind:busy
-      submitLabel="Delete forever"
+      submitLabel={t("Delete forever")}
       submit={async (code) => toResult(await settle(commands.run("account.confirmDelete", { code })))}
       resend={async () => toResult(await send())}
       onSignedIn={() => {}}

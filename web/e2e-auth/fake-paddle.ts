@@ -23,6 +23,7 @@ export const FAKE_PADDLE = {
   priceYearly: "pri_fake_yearly",
   priceYearPass: "pri_fake_year_pass",
   lifetimeProduct: "pro_fake_lifetime",
+  priceChill: "pri_fake_chill",
 } as const;
 
 /** The URL the production build loads Paddle.js from (`lib/billing/paddle.ts`). */
@@ -142,9 +143,9 @@ export async function routePaddleJs(context: BrowserContext): Promise<void> {
 }
 
 /** A `transaction.completed` event for a recorded checkout, as Paddle sends it once the buyer has paid. */
-export function transactionCompleted(t: FakeTransaction): string {
+export function transactionCompleted(t: FakeTransaction, catalogAmount = "0"): string {
   const item = t.body.items[0];
-  const amount = item?.price?.unit_price.amount ?? "0";
+  const amount = item?.price?.unit_price.amount ?? catalogAmount;
   const now = new Date().toISOString();
   return JSON.stringify({
     event_id: `evt_fake_${randomUUID()}`,

@@ -24,6 +24,9 @@ type Facts struct {
 	Subs     []Sub
 	// Passes are the payment times of the account's paid, unrefunded year passes (pay once, ADR 0088), in any order.
 	Passes []time.Time
+	// Chill is a paid, unrefunded Chill purchase (ADR 0110): access without an end at the Chill level, under whatever
+	// gives the full version.
+	Chill bool
 }
 
 // Sub is one Paddle subscription as last seen.
@@ -39,8 +42,11 @@ type Sub struct {
 // Result is the entitlement row's computed part.
 type Result struct {
 	Plan pb.Plan
-	// AccessUntil nil = no end (LIFETIME, UNLIMITED).
-	AccessUntil   *time.Time
+	// AccessUntil nil = no end (LIFETIME, UNLIMITED, an account with Chill).
+	AccessUntil *time.Time
+	// FullUntil is the end of the full version of an account with Chill, whose access goes on after it (ADR 0110); nil =
+	// full for as long as there is access.
+	FullUntil     *time.Time
 	Renews        bool
 	PaymentFailed bool
 }
@@ -51,7 +57,24 @@ type Result struct {
 // active / trialing / past_due last to the period's end (+ PastDueGrace while past_due, which also sets
 // PaymentFailed) and renew unless a cancel is scheduled; canceled lasts to its cancel_at (else its period's end) and
 // does not renew; paused, any other status, an unknown product or a missing end give no access.
+//
+// A paid Chill (ADR 0110) goes under all of it: what gives the full version wins while it runs, and its end becomes
+// FullUntil instead of AccessUntil, so the account falls back to Chill with its access. The plan stays what was paid for;
+// on a trial, which nobody paid, it is CHILL.
 func Compute(f Facts) Result {
+	r := full(f)
+	if !f.Chill || r.AccessUntil == nil {
+		return r
+	}
+	r.FullUntil, r.AccessUntil = r.AccessUntil, nil
+	if r.Plan == pb.Plan_PLAN_TRIAL {
+		r.Plan = pb.Plan_PLAN_CHILL
+	}
+	return r
+}
+
+// full is the full version's access, as if the account had no Chill.
+func full(f Facts) Result {
 	if !f.Enabled {
 		return Result{Plan: pb.Plan_PLAN_UNLIMITED}
 	}

@@ -1,7 +1,8 @@
+import { t as tr } from "../../core/i18n";
 import type { Tag, Task, TaskTag } from "../../core/pb/todopia/sync/v1/entities_pb";
 import { compareOrder } from "../../core/order";
 import { uuidv7 } from "../../core/id";
-import { HUES } from "../../model/list";
+import { HUES, hueTitle } from "../../model/list";
 import {
   cleanTagName,
   createTag,
@@ -59,10 +60,10 @@ function addTarget(
 export const add: Command<"task.addTag"> = {
   id: "task.addTag",
   title: (ctx, a) => {
-    if ("tagId" in a) return `Add tag ${ctx.engine.tags.get(a.tagId)?.name ?? ""}`.trimEnd();
+    if ("tagId" in a) return tr("Add tag {name}", { name: ctx.engine.tags.get(a.tagId)?.name ?? "" }).trimEnd();
     // The cleaned name, in the spelling of the live tag it would reuse.
     const name = cleanTagName(a.name);
-    return `Add tag "${name !== null ? (findTagByName(ctx.engine, name)?.name ?? name) : a.name}"`;
+    return tr('Add tag "{name}"', { name: name !== null ? (findTagByName(ctx.engine, name)?.name ?? name) : a.name });
   },
   when: (ctx, a) => addTarget(ctx, a) !== undefined,
   run: (ctx, a) => {
@@ -81,7 +82,7 @@ export const add: Command<"task.addTag"> = {
 
 export const unlink: Command<"task.removeTag"> = {
   id: "task.removeTag",
-  title: (ctx, a) => `Remove tag ${ctx.engine.tags.get(a.tagId)?.name ?? ""}`.trimEnd(),
+  title: (ctx, a) => tr("Remove tag {name}", { name: ctx.engine.tags.get(a.tagId)?.name ?? "" }).trimEnd(),
   when: (ctx, a) => liveTask(ctx, a.id) !== undefined && linkOf(ctx, a.id, a.tagId) !== undefined,
   run: (ctx, a) => {
     const link = liveTask(ctx, a.id) === undefined ? undefined : linkOf(ctx, a.id, a.tagId);
@@ -122,7 +123,7 @@ export function retagMutations(ctx: CommandContext, a: { id: string; from: strin
 
 export const retag: Command<"task.retag"> = {
   id: "task.retag",
-  title: "Change tag",
+  title: tr("Change tag"),
   when: (ctx, a) => (a.to === null || liveTag(ctx, a.to) !== undefined) && retagItems(ctx, a).length > 0,
   run: (ctx, a) => {
     // One step for every item (a Tag-mode group drop, multi-selection spec §7): each from its own row's tag;
@@ -140,7 +141,7 @@ export const retag: Command<"task.retag"> = {
 export const startRename: Command<"tag.startRename"> = {
   id: "tag.startRename",
   input: true,
-  title: "Rename tag",
+  title: tr("Rename tag"),
   when: (ctx, a) => liveTag(ctx, a.id) !== undefined,
   run: (ctx, a) => {
     ctx.ui.focus({ kind: "tagName", id: a.id });
@@ -161,7 +162,7 @@ function renameTo(ctx: CommandContext, id: string, name: string): string | undef
 
 export const rename: Command<"tag.rename"> = {
   id: "tag.rename",
-  title: "Rename tag",
+  title: tr("Rename tag"),
   when: (ctx, a) => renameTo(ctx, a.id, a.name) !== undefined,
   run: (ctx, a) => {
     const tag = liveTag(ctx, a.id);
@@ -172,7 +173,7 @@ export const rename: Command<"tag.rename"> = {
 
 export const setColor: Command<"tag.setColor"> = {
   id: "tag.setColor",
-  title: (_ctx, a) => a.color.charAt(0).toUpperCase() + a.color.slice(1),
+  title: (_ctx, a) => hueTitle(a.color),
   // Available for the current hue too: the Colour menu shows all eight, the current one checked.
   when: (ctx, a) => liveTag(ctx, a.id) !== undefined && (HUES as readonly string[]).includes(a.color),
   run: (ctx, a) => {
@@ -182,7 +183,7 @@ export const setColor: Command<"tag.setColor"> = {
 };
 
 function trashed(ctx: CommandContext, tag: Tag) {
-  ctx.ui.notify({ message: "Tag deleted", action: { label: "Undo", command: "app.undo" } });
+  ctx.ui.notify({ message: tr("Tag deleted"), action: { label: tr("Undo"), command: "app.undo" } });
   return { kind: "data" as const, mutations: [trashTag(tag)] };
 }
 
@@ -196,7 +197,7 @@ function taggedCount(ctx: CommandContext, tagId: string): number {
 export const remove: Command<"tag.delete"> = {
   id: "tag.delete",
   input: true,
-  title: "Delete tag",
+  title: tr("Delete tag"),
   danger: true,
   when: (ctx, a) => liveTag(ctx, a.id) !== undefined,
   run: (ctx, a) => {
@@ -212,7 +213,7 @@ export const remove: Command<"tag.delete"> = {
 
 export const trash: Command<"tag.trash"> = {
   id: "tag.trash",
-  title: "Delete tag",
+  title: tr("Delete tag"),
   danger: true,
   internal: true,
   when: (ctx, a) => liveTag(ctx, a.id) !== undefined,

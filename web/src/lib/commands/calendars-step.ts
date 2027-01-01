@@ -1,3 +1,4 @@
+import { t } from "../core/i18n";
 import { createCalendarsClient, type CalendarsClient, type LinkOutcome } from "../calendars/client";
 import { CalendarProvider } from "../core/pb/todopia/sync/v1/entities_pb";
 import { isLink, serviceName } from "../model/calendar-providers";
@@ -18,10 +19,10 @@ export async function refreshStep(ctx: CommandContext, a: CommandArgs["calendars
   const ids = a.account !== undefined ? [a.account] : ctx.engine.calendarAccounts().map((x) => x.id);
   const outcomes = await Promise.all(ids.map((id) => client.refresh(ws, id)));
   if (outcomes.some((o) => o !== "ok" && o !== "rate_limited")) {
-    ctx.ui.notify({ tone: "error", message: "Couldn't refresh calendars. Check your connection and try again." });
+    ctx.ui.notify({ tone: "error", message: t("Couldn't refresh calendars. Check your connection and try again.") });
     return unavailable;
   }
-  if (outcomes.includes("rate_limited")) ctx.ui.notify({ message: "Calendars were refreshed less than a minute ago." });
+  if (outcomes.includes("rate_limited")) ctx.ui.notify({ message: t("Calendars were refreshed less than a minute ago.") });
   return { ok: true };
 }
 
@@ -52,25 +53,25 @@ export async function disconnectStep(ctx: CommandContext, a: CommandArgs["calend
   const ok = await ctx.ui.confirm(
     link
       ? {
-          title: `Remove ${email}?`,
+          title: t("Remove {name}?", { name: email }),
           // What todopia cannot do from here (spec 2026-12-20 §3.4).
-          body: "Its meetings leave todopia on every device. The link itself keeps working until you stop publishing the calendar where it comes from.",
-          confirmLabel: "Remove",
+          body: t("Its meetings leave todopia on every device. The link itself keeps working until you stop publishing the calendar where it comes from."),
+          confirmLabel: t("Remove"),
           danger: true,
         }
       : {
-          title: `Disconnect ${email}?`,
+          title: t("Disconnect {name}?", { name: email }),
           body:
             account.provider === CalendarProvider.ICLOUD
-              ? "Its calendars and meetings leave todopia on every device. You can then delete the app-specific password at account.apple.com."
-              : "Its calendars and meetings leave todopia on every device. You can connect it again later.",
-          confirmLabel: "Disconnect",
+              ? t("Its calendars and meetings leave todopia on every device. You can then delete the app-specific password at account.apple.com.")
+              : t("Its calendars and meetings leave todopia on every device. You can connect it again later."),
+          confirmLabel: t("Disconnect"),
           danger: true,
         },
   );
   if (!ok) return cancelled;
   const outcome = await client.disconnect(ws, a.account);
   if (outcome === "ok" || outcome === "not_found") return { ok: true };
-  ctx.ui.notify({ tone: "error", message: `Couldn't ${link ? "remove" : "disconnect"} ${email}. Try again.` });
+  ctx.ui.notify({ tone: "error", message: link ? t("Couldn't remove {name}. Try again.", { name: email }) : t("Couldn't disconnect {name}. Try again.", { name: email }) });
   return unavailable;
 }

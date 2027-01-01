@@ -5,6 +5,7 @@
 </script>
 
 <script lang="ts">
+  import { t } from "../../core/i18n";
   import type { CheckoutPlan, Commands } from "../../commands";
   import type { Access } from "../../sync";
 
@@ -34,7 +35,7 @@
       (m) => (Paywall = m.Paywall),
       (error: unknown) => {
         console.warn("billing: the paywall's chunk did not load", error);
-        onfail("Couldn't open the plans. Check your connection and try again.");
+        onfail(t("Couldn't open the plans. Check your connection and try again."));
       },
     );
   });

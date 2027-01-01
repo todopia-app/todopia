@@ -3,8 +3,10 @@ import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
 import { flushSync } from "svelte";
 import "../../ui/tokens.css";
-import type { BillingApi, BillingResult, CheckoutSession, Offer, Product } from "../../billing/api";
+import type { BillingApi, BillingResult, CheckoutSession, Offer, Product, Upgrade } from "../../billing/api";
 import { FRAME_TARGET, type CheckoutEvent, type CheckoutTotals, type Paddle } from "../../billing/paddle";
+import type { Dodo } from "../../billing/dodo";
+import type { DodoSession } from "../../billing/session";
 import type { Commands } from "../../commands";
 import { accessOf, Plan, type Access } from "../../sync";
 import { Cell } from "../../../../test/reactive.svelte";
@@ -15,16 +17,19 @@ import Paywall from "./Paywall.svelte";
 // the entitlement arrives, then the welcome. A fake client, a fake Paddle and fake commands.
 
 const OFFER: Offer = { lifetime: { open: true, price: 59, next: 69, left: 20, founders: 30 }, pass: { usd: 29 }, currency: "USD" };
-const SESSION: CheckoutSession = { transactionId: "txn_1", clientToken: "test_tok", environment: "sandbox", email: "a@b.test" };
+const SESSION: CheckoutSession = { till: "paddle", transactionId: "txn_1", clientToken: "test_tok", environment: "sandbox", email: "a@b.test" };
 const TOTALS: CheckoutTotals = { currency: "USD", subtotal: 59, discount: 0, tax: 11.8, total: 70.8, product: "todopia Founding Lifetime", interval: null };
 const ok = <T,>(value: T): BillingResult<T> => ({ ok: true, value });
 const trial = (o: Partial<Access> = {}): Access => ({ ...accessOf(undefined, 0), plan: Plan.TRIAL, billing: true, accessUntilMs: Date.now() + 9 * 86_400_000, trialDaysLeft: 9, ...o });
 
-async function setup(o: { offer?: BillingResult<Offer>; pendingOffer?: boolean; checkout?: BillingResult<CheckoutSession>; access?: Access; plan?: Product; slowMs?: number; loadMs?: number; dark?: boolean } = {}) {
+async function setup(o: { offer?: BillingResult<Offer>; pendingOffer?: boolean; checkout?: BillingResult<CheckoutSession>; access?: Access; upgrade?: BillingResult<Upgrade>; plan?: Product; slowMs?: number; loadMs?: number; dark?: boolean; first?: boolean } = {}) {
   const access = new Cell<Access>(o.access ?? trial());
   const api = {
     offer: vi.fn(() => (o.pendingOffer ? new Promise<BillingResult<Offer>>(() => {}) : Promise.resolve(o.offer ?? ok(OFFER)))),
+    upgrade: vi.fn(async () => o.upgrade ?? ok({ open: true, amount: 49.01 })),
     checkout: vi.fn(async () => o.checkout ?? ok(SESSION)),
+    receipts: vi.fn(),
+    portal: vi.fn(),
   } satisfies BillingApi;
   let emit: ((e: CheckoutEvent, t?: CheckoutTotals) => void) | undefined;
   const fakePaddle = {} as Paddle;
@@ -43,14 +48,23 @@ async function setup(o: { offer?: BillingResult<Offer>; pendingOffer?: boolean; 
     }),
     close: vi.fn(),
   };
+  const shut = vi.fn();
+  const dodo = {
+    load: vi.fn(async () => ({}) as Dodo),
+    open: vi.fn((_d: Dodo, _s: DodoSession, onEvent: (e: CheckoutEvent, t?: CheckoutTotals) => void) => {
+      targetAtOpen = document.getElementsByClassName(FRAME_TARGET)[0];
+      emit = onEvent;
+      return shut;
+    }),
+  };
   const run = vi.fn(() => "ran");
   const onclose = vi.fn();
   // The mascot's engine: no GPU worth the name here, so its picture stands in (PaywallMascot has its own tests).
   const mascotLoad = () => Promise.resolve({ isSoftwareWebGL: () => true, mountMascot3D: () => null });
   const screen = await render(Paywall, {
-    props: { commands: { run } as unknown as Commands, access: { get current() { return access.value; } }, api, paddle, onclose, plan: o.plan, slowMs: o.slowMs ?? 60_000, loadMs: o.loadMs ?? 15_000, dark: o.dark ?? false, mascotLoad },
+    props: { commands: { run } as unknown as Commands, access: { get current() { return access.value; } }, api, paddle, dodo, onclose, plan: o.plan, slowMs: o.slowMs ?? 60_000, loadMs: o.loadMs ?? 15_000, dark: o.dark ?? false, first: o.first ?? false, mascotLoad },
   });
-  return { screen, api, paddle, run, onclose, access, emit: (e: CheckoutEvent, t?: CheckoutTotals) => emit!(e, t), targetAtOpen: () => targetAtOpen };
+  return { screen, api, paddle, dodo, shut, run, onclose, access, emit: (e: CheckoutEvent, t?: CheckoutTotals) => emit!(e, t), targetAtOpen: () => targetAtOpen };
 }
 
 /** The plans the page offers to choose. */
@@ -414,5 +428,52 @@ describe("Paywall", () => {
     expect(f.borderTopStyle).toBe("none");
     expect(f.backgroundColor).toBe("rgba(0, 0, 0, 0)");
     expect(f.minWidth).toBe("312px");
+  });
+
+  it("an account with Chill pays the difference for Lifetime, as the server says it; Chill is not offered again (ADR 0110)", async () => {
+    const chill = trial({ plan: Plan.CHILL, accessUntilMs: null, fullUntilMs: Date.now() - 1, level: "chill", trialDaysLeft: null });
+    const s = await setup({ access: chill, offer: ok({ ...OFFER, chill: { usd: 9.99 } }) });
+    await expect.element(page.getByRole("heading", { name: "The full version" })).toBeVisible();
+    await expect.element(page.getByRole("radio", { name: /Lifetime/ }).getByText("$49.01")).toBeVisible();
+    expect(document.querySelector('[data-plan="chill"]')).toBeNull();
+    await page.getByRole("button", { name: "Get Lifetime — $49.01" }).click();
+    await vi.waitFor(() => expect(s.api.checkout).toHaveBeenCalledWith("lifetime"));
+  });
+
+  it("where Chill is sold it is one line under the plans, and buys Chill; where it is not, there is none", async () => {
+    const s = await setup({ offer: ok({ ...OFFER, chill: { usd: 9.99 } }) });
+    await page.getByRole("button", { name: "Chill for $9.99, once" }).click();
+    await vi.waitFor(() => expect(s.api.checkout).toHaveBeenCalledWith("chill"));
+    s.screen.unmount();
+    await setup();
+    await expect.element(page.getByRole("heading", { name: "Keep todopia" })).toBeVisible();
+    expect(document.querySelector('[data-plan="chill"]')).toBeNull();
+  });
+
+  it("where Chill is sold first it is a tile, chosen, and the one button buys it (ADR 0111)", async () => {
+    const s = await setup({ offer: ok({ ...OFFER, chill: { usd: 9.99 } }), first: true });
+    await expect.element(page.getByRole("button", { name: "Get Chill — $9.99" })).toBeVisible();
+    await expect.element(page.getByText("7-day money back · Nothing renews by itself")).toBeVisible();
+    expect(offers()).toEqual(["chill", "lifetime", "year-pass"]);
+    await expect.element(radio(/^Chill/)).toBeChecked();
+    await page.getByRole("button", { name: "Get Chill — $9.99" }).click();
+    await vi.waitFor(() => expect(s.api.checkout).toHaveBeenCalledWith("chill"));
+  });
+
+  it("the server says which till it is: Dodo's form in the same view, its completion the same, Paddle asked nothing (ADR 0113)", async () => {
+    const session: CheckoutSession = { till: "dodo", url: "https://test.checkout.dodopayments.com/session/cks_1", mode: "test" };
+    const s = await setup({ checkout: ok(session), first: true, offer: ok({ ...OFFER, chill: { usd: 9.99 } }) });
+    await page.getByRole("button", { name: "Get Chill — $9.99" }).click();
+    await vi.waitFor(() => expect(s.dodo.open).toHaveBeenCalled());
+    expect(s.dodo.open.mock.calls[0]![1]).toEqual(session);
+    expect(s.targetAtOpen()).toBeTruthy();
+    expect(s.paddle.load).not.toHaveBeenCalled();
+    s.emit("checkout.loaded");
+    s.emit("checkout.declined");
+    await expect.element(page.getByText(/^The card was declined and nothing was charged\./)).toBeVisible();
+    expect(s.shut).not.toHaveBeenCalled();
+    s.emit("checkout.completed");
+    await expect.element(page.getByText("Thank you — activating…")).toBeVisible();
+    expect(s.shut).toHaveBeenCalledTimes(1);
   });
 });

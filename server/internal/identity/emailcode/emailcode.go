@@ -1,5 +1,5 @@
 // Package emailcode issues and verifies the 6-digit one-time codes emailed for sign-up,
-// password reset and account deletion.
+// password reset, account deletion and a sign-in without a password.
 //
 // A code lives 15 minutes, five wrong attempts burn it, and a new request replaces it. Only
 // sha256(salt || code) is stored.
@@ -35,6 +35,8 @@ const (
 	Signup Purpose = "signup"
 	Reset  Purpose = "reset"
 	Delete Purpose = "delete"
+	// SignIn is a sign-in by the code alone (ADR 0111).
+	SignIn Purpose = "signin"
 )
 
 const (

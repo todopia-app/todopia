@@ -91,4 +91,14 @@ describe("PaywallMascot", () => {
     await s.unmount();
     expect(e.handle.dispose).toHaveBeenCalled();
   });
+
+  it("a site with a mark of its own shows that, and never fetches the mascot (ADR 0111)", async () => {
+    const e = fakeEngine();
+    const load = vi.fn(e.load);
+    const s = await render(PaywallMascot, { props: { load, mark: "/chill/icon.svg" } });
+    await frames();
+    expect(s.container.querySelector("img")!.getAttribute("src")).toBe("/chill/icon.svg");
+    expect(s.container.querySelectorAll("img, canvas")).toHaveLength(1);
+    expect(load).not.toHaveBeenCalled();
+  });
 });

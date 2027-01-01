@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onDestroy } from "svelte";
+  import { t } from "../../core/i18n";
   import { address, catalog, type AssistantKey, type CatalogEntry } from "../../assistants";
   import { Button, Icon } from "../../ui";
   import AssistantMark from "./AssistantMark.svelte";
@@ -18,7 +19,7 @@
   let picked = $state<AssistantKey>();
   const entry = $derived(entries.find((e) => e.key === picked));
   const other = $derived(entries.find((e) => e.key === "other"));
-  let copied = $state<"" | "Copied.">("");
+  let copied = $state("");
   let copiedKey = $state<"command" | "url" | "message">();
   let copyTimer: ReturnType<typeof setTimeout> | undefined;
   let copyFailed = $state(false);
@@ -44,7 +45,7 @@
     try {
       if (!clipboard) throw new Error("no clipboard");
       await clipboard.writeText(text);
-      copied = "Copied.";
+      copied = t("Copied.");
       copiedKey = key;
       copyTimer = setTimeout(() => {
         copiedKey = undefined;
@@ -65,14 +66,12 @@
 
 <div class="part">
   <div class="head">
-    <h4 class="title">Connect</h4>
+    <h4 class="title">{t("Connect")}</h4>
     <p class="note">
-      An assistant can see your tasks, lists, tags, goals and calendar and, if you let it, create and change tasks, lists and goals and move
-      them to Trash. It can't delete anything for good or touch your settings, account or plan. Everything it changes shows up
-      here and can be undone.
+      {t("An assistant can see your tasks, lists, tags, goals and calendar and, if you let it, create and change tasks, lists and goals and move them to Trash. It can't delete anything for good or touch your settings, account or plan. Everything it changes shows up here and can be undone.")}
     </p>
   </div>
-  <div class="tiles" role="group" aria-label="Assistants">
+  <div class="tiles" role="group" aria-label={t("Assistants")}>
     {#each entries as e (e.key)}
       {#if e.key !== "other"}
         <button type="button" class="tile" aria-pressed={picked === e.key} onclick={() => pick(e)}>
@@ -84,7 +83,7 @@
   </div>
   {#if other}
     <button type="button" class="another" aria-pressed={picked === other.key} onclick={() => pick(other)}>
-      <span class="plus" aria-hidden="true">+</span>Another app
+      <span class="plus" aria-hidden="true">+</span>{t("Another app")}
     </button>
   {/if}
 
@@ -102,35 +101,35 @@
           <div class="copyable">
             <pre class="code commands">{#each command.split("\n") as line, i (i)}{i > 0 ? "\n" : ""}<span class="line">{line}</span>{/each}</pre>
             <button type="button" class="copy-btn" class:done={copiedKey === "command"} onclick={() => copy(command, "command")}>
-              {#if copiedKey === "command"}<Icon name="check" size={13} />Copied{:else}Copy<span class="sr">{command.includes("\n") ? " the commands" : " the command"}</span>{/if}
+              {#if copiedKey === "command"}<Icon name="check" size={13} />{t("Copied")}{:else}<span aria-hidden="true">{t("Copy")}</span><span class="sr">{command.includes("\n") ? t("Copy the commands") : t("Copy the command")}</span>{/if}
             </button>
           </div>
         {/if}
         <div class="copyable">
           <code class="code address">{url}</code>
           <button type="button" class="copy-btn" class:done={copiedKey === "url"} onclick={() => copy(url, "url")}>
-            {#if copiedKey === "url"}<Icon name="check" size={13} />Copied{:else}Copy<span class="sr"> the address</span>{/if}
+            {#if copiedKey === "url"}<Icon name="check" size={13} />{t("Copied")}{:else}<span aria-hidden="true">{t("Copy")}</span><span class="sr">{t("Copy the address")}</span>{/if}
           </button>
         </div>
-        <p class="note">You'll sign in to todopia and press Allow — no keys to copy.</p>
+        <p class="note">{t("You'll sign in to todopia and press Allow — no keys to copy.")}</p>
       </div>
       {#if entry.agentMessage}
         {@const message = entry.agentMessage}
         <div class="agent">
           <div class="agent-row">
-            <Button onclick={() => copyMessage(message)}>{copiedKey === "message" ? "Copied ✓" : "Copy a message for your agent"}</Button>
-            <p class="note">Paste it into {entry.name}: it connects todopia itself and shows today's plan.</p>
+            <Button onclick={() => copyMessage(message)}>{copiedKey === "message" ? t("Copied ✓") : t("Copy a message for your agent")}</Button>
+            <p class="note">{t("Paste it into {name}: it connects todopia itself and shows today's plan.", { name: entry.name })}</p>
           </div>
           <!-- `open` + `ontoggle`, not `bind:open`: the binding's runtime helper would land in the shell's shared chunk. -->
           <details class="message" open={messageOpen} ontoggle={(e) => (messageOpen = e.currentTarget.open)}>
-            <summary>Show the message</summary>
+            <summary>{t("Show the message")}</summary>
             <pre class="code">{message}</pre>
           </details>
         </div>
       {/if}
       <!-- Screen-reader live announcement; visual feedback shows inline on the clicked button with zero layout shift. -->
       <p class="sr" role="status">{copied}</p>
-      {#if copyFailed}<p class="alert" role="alert">Couldn't copy. Select the text and copy it yourself.</p>{/if}
+      {#if copyFailed}<p class="alert" role="alert">{t("Couldn't copy. Select the text and copy it yourself.")}</p>{/if}
     </div>
   {/if}
 </div>

@@ -6,6 +6,7 @@ package umami
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -49,6 +50,8 @@ type Event struct {
 	Name, URL, Referrer, Title, Screen, Language string
 	Data                                         map[string]any
 	IP, UserAgent                                string
+	// Hostname is the site the event is counted under; empty = Config.Hostname.
+	Hostname string
 }
 
 // Sender queues events and posts them from one goroutine. A nil *Sender is off: every method is a
@@ -151,7 +154,7 @@ func (s *Sender) post(e Event) error {
 		Type    string  `json:"type"`
 		Payload payload `json:"payload"`
 	}{"event", payload{
-		Website: s.cfg.WebsiteID, Hostname: s.cfg.Hostname, URL: e.URL, Referrer: e.Referrer, Title: e.Title,
+		Website: s.cfg.WebsiteID, Hostname: cmp.Or(e.Hostname, s.cfg.Hostname), URL: e.URL, Referrer: e.Referrer, Title: e.Title,
 		Screen: e.Screen, Language: e.Language, Name: e.Name, Data: e.Data,
 	}})
 	if err != nil {

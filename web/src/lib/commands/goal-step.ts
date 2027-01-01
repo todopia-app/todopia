@@ -1,8 +1,9 @@
+import { t as tr, tn } from "../core/i18n";
 import type { Goal } from "../core/pb/todopia/sync/v1/entities_pb";
 import type { Mutation } from "../core/pb/todopia/sync/v1/sync_pb";
 import { deviceZone, isoOfEpochDay, wallClock } from "../core/time";
-import { checkinDay, goalsInOrder, liveGoal, type GoalFields } from "../model/goal";
-import { createCheckin, createGoal, listGoalTasks, openSteps, purgeCheckin, readRows, roundValue, setListGoal, setStepKey, setTaskGoal, stepDropKeys, trashGoal, updateCheckin, updateGoal } from "../model/goal-edit";
+import { checkinDay, goalsInOrder, latestValue, liveGoal, type GoalFields } from "../model/goal";
+import { createCheckin, createGoal, pressed, listGoalTasks, openSteps, purgeCheckin, readRows, roundValue, setListGoal, setStepKey, setTaskGoal, stepDropKeys, trashGoal, updateCheckin, updateGoal } from "../model/goal-edit";
 import { endSortKey } from "../model/task";
 import type { CommandArgs, CommandContext, CommandResult, EffectOutcome } from "./types";
 
@@ -14,7 +15,7 @@ import type { CommandArgs, CommandContext, CommandResult, EffectOutcome } from "
 // imports nothing of `defs/` (which loads it: a cycle), only `core`, `model` and `./types` (types).
 
 /** The commands whose run is a step of this chunk. */
-export type GoalStepId = "goal.create" | "goal.edit" | "goal.delete" | "goal.reorder" | "goal.log" | "goal.editCheckin" | "goal.deleteCheckin" | "task.setGoal" | "task.orderStep" | "list.setGoal" | "list.applyGoal";
+export type GoalStepId = "goal.create" | "goal.edit" | "goal.delete" | "goal.reorder" | "goal.log" | "goal.press" | "goal.editCheckin" | "goal.deleteCheckin" | "task.setGoal" | "task.orderStep" | "list.setGoal" | "list.applyGoal";
 
 /** Today's `YYYY-MM-DD` on the device's clock, the way the calendar's today is (a check-in dates by it). */
 const today = (ctx: CommandContext): string => isoOfEpochDay(wallClock(ctx.now().getTime(), deviceZone()).day);
@@ -46,6 +47,15 @@ const choices = (act: string, keep: string) => [
 const listGoalAffects = (ctx: CommandContext, listId: string, old: string | undefined, next: Goal | undefined) =>
   old !== undefined ? listGoalTasks(ctx.engine, listId, old) : next !== undefined ? listGoalTasks(ctx.engine, listId) : [];
 
+/** `value` as the goal's number of today: an UPDATE of the day's read row, or a CREATE. A goal that starts after this device's
+ * today (another zone made it) is logged on its start date (R11). */
+function logToday(ctx: CommandContext, g: Goal, value: number): Mutation {
+  const t = today(ctx);
+  const date = g.startDate > t ? g.startDate : t;
+  const existing = readRow(ctx, g.id, date);
+  return existing !== undefined ? updateCheckin(existing, value) : createCheckin({ goalId: g.id, date, value });
+}
+
 /** Each command's step, by its id. */
 export const steps: { [K in GoalStepId]: (ctx: CommandContext, a: CommandArgs[K]) => CommandResult | null } = {
   // The goal at the end of the order, then its first check-in when given.
@@ -57,7 +67,9 @@ export const steps: { [K in GoalStepId]: (ctx: CommandContext, a: CommandArgs[K]
 
   "goal.edit": (ctx, a) => {
     const g = liveGoal(ctx.engine, a.id);
-    return g === undefined ? null : data(updateGoal(g, rounded(a.fields)));
+    if (g === undefined) return null;
+    const first = a.firstCheckin;
+    return data(updateGoal(g, rounded(a.fields)), ...(first === undefined ? [] : [createCheckin({ goalId: g.id, date: first.date, value: roundValue(first.value) })]));
   },
 
   // A pure DELETE: the app's goal host closes the page when its goal is no longer live. No id: the open page's (⌘K).
@@ -77,16 +89,18 @@ export const steps: { [K in GoalStepId]: (ctx: CommandContext, a: CommandArgs[K]
     return data(updateGoal(g, { sortKey: a.sortKey }), ...moved);
   },
 
-  // Today's value: an UPDATE of the day's read row, or a CREATE. A goal that starts after this device's today (another
-  // zone made it) is logged on its start date (R11).
   "goal.log": (ctx, a) => {
     const g = liveGoal(ctx.engine, a.goalId);
+    return g === undefined ? null : data(logToday(ctx, g, roundValue(a.value)));
+  },
+
+  // The day is in the key: a press after midnight begins a check-in, and an undo step, of its own.
+  "goal.press": (ctx, a) => {
+    const g = liveGoal(ctx.engine, a.goalId);
     if (g === undefined) return null;
-    const value = roundValue(a.value);
-    const t = today(ctx);
-    const date = g.startDate > t ? g.startDate : t;
-    const existing = readRow(ctx, g.id, date);
-    return data(existing !== undefined ? updateCheckin(existing, value) : createCheckin({ goalId: g.id, date, value }));
+    const now = latestValue(ctx.engine, g.id) ?? g.startValue;
+    const value = pressed(g, now, a.by);
+    return value === now ? null : { kind: "data", mutations: [logToday(ctx, g, value)], coalesce: `goal-press:${g.id}:${today(ctx)}` };
   },
 
   // The row that is read for the day takes the value: `id` may be a hidden duplicate of it.
@@ -130,14 +144,14 @@ export const steps: { [K in GoalStepId]: (ctx: CommandContext, a: CommandArgs[K]
     const old = liveGoal(ctx.engine, l.goalId);
     const n = listGoalAffects(ctx, a.id, old?.id, g).length;
     if (n === 0) return steps["list.applyGoal"](ctx, { ...a, link: false });
-    const tasks = `${n} open ${n === 1 ? "task" : "tasks"} of “${l.name}”`;
+    const list = l.name;
     // Set: link the open tasks without a goal. Cleared: unlink its open steps. Changed: move them to the new goal.
     const question =
       old === undefined
-        ? { title: `Link ${tasks} to “${g!.title}”?`, body: `New tasks in “${l.name}” become its steps either way.`, choices: choices("Link tasks", "Only new tasks") }
+        ? { title: tn(n, "Link {n} open task of “{list}” to “{goal}”?", "Link {n} open tasks of “{list}” to “{goal}”?", { list, goal: g!.title }), body: tr("New tasks in “{list}” become its steps either way.", { list }), choices: choices(tr("Link tasks"), tr("Only new tasks")) }
         : g === undefined
-          ? { title: `Unlink ${tasks} from “${old.title}”?`, body: "Done tasks stay its steps.", choices: choices("Unlink tasks", "Keep links") }
-          : { title: `Move ${tasks} from “${old.title}” to “${g.title}”?`, body: `Done tasks stay steps of “${old.title}”.`, choices: choices("Move tasks", "Only new tasks") };
+          ? { title: tn(n, "Unlink {n} open task of “{list}” from “{goal}”?", "Unlink {n} open tasks of “{list}” from “{goal}”?", { list, goal: old.title }), body: tr("Done tasks stay its steps."), choices: choices(tr("Unlink tasks"), tr("Keep links")) }
+          : { title: tn(n, "Move {n} open task of “{list}” from “{from}” to “{to}”?", "Move {n} open tasks of “{list}” from “{from}” to “{to}”?", { list, from: old.title, to: g.title }), body: tr("Done tasks stay steps of “{goal}”.", { goal: old.title }), choices: choices(tr("Move tasks"), tr("Only new tasks")) };
     const done = (async (): Promise<EffectOutcome> => {
       const answer = await ctx.ui.ask(question);
       if (answer !== "link" && answer !== "new") return { ok: false, error: "cancelled" };

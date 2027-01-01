@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { Commands } from "../../commands";
+  import { t } from "../../core/i18n";
   import { listIndent } from "../../widgets";
 
   // The inline "new list" input (spec M2b §5.3), shown in the tree at the position the list will
@@ -59,7 +60,7 @@
 <div class="row" style:padding-left={listIndent(depth)}>
   <span class="spacer" aria-hidden="true"></span>
   <span class="dot" aria-hidden="true"></span>
-  <input class="edit" aria-label="New list name" placeholder="List name" autocomplete="off" bind:value={name} use:focusInput {onkeydown} {onblur} />
+  <input class="edit" aria-label={t("New list name")} placeholder={t("List name")} autocomplete="off" bind:value={name} use:focusInput {onkeydown} {onblur} />
 </div>
 
 <style>

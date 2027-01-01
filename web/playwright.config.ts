@@ -38,6 +38,9 @@ export default defineConfig({
   shard: SHARD ? { current: Number(SHARD[1]), total: Number(SHARD[2]) } : null,
   // `scripts/check.sh` asks for each run's test times (scripts/test-times.mjs).
   reporter: process.env.TP_TIMES ? [["list"], ["./scripts/test-times.mjs"]] : "list",
+  // The browser's language is pinned, so the English baseline never depends on the host (`navigator.languages` picks the
+  // UI language, ADR 0098); a spec of another language sets its own. The projects' `use` merge over it.
+  use: { locale: "en-US" },
   globalSetup: "./e2e-auth/global-setup.ts",
   projects: [
     { name: "chromium", testDir: "e2e", use: { ...devices["Desktop Chrome"], baseURL: `http://127.0.0.1:${PREVIEW_PORT}` } },

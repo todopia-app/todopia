@@ -1,3 +1,4 @@
+import { t } from "../../../core/i18n";
 import type { Attachment } from "../../../core/pb/todopia/sync/v1/entities_pb";
 import { KIND_AUDIO, KIND_IMAGE } from "../../../model/attachment";
 import { createVoice, updateVoice } from "./audio-view";
@@ -30,7 +31,7 @@ export function typeLabel(name: string, mime: string): string {
 /** A file card: one button named "invoice.pdf, 1.2 MB, PDF" with the type's icon; `open` on click. */
 export function fileCard(name: string, row: Attachment | undefined, open: () => void): HTMLButtonElement {
   const card = plainButton("att-card");
-  const meta = row ? `${formatSize(Number(row.sizeBytes))}, ${typeLabel(row.name, row.mime)}` : "Attachment";
+  const meta = row ? `${formatSize(Number(row.sizeBytes))}, ${typeLabel(row.name, row.mime)}` : t("Attachment");
   card.setAttribute("aria-label", `${name}, ${meta}`);
   card.innerHTML = svg(row?.kind === KIND_IMAGE ? "image" : fileIcon(row?.mime ?? ""));
   card.append(el("span", "att-name", name), el("span", "att-meta", meta.replace(", ", " · ")));

@@ -1,6 +1,7 @@
 # ADR 0072 — Assistant writes and undo: the server writes as the person, an engine hook keeps the rows before
 
-- **Status:** Accepted (owner approved the AI assistants spec 2026-12-13).
+- **Status:** Accepted (owner approved the AI assistants spec 2026-12-13). Amended by [ADR 0103](0103-assistants-do-everything.md): one tool deletes
+  for good, and an assistant may undo another's change.
 - **Context:** [AI assistants spec](../specs/2026-12-13-ai-assistants-design.md) §4 (Undo) and §5 (Server). Follows
   [ADR 0071](0071-assistant-access.md) (the access). Adds an exception to root invariants 5 and 11 and sits beside
   [ADR 0004](0004-command-results.md) (the client computes a command's inverse) and

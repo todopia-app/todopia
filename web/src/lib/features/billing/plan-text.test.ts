@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { Plan, type Access } from "../../sync";
 import { accountPlan, chipOf, endedLine, heldLine, planOf, showsBanner } from "./plan-text";
-import { money, paidAccess } from "./purchase";
+import { arrivedWith, money } from "./purchase";
 
 // The billing UI's words (billing spec §5.4): the chip, the banner, the account menu's row and prices.
 
 const NOW = Date.UTC(2026, 11, 4, 12);
 const DAY = 86_400_000;
-const acc = (o: Partial<Access>): Access => ({ plan: Plan.TRIAL, accessUntilMs: NOW + 9 * DAY, renews: false, paymentFailed: false, canEdit: true, trialDaysLeft: 9, billing: true, ...o });
+const acc = (o: Partial<Access>): Access => ({ plan: Plan.TRIAL, accessUntilMs: NOW + 9 * DAY, fullUntilMs: null, level: "full", renews: false, paymentFailed: false, canEdit: true, trialDaysLeft: 9, billing: true, ...o });
 
 describe("chipOf", () => {
   it("shows a Pro CTA with the trial's days left, opening the paywall", () => {
@@ -60,6 +60,7 @@ describe("the banner", () => {
   it("says the trial or the year has ended, the access on any other plan", () => {
     const rest = " Your data is safe — everything stays readable and exportable. Choose a plan to keep editing.";
     expect(endedLine(acc({ canEdit: false, trialDaysLeft: null }))).toBe(`Your trial has ended.${rest}`);
+    expect(endedLine(acc({ canEdit: false, trialDaysLeft: null }), { codeOnly: true })).toBe("Look around. To start writing, choose a plan."); // pay first: no trial was
     expect(endedLine(acc({ plan: Plan.LIFETIME, canEdit: false, trialDaysLeft: null }))).toBe(`Your access has ended.${rest}`);
     expect(endedLine(acc({ plan: Plan.YEAR_PASS, canEdit: false, trialDaysLeft: null }))).toBe(`Your year has ended.${rest}`);
   });
@@ -71,19 +72,41 @@ describe("the banner", () => {
   });
 });
 
-describe("money and paidAccess", () => {
+describe("money and arrivedWith", () => {
   it("formats whole dollars without cents", () => {
     expect(money(48)).toBe("$48");
     expect(money(5.99)).toBe("$5.99");
     expect(money(4)).toBe("$4");
   });
 
-  it("is true once a purchase's plan can edit", () => {
-    expect(paidAccess(acc({}))).toBe(false);
-    expect(paidAccess(acc({ plan: Plan.LIFETIME, accessUntilMs: null }))).toBe(true);
-    expect(paidAccess(acc({ plan: Plan.YEAR_PASS, trialDaysLeft: null }))).toBe(true);
-    expect(paidAccess(acc({ plan: Plan.YEAR_PASS, trialDaysLeft: null, canEdit: false }))).toBe(false);
+  it("a purchase has arrived once its own plan shows, never by the plan that was there", () => {
+    const trial = acc({});
+    const year = acc({ plan: Plan.YEAR_PASS, trialDaysLeft: null });
+    const lifetime = acc({ plan: Plan.LIFETIME, accessUntilMs: null });
+    const chill = acc({ plan: Plan.CHILL, accessUntilMs: null, fullUntilMs: NOW });
+    expect(arrivedWith("lifetime", trial)(trial)).toBe(false);
+    expect(arrivedWith("lifetime", year)(year)).toBe(false);
+    expect(arrivedWith("lifetime", year)(lifetime)).toBe(true);
+    expect(arrivedWith("year-pass", trial)(year)).toBe(true);
+    expect(arrivedWith("year-pass", year)(year)).toBe(false);
+    expect(arrivedWith("year-pass", year)({ ...year, accessUntilMs: NOW + 400 * DAY })).toBe(true);
+    // A year over Chill: its end is the full version's (ADR 0110).
+    expect(arrivedWith("year-pass", chill)({ ...year, accessUntilMs: null, fullUntilMs: NOW + 365 * DAY })).toBe(true);
+    expect(arrivedWith("chill", trial)(trial)).toBe(false);
+    expect(arrivedWith("chill", trial)(chill)).toBe(true);
   });
+});
+
+describe("Chill (ADR 0110)", () => {
+  const chill = acc({ plan: Plan.CHILL, accessUntilMs: null, fullUntilMs: NOW - DAY, level: "chill", trialDaysLeft: null });
+  it("has no chip and no banner; the account menu names it, also after a year that has ended", () => {
+    expect(chipOf(chill)).toBeNull();
+    expect(showsBanner(chill)).toBe(false);
+    expect(accountPlan(chill)?.label).toBe("Chill");
+    expect(accountPlan({ ...chill, plan: Plan.YEAR_PASS })?.label).toBe("Chill");
+    expect(accountPlan({ ...chill, plan: Plan.YEAR_PASS, level: "full", fullUntilMs: NOW + DAY })?.label).toBe("Year pass");
+  });
+  it("the landing may ask for it", () => expect(planOf("chill")).toBe("chill"));
 });
 
 describe("planOf", () => {

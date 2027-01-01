@@ -43,7 +43,7 @@ func (q *Queries) EarliestLiveCheckinDate(ctx context.Context, goalID pgtype.UUI
 }
 
 const getGoal = `-- name: GetGoal :one
-SELECT id, workspace_id, title, color, unit, prefix, start_value, start_date, target_value, deadline, milestones, sort_key, created_at, updated_at, deleted_at, trash_batch_id FROM goal WHERE id = $1
+SELECT id, workspace_id, title, color, unit, prefix, start_value, start_date, target_value, deadline, milestones, sort_key, created_at, updated_at, deleted_at, trash_batch_id, measure, why, area FROM goal WHERE id = $1
 `
 
 func (q *Queries) GetGoal(ctx context.Context, id pgtype.UUID) (Goal, error) {
@@ -66,6 +66,9 @@ func (q *Queries) GetGoal(ctx context.Context, id pgtype.UUID) (Goal, error) {
 		&i.UpdatedAt,
 		&i.DeletedAt,
 		&i.TrashBatchID,
+		&i.Measure,
+		&i.Why,
+		&i.Area,
 	)
 	return i, err
 }
@@ -206,7 +209,7 @@ func (q *Queries) GoalCheckinsForBootstrap(ctx context.Context, workspaceID pgty
 }
 
 const goalsByTrashBatch = `-- name: GoalsByTrashBatch :many
-SELECT id, workspace_id, title, color, unit, prefix, start_value, start_date, target_value, deadline, milestones, sort_key, created_at, updated_at, deleted_at, trash_batch_id FROM goal WHERE workspace_id = $1 AND trash_batch_id = $2
+SELECT id, workspace_id, title, color, unit, prefix, start_value, start_date, target_value, deadline, milestones, sort_key, created_at, updated_at, deleted_at, trash_batch_id, measure, why, area FROM goal WHERE workspace_id = $1 AND trash_batch_id = $2
 `
 
 type GoalsByTrashBatchParams struct {
@@ -240,6 +243,9 @@ func (q *Queries) GoalsByTrashBatch(ctx context.Context, arg GoalsByTrashBatchPa
 			&i.UpdatedAt,
 			&i.DeletedAt,
 			&i.TrashBatchID,
+			&i.Measure,
+			&i.Why,
+			&i.Area,
 		); err != nil {
 			return nil, err
 		}
@@ -252,7 +258,7 @@ func (q *Queries) GoalsByTrashBatch(ctx context.Context, arg GoalsByTrashBatchPa
 }
 
 const goalsForBootstrap = `-- name: GoalsForBootstrap :many
-SELECT id, workspace_id, title, color, unit, prefix, start_value, start_date, target_value, deadline, milestones, sort_key, created_at, updated_at, deleted_at, trash_batch_id FROM goal WHERE workspace_id = $1
+SELECT id, workspace_id, title, color, unit, prefix, start_value, start_date, target_value, deadline, milestones, sort_key, created_at, updated_at, deleted_at, trash_batch_id, measure, why, area FROM goal WHERE workspace_id = $1
 ORDER BY sort_key, id
 `
 
@@ -283,6 +289,9 @@ func (q *Queries) GoalsForBootstrap(ctx context.Context, workspaceID pgtype.UUID
 			&i.UpdatedAt,
 			&i.DeletedAt,
 			&i.TrashBatchID,
+			&i.Measure,
+			&i.Why,
+			&i.Area,
 		); err != nil {
 			return nil, err
 		}
@@ -296,8 +305,8 @@ func (q *Queries) GoalsForBootstrap(ctx context.Context, workspaceID pgtype.UUID
 
 const insertGoal = `-- name: InsertGoal :exec
 INSERT INTO goal (id, workspace_id, title, color, unit, prefix, start_value, start_date, target_value, deadline,
-                  milestones, sort_key, created_at, updated_at)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
+                  milestones, sort_key, created_at, updated_at, measure, why, area)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17)
 `
 
 type InsertGoalParams struct {
@@ -315,6 +324,9 @@ type InsertGoalParams struct {
 	SortKey     string
 	CreatedAt   pgtype.Timestamptz
 	UpdatedAt   pgtype.Timestamptz
+	Measure     string
+	Why         string
+	Area        string
 }
 
 func (q *Queries) InsertGoal(ctx context.Context, arg InsertGoalParams) error {
@@ -333,6 +345,9 @@ func (q *Queries) InsertGoal(ctx context.Context, arg InsertGoalParams) error {
 		arg.SortKey,
 		arg.CreatedAt,
 		arg.UpdatedAt,
+		arg.Measure,
+		arg.Why,
+		arg.Area,
 	)
 	return err
 }
@@ -417,7 +432,10 @@ UPDATE goal SET
     sort_key       = $11,
     updated_at     = $12,
     deleted_at     = $13,
-    trash_batch_id = $14
+    trash_batch_id = $14,
+    measure        = $15,
+    why            = $16,
+    area           = $17
 WHERE id = $1
 `
 
@@ -436,6 +454,9 @@ type UpdateGoalParams struct {
 	UpdatedAt    pgtype.Timestamptz
 	DeletedAt    pgtype.Timestamptz
 	TrashBatchID pgtype.UUID
+	Measure      string
+	Why          string
+	Area         string
 }
 
 func (q *Queries) UpdateGoal(ctx context.Context, arg UpdateGoalParams) error {
@@ -454,6 +475,9 @@ func (q *Queries) UpdateGoal(ctx context.Context, arg UpdateGoalParams) error {
 		arg.UpdatedAt,
 		arg.DeletedAt,
 		arg.TrashBatchID,
+		arg.Measure,
+		arg.Why,
+		arg.Area,
 	)
 	return err
 }

@@ -1,3 +1,4 @@
+import { t } from "../../core/i18n";
 import { loadImport } from "../import-chunk";
 import type { Command, EffectOutcome } from "../types";
 import { leaveTo } from "./account";
@@ -12,7 +13,7 @@ const cancelled: EffectOutcome = { ok: false, error: "cancelled" };
 export const open: Command<"import.open"> = {
   id: "import.open",
   server: true,
-  title: "Import from TickTick or Todoist…",
+  title: t("Import from TickTick or Todoist…"),
   when: (ctx) => !!ctx.account.engine,
   run: (ctx) => {
     ctx.ui.navigate({ name: "settings", section: "import" });
@@ -23,7 +24,7 @@ export const open: Command<"import.open"> = {
 export const connectMicrosoft: Command<"import.connectMicrosoft"> = {
   id: "import.connectMicrosoft",
   server: true,
-  title: "Sign in with Microsoft",
+  title: t("Sign in with Microsoft"),
   // The Import section passes its workspace once the server says that it offers this; the palette has none.
   searchOnly: true,
   when: (ctx, a) => !!(a && ctx.account.engine),
@@ -36,7 +37,7 @@ export const connectMicrosoft: Command<"import.connectMicrosoft"> = {
 export const undo: Command<"import.undo"> = {
   id: "import.undo",
   server: true,
-  title: "Undo import",
+  title: t("Undo import"),
   // The Import section's run rows pass the run and its numbers; the palette has neither.
   searchOnly: true,
   when: (ctx, a) => !!(a && ctx.account.engine),

@@ -115,7 +115,7 @@ CROSS JOIN LATERAL (
     FROM (SELECT wr.quiet, wr.week_start FROM weekly_report wr WHERE wr.user_id = u.id AND wr.status = 'sent'
         ORDER BY wr.week_start DESC LIMIT 3) r
 ) q
-WHERE coalesce(s.weekly_report_off, false) = false AND u.created_at <= $1::timestamptz - interval '3 days'
+WHERE u.site = 'todopia' AND coalesce(s.weekly_report_off, false) = false AND u.created_at <= $1::timestamptz - interval '3 days'
 ORDER BY u.created_at DESC, u.id
 `
 
@@ -136,7 +136,7 @@ type WeeklyCandidatesRow struct {
 // updated live timed task), whether the last three sent reports were all quiet and the week the newest of them covered (its Monday),
 // the latest completion (live done tasks) and the latest retention mail of billing/lifecycle sent (any kind but the
 // trial notices: no two retention mails within 24 hours). No entitlement filter: an account without access gets the report too.
-// Whether it is due is the loop's, in each user's zone. The newest accounts come first: over the day's cap the trial
+// Its words are todopia's: an account made on another site gets none (ADR 0111). Whether it is due is the loop's, in each user's zone. The newest accounts come first: over the day's cap the trial
 // users, who may still convert, get theirs.
 func (q *Queries) WeeklyCandidates(ctx context.Context, now pgtype.Timestamptz) ([]WeeklyCandidatesRow, error) {
 	rows, err := q.db.Query(ctx, weeklyCandidates, now)

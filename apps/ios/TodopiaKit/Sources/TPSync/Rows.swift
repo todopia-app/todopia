@@ -151,7 +151,8 @@ enum Rows {
         case .taskTag(let r): .row(.taskTag(r))
         case .userSettings(let r): .row(.userSettings(r))
         case .attachment(let r): .row(.attachment(r))
-        case .calendarAccount, .externalCalendar, .externalEvent, .entitlement, .goal, .goalCheckin: .foreign
+        case .calendarAccount, .externalCalendar, .externalEvent, .entitlement, .goal, .goalCheckin, .lifeRecord:
+            .foreign
         }
     }
 
@@ -171,7 +172,8 @@ enum Rows {
         case .taskTag(let r): .row(.taskTag(r))
         case .userSettings(let r): .row(.userSettings(r))
         case .attachment(let r): .row(.attachment(r))
-        case .calendarAccount, .externalCalendar, .externalEvent, .entitlement, .goal, .goalCheckin: .foreign
+        case .calendarAccount, .externalCalendar, .externalEvent, .entitlement, .goal, .goalCheckin, .lifeRecord:
+            .foreign
         }
     }
 

@@ -30,13 +30,15 @@ type Facts struct {
 	// GoalFound, GoalLive and GoalSameWS describe the check-in's goal; GoalStartDate is its start_date.
 	GoalFound, GoalLive, GoalSameWS bool
 	GoalStartDate                   string
+	// GoalBySteps: the goal is measured by its steps (ADR 0100), so nobody would read a number logged on it.
+	GoalBySteps bool
 	// ClientToday is the latest date any client's today can be (YYYY-MM-DD): the caller's UTC today + 1 day, as
 	// goal.Facts.ClientToday. Date may not be after it.
 	ClientToday string
 }
 
 // Validate checks c against the check-in rules for op, given facts f. Create and update need a live goal of the
-// workspace and check the fields; update needs a live stored row; purge needs a stored row (live or trashed with its
+// workspace that is measured by a number, and check the fields; update needs a live stored row; purge needs a stored row (live or trashed with its
 // goal) and checks nothing else, so the undo of a create always lands. A client DELETE or RESTORE is INVALID: a
 // check-in is trashed and restored only with its goal (the goal codec's cascade), and deleted by a PURGE.
 func Validate(c Checkin, op planner.Op, f Facts) *planner.Error {
@@ -70,6 +72,8 @@ func validateFields(c Checkin, f Facts) *planner.Error {
 		return planner.Reject(planner.CodeInvalid, "goal %s not found", c.GoalID)
 	case !f.GoalLive:
 		return planner.Reject(planner.CodeInvalid, "goal %s is in the trash", c.GoalID)
+	case f.GoalBySteps:
+		return planner.Reject(planner.CodeInvalid, "goal %s is measured by its steps", c.GoalID)
 	}
 	if !validDate(c.Date) {
 		return planner.Reject(planner.CodeInvalid, "date must be a YYYY-MM-DD date")

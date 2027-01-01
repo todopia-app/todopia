@@ -62,7 +62,7 @@ type AttachmentCodec struct {
 type Quota struct{ Default, Paid int64 }
 
 // Of is the quota of a user with this override (0 = none; the schema keeps a set value positive)
-// and this stored entitlement plan ("" = no row).
+// and this entitlement plan ("" = no row). Chill and the trial have the default quota.
 func (qt Quota) Of(override int64, plan string) int64 {
 	if override > 0 {
 		return override
@@ -290,7 +290,7 @@ func (c AttachmentCodec) Validate(ctx context.Context, tx pgx.Tx, ws uuid.UUID, 
 		if !f.System {
 			fns = append(fns,
 				func(bqs *q.Queries) error {
-					quotaOf, quotaErr = bqs.StorageQuotaOf(ctx, pgUUID(user))
+					quotaOf, quotaErr = bqs.StorageQuotaOf(ctx, q.StorageQuotaOfParams{UserID: pgUUID(user), Now: pgTS(now)})
 					return nil
 				},
 				func(bqs *q.Queries) error {
@@ -384,7 +384,7 @@ func collectable(r AttachmentRow, cutoff time.Time) bool {
 // (quota.Of their override and entitlement plan). The quota check of a CREATE and
 // GET /api/attachments/usage both read it.
 func Storage(ctx context.Context, qs *q.Queries, user uuid.UUID, quota Quota, now time.Time) (used, limit int64, err error) {
-	of, err := qs.StorageQuotaOf(ctx, pgUUID(user))
+	of, err := qs.StorageQuotaOf(ctx, q.StorageQuotaOfParams{UserID: pgUUID(user), Now: pgTS(now)})
 	if err != nil {
 		return 0, 0, fmt.Errorf("storage quota: %w", err)
 	}

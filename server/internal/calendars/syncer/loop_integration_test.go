@@ -662,3 +662,30 @@ func TestClaimSkipsExpired(t *testing.T) {
 		t.Fatalf("ran %d jobs after payment, want 2", n)
 	}
 }
+
+// At the Chill level (ADR 0110) the jobs wait in the same way, connections untouched, and run once the full version is back.
+func TestClaimSkipsChill(t *testing.T) {
+	t.Parallel()
+	e := newEnv(t)
+	e.google()
+	l := e.loop("")
+	chill := func(fullUntil time.Time) {
+		t.Helper()
+		if _, err := e.pool.Exec(e.ctx, `INSERT INTO entitlement (id, workspace_id, user_id, plan, full_until) VALUES ($1, $2, $1, 'chill', $3)
+			ON CONFLICT (id) DO UPDATE SET full_until = EXCLUDED.full_until`, e.user, e.ws, fullUntil); err != nil {
+			t.Fatal(err)
+		}
+	}
+	chill(e.clock) // the full version ends at full_until itself
+	e.dueNow(e.acc, "list")
+	if n := e.pass(l); n != 0 || e.eventFetches() != 0 {
+		t.Fatalf("ran %d jobs at the Chill level", n)
+	}
+	if w, err := e.qs.NextCalendarJobWake(e.ctx, pgtype.Timestamptz{Time: e.clock, Valid: true}); err != nil || w.Valid {
+		t.Fatalf("next wake = %v (%v), want none for a paused workspace", w, err)
+	}
+	chill(e.clock.Add(time.Hour))
+	if n := e.pass(l); n != 2 {
+		t.Fatalf("ran %d jobs after the upgrade, want 2", n)
+	}
+}

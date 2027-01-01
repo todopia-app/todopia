@@ -74,6 +74,10 @@ export interface AuthClient {
    */
   verifySignUp(email: string, code: string, extra?: { attribution?: Attribution }): Promise<Result<Me>>;
   signIn(email: string, password: string): Promise<Result<Me>>;
+  /** Sends a sign-in code to the email, whether or not it has an account (ADR 0111). */
+  requestCode(email: string): Promise<Result<void>>;
+  /** Signs in with that code; an address without an account gets one, `attribution` stored with it. */
+  verifyCode(email: string, code: string, extra?: { attribution?: Attribution }): Promise<Result<Me>>;
   /** Sends a reset code to the email (always succeeds for a well-formed email). */
   requestReset(email: string): Promise<Result<void>>;
   confirmReset(email: string, code: string, password: string): Promise<Result<Me>>;
@@ -169,6 +173,8 @@ export function createAuthClient(o: AuthClientOptions = {}): AuthClient {
     // JSON drops an undefined `attribution`.
     verifySignUp: (email, code, extra) => call("POST", "/signup/verify", { email, code, attribution: extra?.attribution }, asMe),
     signIn: (email, password) => call("POST", "/signin", { email, password }, asMe),
+    requestCode: (email) => call("POST", "/code", { email }, undefined),
+    verifyCode: (email, code, extra) => call("POST", "/code/verify", { email, code, attribution: extra?.attribution }, asMe),
     requestReset: (email) => call("POST", "/reset", { email }, undefined),
     confirmReset: (email, code, password) =>
       call("POST", "/reset/confirm", { email, code, password }, asMe),

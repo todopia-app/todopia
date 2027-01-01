@@ -8,7 +8,9 @@ import * as calendar from "./calendar";
 import * as calendars from "./calendars";
 import * as goal from "./goal";
 import * as imports from "./import";
+import * as life from "./life";
 import * as list from "./list";
+import * as note from "./note";
 import * as notifications from "./notifications";
 import * as onboarding from "./onboarding";
 import * as settings from "./settings";
@@ -31,6 +33,16 @@ export const commandDefs: readonly AnyCommand[] = [
   app.inbox,
   app.lists,
   app.calendar,
+  life.page,
+  life.quickAdd,
+  life.addAccount,
+  life.transfer,
+  life.change,
+  life.sideMenu,
+  life.setName,
+  life.setCurrency,
+  life.livingSky,
+  life.install,
   app.backlog,
   app.trash,
   app.nextTask,
@@ -60,6 +72,10 @@ export const commandDefs: readonly AnyCommand[] = [
   task.toggleBacklog,
   task.toNote,
   task.toTask,
+  note.newNote,
+  note.createNote,
+  note.togglePin,
+  note.discardNote,
   task.priority,
   task.open,
   task.reveal,
@@ -101,6 +117,7 @@ export const commandDefs: readonly AnyCommand[] = [
   goal.reorder,
   goal.startLog,
   goal.log,
+  goal.press,
   goal.editCheckin,
   goal.deleteCheckin,
   goal.pin,
@@ -189,6 +206,8 @@ export const commandDefs: readonly AnyCommand[] = [
   settings.celebrations,
   settings.deleteKey,
   settings.tabNavigation,
+  settings.assistantsSee,
+  settings.language,
   settings.weeklyReport,
   settings.mascot,
   settings.mascotSounds,
@@ -209,6 +228,7 @@ export const commandDefs: readonly AnyCommand[] = [
   onboarding.open,
   onboarding.done,
   billing.open,
+  billing.upgrade,
   billing.offer,
   billing.offerShown,
   billing.exportData,

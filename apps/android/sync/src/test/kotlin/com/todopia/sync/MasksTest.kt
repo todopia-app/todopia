@@ -9,6 +9,7 @@ import todopia.sync.v1.CompletionSound
 import todopia.sync.v1.CoverSource
 import todopia.sync.v1.CursorSize
 import todopia.sync.v1.DayReminder
+import todopia.sync.v1.LifePages
 import todopia.sync.v1.List as PbList
 import todopia.sync.v1.ListKind
 import todopia.sync.v1.MascotLighting
@@ -76,7 +77,7 @@ class MasksTest {
                     Reminder(before_min = 15)
                 ),
                 cover = TaskCover(source = CoverSource.COVER_SOURCE_UNSPLASH, ref = "r"),
-                header_sort_key = "h", goal_id = "g", goal_sort_key = "k"
+                header_sort_key = "h", goal_id = "g", goal_sort_key = "k", pinned = true
             )
         allPaths(p, Masks.TASK_PATHS, Task())
     }
@@ -107,7 +108,9 @@ class MasksTest {
                 mascot_sounds_off = true, mascot_lighting = MascotLighting.MASCOT_LIGHTING_SOFT, night_hidden = true,
                 night_start_min = 60, night_end_min = 420, weekly_report_off = true,
                 pinned_goal_id = "g", stronger_grid = true, pinned_goal_ids = listOf("g", "h"),
-                tab_navigation_off = true, lifetime_offer_seen = true
+                tab_navigation_off = true, lifetime_offer_seen = true, nav_hidden = true, language = "ru",
+                assistants_money = true, assistants_journal = true,
+                life_pages = LifePages.LIFE_PAGES_ON
             )
         allPaths(p, Masks.SETTINGS_PATHS, UserSettings())
     }

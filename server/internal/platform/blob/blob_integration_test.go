@@ -60,6 +60,23 @@ func TestStore(t *testing.T) {
 	ctx := context.Background()
 	body := []byte("hello world") // 11 bytes
 
+	t.Run("Put writes and replaces an object", func(t *testing.T) {
+		for _, b := range []string{"first", "the second"} {
+			if err := s.Put(ctx, "ws/p/1/o", "image/png", []byte(b)); err != nil {
+				t.Fatal(err)
+			}
+			r, n, err := s.Get(ctx, "ws/p/1/o")
+			if err != nil || n != int64(len(b)) {
+				t.Fatalf("Get after Put: %d bytes, %v", n, err)
+			}
+			got, err := io.ReadAll(r)
+			_ = r.Close()
+			if err != nil || string(got) != b {
+				t.Fatalf("Get after Put = %q, %v", got, err)
+			}
+		}
+	})
+
 	t.Run("presigned PUT signs Content-Type and Content-Length", func(t *testing.T) {
 		p, err := s.PresignPut(ctx, "ws/a/1/o", "text/plain", int64(len(body)), time.Hour)
 		if err != nil {

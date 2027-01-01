@@ -1,0 +1,627 @@
+/* Forest: the pages lie in the undergrowth of ../scenes/forest. Pine-dark cards, water from a spring, shelves of walnut
+   with moss on them, fern for what was done and the yellow of a firefly for what is lit. */
+:root[data-theme="forest"] :is(.life, .pp) {
+  --life-accent: #a9d69a;
+  --life-on-accent: #10201a;
+  --life-accent-ink: #b2dca3;
+  --life-page: radial-gradient(1000px 520px at 78% -6%, #24453a, transparent), linear-gradient(180deg, #16241e, #121c18);
+
+  --nav-ground: #1a2a23;
+  --nav-lit-ink: #10201a;
+  --nav-today: #b2dca3;
+  --nav-calendar: #8cc3dd;
+  --nav-goals: #84cfae;
+  --nav-journal: #c3aee6;
+  --nav-library: #d8ab7c;
+  --nav-money: #9fd08a;
+  --nav-vision: #ee9c82;
+  --nav-notes: #e6cc7a;
+  --nav-reset: #a5b4e8;
+  --nav-areas: #83cdd0;
+  --nav-trophies: #e6cc7a;
+}
+
+:root[data-theme="forest"] .life .rail {
+  box-shadow: inset 0 0 0 1px rgb(178 220 163 / 0.08);
+}
+
+:root[data-theme="forest"] .pp {
+  --cell-share: 76%;
+  --firefly: #f0e08a;
+  --night: #0f1c17;
+  --row: #26392f;
+  --row2: #1f3028;
+  --sh: inset 0 1px 0 rgb(214 240 200 / 0.06), 0 14px 30px -16px rgb(3 10 7 / 0.8);
+
+  font-size: 15px;
+
+  .card,
+  .hero {
+    border-radius: 14px;
+  }
+
+  .card {
+    background-color: #1c2c25;
+  }
+
+  .hi h1 {
+    font-weight: 450;
+  }
+
+  .hi p {
+    font-size: 17px;
+  }
+
+  .scrub {
+    color: #e6f0df;
+    background: rgb(12 28 22 / 0.62);
+    box-shadow: inset 0 0 0 1px rgb(214 240 200 / 0.2);
+  }
+
+  .scrub input[type='range']::-webkit-slider-runnable-track {
+    background: linear-gradient(90deg, #8fbfae, #dfe3a0 52%, #e0905c 74%, #274a50);
+  }
+
+  .scrub input[type='range']::-webkit-slider-thumb,
+  input[type='range']::-webkit-slider-thumb {
+    background: #f4f1cf;
+    border-color: #b2dca3;
+  }
+
+  /* Alegreya Sans is small for its size. */
+  .ch p,
+  .ch > a,
+  .ch > .more,
+  .hb span,
+  .seg button,
+  .chip,
+  .nf button,
+  .pn span,
+  .goal small,
+  .gprog,
+  .gtop p,
+  .note small,
+  .rec small,
+  .tot span,
+  .water > p,
+  .wedit,
+  .trip p,
+  .lbr {
+    font-size: 13.5px;
+  }
+
+  .hb b {
+    font-size: 16px;
+  }
+
+  .ev b {
+    font-size: 14px;
+  }
+
+  .ev small,
+  .tix span,
+  .moods button,
+  .nights > button,
+  .tg small,
+  .tg b,
+  .frz,
+  .mst,
+  .bars div {
+    font-size: 12.5px;
+  }
+
+  /* ---------- Controls ---------- */
+
+  .btn {
+    color: var(--on-accent);
+    font-weight: 700;
+    background: linear-gradient(180deg, #bce3ad, #98c98a);
+    box-shadow: 0 8px 18px -10px #98c98a;
+  }
+
+  .btn.ghost2 {
+    color: var(--ink);
+    background: var(--row);
+    box-shadow: none;
+  }
+
+  .chip {
+    background: #2a3f34;
+    box-shadow: none;
+  }
+
+  .chip.on {
+    color: var(--on-accent);
+    background: var(--accent);
+  }
+
+  .seg {
+    background: #14221c;
+  }
+
+  .seg .on {
+    color: #eff6ea;
+    background: #35503f;
+    box-shadow: none;
+  }
+
+  .rnd {
+    border-color: #3b5446;
+  }
+
+  .rnd.w {
+    color: #10201a;
+    background: #e8f0dc;
+  }
+
+  input:not([type='range'], [type='checkbox']),
+  select,
+  textarea {
+    border-radius: 9px;
+    border-color: #35493d;
+    background: #17251f;
+  }
+
+  .menu {
+    border-radius: 10px;
+    background: #24382e;
+    box-shadow: 0 18px 40px -12px #060d0a, 0 0 0 1px #3b5446;
+  }
+
+  .menu > button {
+    border-radius: 7px;
+  }
+
+  .bar {
+    background: #14221c;
+  }
+
+  .veil {
+    background: rgb(9 19 15 / 0.74);
+  }
+
+  .modal {
+    border-radius: 16px;
+    background: linear-gradient(180deg, #223529, #1b2b23);
+    box-shadow: 0 40px 90px -24px #050c09, inset 0 0 0 1px rgb(214 240 200 / 0.09);
+  }
+
+  .toast,
+  .timer {
+    background: #26392e;
+    box-shadow: 0 18px 44px -14px #050c09, inset 0 0 0 1px rgb(240 224 138 / 0.25);
+  }
+
+  .toast {
+    border-radius: 12px;
+  }
+
+  .toast svg {
+    color: var(--firefly);
+  }
+
+  .qi,
+  .picks button,
+  .pv {
+    border-radius: 9px;
+  }
+
+  .sw button {
+    border-radius: 50%;
+  }
+
+  .pv {
+    background: radial-gradient(80% 60% at 50% 60%, #3f6350, #1a2b23);
+  }
+
+  /* ---------- Habits: moss, and light in it when they are done ---------- */
+
+  .habit {
+    --fill: color-mix(in srgb, var(--c) 40%, #17342a);
+    border-radius: 11px;
+  }
+
+  .hbg {
+    background: linear-gradient(170deg, color-mix(in srgb, var(--c) 24%, #1a2e25), color-mix(in srgb, var(--c) 13%, #15241d));
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 30%, #2b4035);
+  }
+
+  .habit:hover .hbg {
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 60%, #2b4035), 0 12px 24px -14px var(--c);
+  }
+
+  .habit .fill {
+    background: linear-gradient(180deg, var(--fill), color-mix(in srgb, var(--c) 26%, #14261f));
+  }
+
+  .habit.done .hbg {
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c), #fff 14%), 0 0 22px -9px var(--c);
+  }
+
+  .habit .glow {
+    background: radial-gradient(color-mix(in srgb, var(--c), #fff 45%), transparent 68%);
+  }
+
+  .habit.done .glow {
+    opacity: 0.5 !important;
+  }
+
+  .habit .hb span {
+    color: #d5e2d0;
+  }
+
+  .habit.done .ic {
+    color: #12211a;
+    background: color-mix(in srgb, var(--c), #fff 55%);
+  }
+
+  .habit .stk {
+    color: #f4f6e4;
+  }
+
+  .wk .y {
+    background: color-mix(in srgb, var(--c), #fff 24%);
+  }
+
+  .plantnew,
+  .dash > .habits .bed {
+    border-radius: 11px;
+  }
+
+  .plantnew,
+  .task.new,
+  .task.waiting {
+    border-color: #3f594a;
+  }
+
+  .dash > .habits .bed {
+    background: #1a2922;
+  }
+
+  /* ---------- Mood and the three tasks ---------- */
+
+  .moods button,
+  .task {
+    border-radius: 11px;
+  }
+
+  .moods .on {
+    background: #35503f;
+  }
+
+  .task {
+    background: #26392f;
+  }
+
+  .task.new,
+  .task.waiting {
+    background: none;
+  }
+
+  .task.first {
+    background: linear-gradient(170deg, #bce3ad, #94c587);
+    box-shadow: 0 10px 22px -14px #94c587;
+  }
+
+  .task.done {
+    background: #1f3028;
+  }
+
+  /* ---------- The day: over the tops of the firs ---------- */
+
+  .sched {
+    color: #f1f6ea;
+    background: radial-gradient(30% 60% at 66% 72%, rgb(240 160 96 / 0.75), rgb(240 160 96 / 0) 74%), linear-gradient(90deg, #35605c, #4a7c69 24%, #56805f 42%, #6b6a4c 58%, #4a4344 72%, #1d3236 86%, #0e1d20);
+  }
+
+  /* A row of firs behind the hill. */
+  .sched::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 12%;
+    height: 100px;
+    pointer-events: none;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='100' viewBox='0 0 260 100'%3E%3Cpath fill='%2316332b' fill-opacity='.7' d='M0 100V52l9-22 9 22h-4l9 22h3l12-24h-5l11-26 11 26h-5l12 24h8l9-18h-4l9-20 9 20h-4l9 18h-2l14-28h-6l13-32 13 32h-6l14 28h0l9-20h-4l9-20 9 20h-4l9 20h-2l12-26h-5l11-24 11 24h-5l12 26h0l10-20h-4l9-22 9 22h-4l3 6V100z'/%3E%3C/svg%3E") 0 100% / 260px 100px repeat-x;
+  }
+
+  .hill stop {
+    stop-color: #2b5742;
+  }
+
+  .hill stop:nth-child(n + 3) {
+    stop-color: #263f34;
+  }
+
+  .hill stop:last-child {
+    stop-color: #0c1a18;
+  }
+
+  .nowl .mn {
+    background: #eef6e2;
+    box-shadow: 0 0 22px 6px rgb(200 236 214 / 0.45);
+  }
+
+  .ev {
+    color: #f1f6ea;
+    background: color-mix(in srgb, var(--c) 26%, #16261f);
+    border-radius: 8px;
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 46%, #2b4035), 0 10px 20px -10px #050c09;
+  }
+
+  .ev.past {
+    background: color-mix(in srgb, var(--c) 18%, #1b2c25);
+  }
+
+  .ev small {
+    color: #cfdccb;
+  }
+
+  .ev.dn b {
+    opacity: 0.8;
+  }
+
+  .ev .o {
+    border-color: #b9c9b3;
+  }
+
+  .ev.dn .o {
+    border-color: var(--accent);
+  }
+
+  .hov.on {
+    color: #10201a;
+    background: #e8f0dc;
+  }
+
+  .sched .clear {
+    color: #f1f6ea;
+  }
+
+  /* ---------- Water: from the spring ---------- */
+
+  .water {
+    color: #e9f5ee;
+    background: radial-gradient(70% 50% at 50% 100%, #2c6f6c, transparent), linear-gradient(180deg, #1c3b38, #1b4746);
+  }
+
+  .water > p,
+  .wset,
+  .wedit {
+    color: #b5d6cc;
+  }
+
+  .glass [id$='-water'] stop:first-child {
+    stop-color: #9fe0cf;
+  }
+
+  .glass [id$='-water'] stop:last-child {
+    stop-color: #2a8584;
+  }
+
+  .pour {
+    color: #0d211f;
+    font-weight: 700;
+    background: linear-gradient(180deg, #a6e0d0, #7cc4b7);
+    box-shadow: 0 8px 18px -10px #7cc4b7;
+  }
+
+  /* ---------- Breathing: a firefly ---------- */
+
+  .breath {
+    color: #eef4df;
+    background: radial-gradient(56% 50% at 50% 52%, #3c5a35, transparent), #1a2b22;
+  }
+
+  .breath .ch > p {
+    color: #c3d4b4;
+  }
+
+  .lamp i {
+    background: rgb(224 226 128 / 0.17);
+  }
+
+  .lamp i:last-of-type {
+    background: radial-gradient(#fdfbd2, #ece58e);
+    box-shadow: 0 0 40px -4px rgb(240 232 140 / 0.7);
+  }
+
+  .lamp b {
+    color: #26331a;
+  }
+
+  .breath .seg {
+    background: rgb(10 22 16 / 0.5);
+  }
+
+  .breath .seg button {
+    color: #c9d9bd;
+  }
+
+  .breath .seg .on {
+    color: #26331a;
+    background: #ece58e;
+  }
+
+  /* ---------- Sleep: under the canopy ---------- */
+
+  .sleep0 {
+    color: #eef4ea;
+    background: radial-gradient(90% 60% at 80% 0, #2c4d55, transparent), linear-gradient(180deg, #14262a, #1a3132);
+  }
+
+  .sleep0 p,
+  .sleep0 .ch > p,
+  .nights > button {
+    color: #cfdeda;
+  }
+
+  .nights i {
+    background: #7fb0a8;
+  }
+
+  .nights .t i {
+    background: linear-gradient(#f6eca0, #e2b765);
+  }
+
+  .win0 > i {
+    background: linear-gradient(90deg, #7fb0a8, #f0e08a);
+  }
+
+  .win0 button {
+    color: #23454a;
+    background: #eef4e2;
+  }
+
+  .win0 button + button {
+    color: #a8731f;
+  }
+
+  /* ---------- Books: walnut and moss ---------- */
+
+  .lib {
+    --board-top: #c49a68;
+    --board: #94693f;
+    --board-low: #5a3c23;
+    color: #f7ecd6;
+    background: linear-gradient(180deg, rgb(12 20 12 / 0.1), rgb(8 14 10 / 0.42)), repeating-linear-gradient(90deg, #3d2e20 0 118px, #2a1f15 118px 120px, #433223 120px 236px, #2a1f15 236px 238px);
+  }
+
+  .lib h2 .chip,
+  .lib.big h4 .chip {
+    color: #2b1f12;
+    background: #dfc99b;
+  }
+
+  .rnd.d {
+    color: #f7ecd6;
+    background: rgb(247 236 214 / 0.14);
+  }
+
+  .lib .plant rect[fill='#e59a7c'] {
+    fill: #7f9f68;
+  }
+
+  .lib .plant rect[fill='#a85f47'] {
+    fill: #46603a;
+  }
+
+  /* ---------- The rest of Today ---------- */
+
+  .bal .gd {
+    stroke: #40594b;
+  }
+
+  .petal {
+    opacity: 0.94;
+  }
+
+  .card .pill {
+    color: #f3f5e8;
+    background: rgb(214 240 200 / 0.12);
+  }
+
+  .hm i {
+    background: color-mix(in srgb, #a9d69a var(--v), #223329);
+  }
+
+  .hm .td {
+    box-shadow: 0 0 0 1.5px #1c2c25, 0 0 0 3px var(--firefly);
+  }
+
+  .pol,
+  .vi {
+    background: #ece7d3;
+    box-shadow: 0 16px 28px -14px #050c09;
+  }
+
+  .vi.wd {
+    background: linear-gradient(170deg, #dbe6bd, #c6d7a6);
+  }
+
+  .vi.wd p,
+  .vi p,
+  .pol figcaption {
+    color: #2c3323;
+  }
+
+  .vb {
+    background: radial-gradient(rgb(214 240 200 / 0.09) 1px, transparent 1.4px) 0 0/22px 22px, #1a2922;
+  }
+
+  /* The picture keeps its shapes; its sky is the one behind the firs. */
+  .trip {
+    background: radial-gradient(60% 90% at 84% 60%, #e0a566, transparent), linear-gradient(120deg, #1c3a30, #3f6b55 48%, #8b8458);
+  }
+
+  .trip::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    background: linear-gradient(100deg, rgb(16 40 30 / 0.55), rgb(20 48 38 / 0.2) 60%);
+  }
+
+  .trip > :is(h2, p, strong) {
+    color: #f6f5e6;
+  }
+
+  /* ---------- The other pages ---------- */
+
+  .goal {
+    background: radial-gradient(320px 220px at 100% 0, color-mix(in srgb, var(--c), transparent 78%), transparent), #1c2c25;
+  }
+
+  .goal .gi,
+  .goal small em {
+    color: color-mix(in srgb, var(--c), #fff 48%);
+  }
+
+  .goal .bar i,
+  .gboard .bar i {
+    background: color-mix(in srgb, var(--c), #fff 12%);
+  }
+
+  .gi,
+  .bud > i,
+  .txs i,
+  .mcg button,
+  .mcg span,
+  .frz,
+  .frz i,
+  .rec button,
+  .pw > div {
+    border-radius: 9px;
+  }
+
+  .frz i {
+    color: #12302f;
+    background: #a6dcd6;
+  }
+
+  .nsg i,
+  .bars i {
+    border-radius: 6px;
+  }
+
+  .nsg .y {
+    color: #10201a;
+    background: #9ccd8e;
+  }
+
+  .nf .on {
+    color: #10201a;
+    background: #dfead3;
+  }
+
+  .note {
+    border-top: 3px solid color-mix(in srgb, var(--c), #1c2c25 25%);
+  }
+
+  .note .opener::after {
+    border-radius: 14px;
+  }
+}

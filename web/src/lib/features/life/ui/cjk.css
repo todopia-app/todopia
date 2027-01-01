@@ -1,0 +1,68 @@
+/*
+ * Japanese and Korean. Headlines: Kaisei Decol 91 KB and Gowun Batang 44 KB, soft serifs like Fraunces, cut to the letters
+ * of our own texts (`scripts/letters.mjs`); rarer ones follow in slices (`i18n/rare-letters.ts`). Everything else is drawn by the
+ * phone: its own gothic is what people read all day, has every letter a note can hold, and costs nothing. Latin letters and numbers
+ * stay Fraunces and the theme's own. No rule here is seen by another language, and no file is fetched for one.
+ */
+@font-face {
+  font-family: 'Kaisei Planner';
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('./fonts/kaisei-ja.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Gowun Planner';
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('./fonts/gowun-ko.woff2') format('woff2');
+}
+
+.pp.pp:lang(ja) {
+  --serif: 'Fraunces Variable', 'Kaisei Planner', 'Kaisei Decol', 'Hiragino Mincho ProN', 'Yu Mincho', 'Noto Serif CJK JP', serif;
+  --sans: var(--font-sans), 'Hiragino Sans', 'Yu Gothic Medium', 'Noto Sans CJK JP', 'Noto Sans JP', Meiryo, system-ui, sans-serif;
+
+  letter-spacing: 0;
+  line-break: strict;
+  /* Lines end between phrases, not inside of `ストレッ|チ`, where the browser knows them: Chrome does, Safari not yet. */
+  word-break: auto-phrase;
+}
+.pp.pp:lang(ko) {
+  --serif: 'Fraunces Variable', 'Gowun Planner', 'Gowun Batang', AppleMyungjo, 'Noto Serif CJK KR', Batang, serif;
+  --sans: var(--font-sans), 'Apple SD Gothic Neo', 'Noto Sans CJK KR', 'Noto Sans KR', 'Malgun Gothic', system-ui, sans-serif;
+
+  letter-spacing: -0.01em;
+  /* Lines break between words, not inside of one. */
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+/* Neither has italics: a slanted letter is a broken one. */
+.pp.pp:is(:lang(ja), :lang(ko)),
+.pp.pp:is(:lang(ja), :lang(ko)) * {
+  font-synthesis-style: none;
+}
+.pp.pp:is(:lang(ja), :lang(ko)) :is(h1, h2, h3) {
+  line-height: 1.28;
+  letter-spacing: 0;
+}
+.pp.pp:lang(ko) :is(h1, h2, h3) {
+  letter-spacing: -0.02em;
+}
+/* The title of a page breaks behind a comma. Without phrases a smaller one does so, too. */
+.pp.pp:lang(ja) :is(h1, h2, h3, figcaption, .vi p) {
+  word-break: keep-all;
+  word-break: auto-phrase;
+  overflow-wrap: anywhere;
+}
+.pp.pp:lang(ja) h1 {
+  word-break: keep-all;
+}
+/* `오전 10시` in a column made for `10 am`. */
+.pp.pp:lang(ko) .gt span {
+  padding-right: 5px;
+  font-size: 10px;
+  white-space: nowrap;
+}
+/* `23,000원` is one word, also where a long name wants its room. */
+.pp.pp:is(:lang(ja), :lang(ko)) .txs em {
+  white-space: nowrap;
+}

@@ -2,6 +2,7 @@ package goal
 
 import (
 	"math"
+	"slices"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -17,22 +18,50 @@ const (
 	maxUnitRunes   = 24
 	maxPrefixRunes = 3
 	maxMilestones  = 10
+	maxWhyRunes    = 500
 )
 
-// Goal is a number moving from StartValue to TargetValue (either direction: a weight goal goes down).
+// Measure is how far a goal is counted (ADR 0100).
+type Measure string
+
+const (
+	// MeasureNumber is a number moving from a start to a target; the zero Measure reads as it.
+	MeasureNumber Measure = "number"
+	// MeasureSteps is the share of the goal's steps that are done.
+	MeasureSteps Measure = "steps"
+)
+
+// Areas are the life areas a goal may belong to, the web's AREA_IDS.
+var Areas = []string{"body", "mind", "work", "money", "home", "social", "growth"}
+
+// areaColors is the hue nearest to each area's own colour, the web's areaHue: a new goal takes its area's.
+var areaColors = map[string]string{"body": "orange", "mind": "purple", "work": "blue", "money": "green", "home": "amber", "social": "pink", "growth": "blue"}
+
+// AreaColor is the hue of a life area; "" for none.
+func AreaColor(area string) string { return areaColors[area] }
+
+// Goal is a number moving from StartValue to TargetValue (either direction: a weight goal goes down) or, with
+// MeasureSteps, the steps linked to it: its numbers are then kept and checked as they are, and nobody reads them.
 type Goal struct {
 	ID, WorkspaceID                     uuid.UUID
 	Title, Color, Unit, Prefix, SortKey string
 	StartValue, TargetValue             float64
 	StartDate, Deadline                 string // YYYY-MM-DD floating local dates (invariant 10); Deadline "" = none
 	Milestones                          []float64
+	Measure                             Measure
+	Why, Area                           string // Area "" = none
 	CreatedAt, UpdatedAt                time.Time
 	DeletedAt                           *time.Time
 	TrashBatchID                        *uuid.UUID
 }
 
-// Normalize trims the title, the unit and the prefix. Run it before Validate.
+// Normalize trims the title, the unit, the prefix and the reason, and gives a goal without a measure the number. Run it
+// before Validate.
 func Normalize(g *Goal) {
+	if g.Measure == "" {
+		g.Measure = MeasureNumber
+	}
+	g.Why = strings.TrimSpace(g.Why)
 	g.Title = strings.TrimSpace(g.Title)
 	g.Unit = strings.TrimSpace(g.Unit)
 	g.Prefix = strings.TrimSpace(g.Prefix)
@@ -92,7 +121,8 @@ func Validate(g Goal, op planner.Op, f Facts) *planner.Error {
 }
 
 func validateFields(g Goal, f Facts) *planner.Error {
-	if planner.HasNUL(g.Title) || planner.HasNUL(g.Color) || planner.HasNUL(g.Unit) || planner.HasNUL(g.Prefix) || planner.HasNUL(g.SortKey) {
+	if planner.HasNUL(g.Title) || planner.HasNUL(g.Color) || planner.HasNUL(g.Unit) || planner.HasNUL(g.Prefix) || planner.HasNUL(g.SortKey) ||
+		planner.HasNUL(g.Why) {
 		return planner.Reject(planner.CodeInvalid, "text fields must not contain NUL characters")
 	}
 	if n := utf8.RuneCountInString(strings.TrimSpace(g.Title)); n < 1 || n > maxTitleRunes {
@@ -106,6 +136,15 @@ func validateFields(g Goal, f Facts) *planner.Error {
 	}
 	if utf8.RuneCountInString(g.Prefix) > maxPrefixRunes {
 		return planner.Reject(planner.CodeInvalid, "prefix must be at most %d characters", maxPrefixRunes)
+	}
+	if utf8.RuneCountInString(g.Why) > maxWhyRunes {
+		return planner.Reject(planner.CodeInvalid, "why must be at most %d characters", maxWhyRunes)
+	}
+	if g.Area != "" && !slices.Contains(Areas, g.Area) {
+		return planner.Reject(planner.CodeInvalid, "area must be empty or one of %s", strings.Join(Areas, ", "))
+	}
+	if g.Measure != "" && g.Measure != MeasureNumber && g.Measure != MeasureSteps {
+		return planner.Reject(planner.CodeInvalid, "unknown measure")
 	}
 	if !finite(g.StartValue) || !finite(g.TargetValue) {
 		return planner.Reject(planner.CodeInvalid, "start_value and target_value must be finite")

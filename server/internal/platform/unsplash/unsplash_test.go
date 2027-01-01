@@ -383,3 +383,35 @@ func TestKeyNeverPrinted(t *testing.T) {
 		t.Fatal("the redaction changed the key")
 	}
 }
+
+func TestPhoto(t *testing.T) {
+	const one = `{"id":"Dwu85P9SOIk","width":6000,"height":4000,"color":"#c98a5a","alt_description":"a lake",
+		"urls":{"raw":"https://images.unsplash.com/photo-1?ixid=x"},"links":{"download_location":"%s/photos/Dwu85P9SOIk/download?ixid=x"},
+		"user":{"name":"Ana","username":"ana"}}`
+	f := newFake(t, func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/photos/Dwu85P9SOIk" {
+			w.WriteHeader(http.StatusNotFound)
+			return
+		}
+		_, _ = w.Write([]byte(strings.Replace(one, "%s", "http://"+r.Host, 1)))
+	})
+	c := client(f, nil)
+	p, err := c.Photo(context.Background(), "Dwu85P9SOIk")
+	if err != nil || p.AuthorName != "Ana" || p.Raw != "https://images.unsplash.com/photo-1?ixid=x" || p.DownloadLocation == "" {
+		t.Fatalf("Photo = %+v, %v", p, err)
+	}
+	if r := f.last(t); r.Header.Get("Authorization") != "Client-ID "+key {
+		t.Fatalf("headers %v", r.Header)
+	}
+	if _, err := c.Photo(context.Background(), "gone"); !errors.Is(err, ErrNoPhoto) {
+		t.Fatalf("a photo that is not there: %v", err)
+	}
+	n := f.calls.Load()
+	if _, err := c.Photo(context.Background(), "../me"); !errors.Is(err, ErrNoPhoto) || f.calls.Load() != n {
+		t.Fatalf("no id: %v, %d calls", err, f.calls.Load()-n)
+	}
+	f500 := newFake(t, func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusBadGateway) })
+	if _, err := client(f500, nil).Photo(context.Background(), "abc"); !errors.Is(err, ErrUpstream) || errors.Is(err, ErrNoPhoto) {
+		t.Fatalf("a failure: %v", err)
+	}
+}

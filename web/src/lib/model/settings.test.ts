@@ -9,6 +9,7 @@ import {
   isTimeFormatChoice,
   preferences,
   setDefaultDuration,
+  setLanguage,
   setDefaultReminders,
   setTimeFormat,
   setTimeZone,
@@ -24,6 +25,7 @@ import {
   setStrongerGrid,
   setLifetimeOfferSeen,
   setTabNavigation,
+  setAssistantsSee,
   setCelebrations,
   setMascot,
   setOnboardingDone,
@@ -73,6 +75,7 @@ describe("preferences", () => {
       theme: { theme: "", light: "", dark: "" },
       cursorSize: "medium",
       appIcon: "plastic",
+      assistantsSee: { money: false, journal: false },
       mascot: true,
       mascotSounds: true,
       mascotLighting: "soft",
@@ -85,6 +88,8 @@ describe("preferences", () => {
       weeklyReport: true,
       strongerGrid: false,
       tabNavigation: true,
+      language: "",
+      navHidden: false,
     });
     expect(preferences(e, undefined).weekStart).toBe(localeWeekStart());
   });
@@ -93,7 +98,7 @@ describe("preferences", () => {
     const e = fakeEngine({
       settings: [settings("s1", "u1", { weekStart: 7, timeFormat: TimeFormat.H12, defaultDurationMin: 90 })],
     });
-    expect(preferences(e, "u1")).toEqual({ weekStart: 7, hour12: true, defaultDurationMin: 90, titleCase: false, hideCompleted: false, completionSound: "bubble", highlightWeekends: false, celebrations: true, dayProgressTodayOnly: false, motto: "", showMotto: true, hideNotes: false, hideCompletedSubtasks: false, theme: { theme: "", light: "", dark: "" }, cursorSize: "medium", appIcon: "plastic", mascot: true, mascotSounds: true, mascotLighting: "soft", night: { hidden: false, start: 1380, end: 420 }, weather: "off", weatherPlace: null, temperatureUnit: "auto", onboardingDone: true, deleteKey: "plain", weeklyReport: true, strongerGrid: false, tabNavigation: true });
+    expect(preferences(e, "u1")).toEqual({ weekStart: 7, hour12: true, defaultDurationMin: 90, titleCase: false, hideCompleted: false, completionSound: "bubble", highlightWeekends: false, celebrations: true, dayProgressTodayOnly: false, motto: "", showMotto: true, hideNotes: false, hideCompletedSubtasks: false, theme: { theme: "", light: "", dark: "" }, cursorSize: "medium", appIcon: "plastic", mascot: true, mascotSounds: true, mascotLighting: "soft", night: { hidden: false, start: 1380, end: 420 }, weather: "off", weatherPlace: null, temperatureUnit: "auto", onboardingDone: true, deleteKey: "plain", weeklyReport: true, strongerGrid: false, tabNavigation: true, language: "", navHidden: false, assistantsSee: { money: false, journal: false } });
     const h24 = fakeEngine({ settings: [settings("s1", "u1", { weekStart: 3, timeFormat: TimeFormat.H24 })] });
     expect(preferences(h24, "u1")).toMatchObject({ weekStart: 3, hour12: false });
   });
@@ -363,6 +368,31 @@ describe("builders", () => {
     expect(read("", ["a", "b"])).toEqual([]); // unpinned
   });
 
+
+  it("language: one of ours or Auto, one masked UPDATE, nothing when unchanged; an unknown code reads as Auto", () => {
+    expect(preferences(fakeEngine(), "u1").language).toBe("");
+    const s = settings("s1", "u1", { language: "xx" });
+    expect(preferences(fakeEngine({ settings: [s] }), "u1").language).toBe("");
+    const m = setLanguage(s, "ru")!;
+    expect(m.mask?.paths).toEqual(["language"]);
+    expect(m.patch.case === "userSettings" && m.patch.value.language).toBe("ru");
+    const ru = settings("s1", "u1", { language: "ru" });
+    expect(setLanguage(ru, "ru")).toBeNull();
+    expect(setLanguage(ru, "xx" as "ru")).toBeNull();
+    expect(setLanguage(ru, "")!.mask?.paths).toEqual(["language"]);
+  });
+
+  it("assistants see neither Money nor the Journal without a row; setAssistantsSee opens one page, nothing when unchanged", () => {
+    expect(preferences(fakeEngine(), "u1").assistantsSee).toEqual({ money: false, journal: false });
+    const s = settings("s1", "u1", { assistantsJournal: true });
+    expect(preferences(fakeEngine({ settings: [s] }), "u1").assistantsSee).toEqual({ money: false, journal: true });
+    const m = setAssistantsSee(s, "money", true)!;
+    expect(paths(m)).toEqual(["assistants_money"]);
+    expect(m.patch.case === "userSettings" && m.patch.value.assistantsMoney).toBe(true);
+    expect(paths(setAssistantsSee(s, "journal", false)!)).toEqual(["assistants_journal"]);
+    expect(setAssistantsSee(s, "journal", true)).toBeNull();
+    expect(setAssistantsSee(s, "books" as never, true)).toBeNull();
+  });
 
   it("Tab navigation is on without a row and follows tab_navigation_off inverted; setTabNavigation writes it, nothing when unchanged", () => {
     expect(preferences(fakeEngine(), "u1").tabNavigation).toBe(true);

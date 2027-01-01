@@ -30,6 +30,7 @@ type NewList struct {
 	Name   string `json:"name"`
 	Parent string `json:"parent,omitempty" jsonschema:"Nests it in this list: its id or name (get_lists), or the ref of a list earlier in this call; at the top level when absent."`
 	Color  string `json:"color,omitempty" jsonschema:"blue, green, red, orange, purple, pink, amber or neutral; the colour after the newest list's when absent, as in the app."`
+	Goal   string `json:"goal,omitempty" jsonschema:"The goal (id or title) that tasks put into it become steps of."`
 }
 
 // ListPatch is one list's change: every field left out stays as it is.
@@ -39,6 +40,7 @@ type ListPatch struct {
 	Color  string  `json:"color,omitempty" jsonschema:"Its new colour: blue, green, red, orange, purple, pink, amber or neutral."`
 	Parent *string `json:"parent,omitempty" jsonschema:"Nests it in this list (its id or name, or the ref of a list this call creates), after that list's lists; an empty one moves it to the top level."`
 	Before string  `json:"before,omitempty" jsonschema:"Puts it right before this list (its id or name), in that list's parent unless parent is given too."`
+	Goal   *string `json:"goal,omitempty" jsonschema:"The goal (id or title) that tasks put into it from now on become steps of; an empty one takes it off. Its tasks now stay as they are: link them with update_tasks when the person wants that."`
 	After  string  `json:"after,omitempty" jsonschema:"Puts it right after this list (its id or name); give before or after, not both."`
 }
 
@@ -86,6 +88,10 @@ func (t *toolset) readLists(ctx context.Context, ws uuid.UUID) (*listBook, error
 		if r.ParentID.Valid {
 			p := uuid.UUID(r.ParentID.Bytes)
 			l.ParentID = &p
+		}
+		if r.GoalID.Valid {
+			g := uuid.UUID(r.GoalID.Bytes)
+			l.GoalID = &g
 		}
 		if r.DeletedAt.Valid {
 			d := r.DeletedAt.Time
@@ -208,6 +214,9 @@ func (b *listBook) facts(prev, next *list.List, height int) list.Facts {
 		f.ParentFound, f.ParentLive, f.ParentSameWS = ok, ok && p.DeletedAt == nil, ok
 		f.AncestorIDs = append([]uuid.UUID{*next.ParentID}, b.ancestors(*next.ParentID)...)
 	}
+	if list.GoalChanged(prev, next) { // listCall.goal found it: a live one of the workspace
+		f.GoalChecked, f.GoalFound, f.GoalLive, f.GoalSameWS = true, true, true, true
+	}
 	return f
 }
 
@@ -220,11 +229,25 @@ func listOutOf(l *list.List) ItemOut {
 	return o
 }
 
+// goal is the live goal arg names, nil for an empty one.
+func (m *listCall) goal(arg string) (*uuid.UUID, error) {
+	if strings.TrimSpace(arg) == "" {
+		return nil, nil
+	}
+	g, err := m.goals.find(arg)
+	if err != nil {
+		return nil, err
+	}
+	return &g.ID, nil
+}
+
 // listCall is a manage_lists call being validated and built: the book as its items leave it, and its push so far.
 type listCall struct {
-	b    *listBook
-	ws   uuid.UUID
-	refs map[string]uuid.UUID
+	b *listBook
+	// goals is read when the call names one.
+	goals *goalBook
+	ws    uuid.UUID
+	refs  map[string]uuid.UUID
 	// made are the lists the call creates.
 	made  map[uuid.UUID]bool
 	muts  []*pb.Mutation
@@ -248,6 +271,11 @@ func (t *toolset) manageLists(ctx context.Context, c Caller, in ManageListsIn) (
 		return ChangeOut{}, fmt.Errorf("%s: %w", toolManageLists, err)
 	}
 	m := &listCall{b: b, ws: c.WorkspaceID, refs: map[string]uuid.UUID{}, made: map[uuid.UUID]bool{}}
+	if slices.ContainsFunc(in.Create, func(l NewList) bool { return l.Goal != "" }) || slices.ContainsFunc(in.Update, func(p ListPatch) bool { return p.Goal != nil }) {
+		if m.goals, err = t.readGoals(ctx, c.WorkspaceID); err != nil {
+			return ChangeOut{}, fmt.Errorf("%s: %w", toolManageLists, err)
+		}
+	}
 	var names []string
 	var items []uuid.UUID
 	for i, nl := range in.Create {
@@ -348,6 +376,9 @@ func (m *listCall) create(i int, nl NewList) (uuid.UUID, error) {
 		last = all[len(all)-1].SortKey
 	}
 	l := &list.List{ID: id, WorkspaceID: m.ws, ParentID: parent, Name: name, Color: color, SortKey: planner.KeyBetween(last, ""), Kind: list.KindCustom}
+	if l.GoalID, err = m.goal(nl.Goal); err != nil {
+		return uuid.Nil, err
+	}
 	if e := list.Validate(*l, planner.OpCreate, m.b.facts(nil, l, 1)); e != nil {
 		return uuid.Nil, errors.New(e.Message)
 	}
@@ -360,8 +391,12 @@ func (m *listCall) create(i int, nl NewList) (uuid.UUID, error) {
 	if parent != nil {
 		p.ParentId = parent.String()
 	}
+	paths := []string{"name", "parent_id", "color", "emoji", "sort_key", "kind"}
+	if p.GoalId = goalIDOf(l.GoalID); p.GoalId != "" {
+		paths = append(paths, "goal_id")
+	}
 	m.muts = append(m.muts, &pb.Mutation{Entity: pb.EntityKind_ENTITY_KIND_LIST, Id: id.String(), Op: pb.Op_OP_CREATE, Patch: &pb.Mutation_List{List: p},
-		Mask: &fieldmaskpb.FieldMask{Paths: []string{"name", "parent_id", "color", "emoji", "sort_key", "kind"}}})
+		Mask: &fieldmaskpb.FieldMask{Paths: paths}})
 	m.parts = append(m.parts, part{item: i})
 	return id, nil
 }
@@ -401,8 +436,8 @@ func deeper(p *list.List) error {
 func (m *listCall) update(i int, p ListPatch, l *list.List) (did bool, err error) {
 	before, after := strings.TrimSpace(p.Before), strings.TrimSpace(p.After)
 	switch {
-	case p.Name == "" && p.Color == "" && p.Parent == nil && before == "" && after == "":
-		return false, errors.New("nothing to change: give a name, color, parent, before or after")
+	case p.Name == "" && p.Color == "" && p.Parent == nil && p.Goal == nil && before == "" && after == "":
+		return false, errors.New("nothing to change: give a name, color, parent, goal, before or after")
 	case before != "" && after != "":
 		return false, errors.New("give before or after, not both")
 	}
@@ -430,6 +465,15 @@ func (m *listCall) update(i int, p ListPatch, l *list.List) (did bool, err error
 			next.Color, paths = hue, append(paths, "color")
 		}
 	}
+	if p.Goal != nil {
+		goal, err := m.goal(*p.Goal)
+		if err != nil {
+			return false, err
+		}
+		if goalIDOf(goal) != goalIDOf(l.GoalID) {
+			next.GoalID, paths = goal, append(paths, "goal_id")
+		}
+	}
 	height := 0
 	if p.Parent != nil || before != "" || after != "" {
 		if inbox {
@@ -453,7 +497,7 @@ func (m *listCall) update(i int, p ListPatch, l *list.List) (did bool, err error
 		return false, errors.New(e.Message)
 	}
 	*l = next
-	u := &pb.List{Id: l.ID.String(), Name: l.Name, Color: l.Color, SortKey: l.SortKey}
+	u := &pb.List{Id: l.ID.String(), Name: l.Name, Color: l.Color, SortKey: l.SortKey, GoalId: goalIDOf(l.GoalID)}
 	if l.ParentID != nil {
 		u.ParentId = l.ParentID.String()
 	}

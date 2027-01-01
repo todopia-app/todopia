@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { dateOfEpochDay, epochDayOf, formatDay, formatMonth, formatWeekday, isoDate, parseIsoDate, type PlainDate } from "../core/time";
+  import { t } from "../core/i18n";
+  import { dateOfEpochDay, epochDayOf, formatDay, formatMonth, formatWeekday, isoDate, parseIsoDate, type PlainDate, weekdayHeads } from "../core/time";
   import Icon from "./Icon.svelte";
   import IconButton from "./IconButton.svelte";
 
@@ -55,7 +56,8 @@
     }
     return rows;
   });
-  const columns = $derived(Array.from({ length: 7 }, (_, i) => formatWeekday(((weekStart - 1 + i) % 7) + 1)));
+  const heads = weekdayHeads();
+  const columns = $derived(Array.from({ length: 7 }, (_, i) => ((weekStart - 1 + i) % 7) + 1));
 
   let root = $state<HTMLElement>();
   // The day last moved to (keyboard or click). It is the tab stop while it is in the displayed month;
@@ -172,14 +174,14 @@
 
 <div class="month" bind:this={root}>
   <div class="header">
-    <IconButton label="Previous month" onclick={() => step(-1)}><Icon name="chevron-left" /></IconButton>
+    <IconButton label={t("Previous month")} onclick={() => step(-1)}><Icon name="chevron-left" /></IconButton>
     <div class="title" id={titleId} aria-live="polite">{formatMonth(month.year, month.month)}</div>
-    <IconButton label="Next month" onclick={() => step(1)}><Icon name="chevron-right" /></IconButton>
+    <IconButton label={t("Next month")} onclick={() => step(1)}><Icon name="chevron-right" /></IconButton>
   </div>
   <div class="grid" role="grid" aria-multiselectable="true" aria-labelledby={titleId}>
     <div class="row" role="row">
-      {#each columns as name (name)}
-        <div class="head" role="columnheader" aria-label={name}>{name.slice(0, 2)}</div>
+      {#each columns as day (day)}
+        <div class="head" role="columnheader" aria-label={formatWeekday(day)}>{heads[day - 1]}</div>
       {/each}
     </div>
     {#each weeks as row (row[0]!.iso)}
@@ -237,6 +239,9 @@
     font-weight: 600;
     letter-spacing: -0.01em;
     color: var(--foreground);
+  }
+  .title::first-letter {
+    text-transform: uppercase;
   }
   .grid {
     display: flex;

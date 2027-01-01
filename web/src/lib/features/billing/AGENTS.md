@@ -9,6 +9,13 @@ checkout, and Settings → Plan, the subscription page.
 `data.export`); the export is the command's (`commands/billing-step.ts`); a purchase is the billing client's, inside the
 paywall's own flow.
 **Invariants:**
+- **Chill (ADR 0110):** `Access.level` is `chill` once `fullUntilMs` has passed. Such an account has no chip and no banner;
+  the menu's row and Settings → Plan say "Chill", with the upgrade at the server's difference; the paywall sells it the
+  Lifetime at that difference. Where the server sells Chill the paywall has one line for it under the two plans; on a site that
+  sells it first (`first`, ADR 0111) it is a tile of its own, chosen. There nobody had a trial, and the banner and the card do
+  not say so.
+  `purchase.ts` `arrivedWith(product, before)` says when a purchase is in. The line beside a feature is
+  `widgets/FullVersion`, shown while `billing.upgrade` is available.
 - Two lazy chunks, never the shell's (`scripts/check-entry.mjs` `billingSources`):
   - `bar.ts` → `assets/billing-bar-[hash].js` (`vite.config.ts` group `billing-bar`: `bar.ts`, `TrialChip`,
     `ExpiredBanner`, `PaywallHost`, `OfferHost`, `plan-text.ts`), loaded by `app` once `access.current.billing` is true;
@@ -56,7 +63,7 @@ paywall's own flow.
   catchlights and a lean). Without access, [Export my data]. No perks list, no tax line (Paddle's checkout shows tax), no subscription.
   **It opens at its full size**: it waits for the plans up to `SHOW_AFTER_MS` (500 ms), then shows "Loading…"; the plans
   of the last open in the page (`lastOffer`, module state) show at once while the fresh ones load, and stay when a
-  reload fails. **`PaywallMascot`** (`{dark} {size} {cheer} {load}`): the landing's 3D mascot (`lib/mascot`, its lazy
+  reload fails. **`PaywallMascot`** (`{dark} {size} {cheer} {load} {mark}`; on a site with a mark of its own that picture alone, and no engine is fetched, ADR 0111): the landing's 3D mascot (`lib/mascot`, its lazy
   `mascot-core` chunk, `load` a fake in tests), silent, `idleStopMs` 2 s, low power; it fades in two frames after the
   engine's ready (never a picture swapped for it: that jumped); its picture framed as the 3D one is
   (`public/app/paywall-mascot-{dark,light}.webp`) shows only after `STILL_AFTER_MS` (400 ms) without it, without a GPU
@@ -96,6 +103,9 @@ paywall's own flow.
   attribute (`frameInitialHeight`, then its size pings), never ours. A renamed class in a Paddle.js update leaves the
   frame at the browser's default width; the sandbox checkout is the check. Inline mode makes no overlay frame and no
   loader, so the overlay rules are gone.
+- **Two tills (ADR 0113):** the server's answer to a checkout says whose form opens in the frame (`paddle` or `dodo`, both
+  injectable); the view, "activating" and the welcome are the same. `declined` shows the refused card, which Dodo's form
+  does not say. [Receipts] in Settings → Plan goes to the page of the till that was paid, each named when there are two.
 - `<PlanSection {access} {commands} {now?} {api?} />`, Settings → Plan (a section named "Your plan"; billing UI polish,
   `docs/specs/2026-12-05-billing-ui-polish.md`; pay once, ADR 0088): a card from `subscription.ts` `planCard(access,
   offer, now)` (the name, the PRO mark for the year pass and Lifetime, the year's price "$29 one-time", one status line —

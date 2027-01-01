@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from "../../core/i18n";
   import type { Commands } from "../../commands";
   import { Button } from "../../ui";
   import type { ProviderRow } from "./settings";
@@ -28,11 +29,11 @@
     <li class="row">
       <span class="name">{row.name}</span>
       {#if row.linked}
-        <span class="state">Linked ·</span>
-        <Button variant="ghost" disabled={busy !== undefined} onclick={() => unlink(row)}>Unlink</Button>
+        <span class="state">{t("Linked")} ·</span>
+        <Button variant="ghost" disabled={busy !== undefined} onclick={() => unlink(row)}>{t("Unlink")}</Button>
       {:else}
         <Button disabled={busy !== undefined} onclick={() => commands.run("account.link", { provider: row.provider })}>
-          Link
+          {t("Link")}
         </Button>
       {/if}
     </li>

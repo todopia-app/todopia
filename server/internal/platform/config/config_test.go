@@ -475,6 +475,26 @@ func TestMetnoBase(t *testing.T) {
 	}
 }
 
+func TestRatesURL(t *testing.T) {
+	load := func(raw string) (Config, error) {
+		return Load(env(map[string]string{"DATABASE_URL": "postgres://x", "TP_RATES_URL": raw}))
+	}
+	for raw, want := range map[string]string{
+		"":                               "https://api.frankfurter.dev/v2/rates",
+		"http://127.0.0.1:4011/v2/rates": "http://127.0.0.1:4011/v2/rates",
+		"off":                            "",
+	} {
+		if cfg, err := load(raw); err != nil || cfg.RatesURL != want {
+			t.Errorf("%q: %q, %v, want %q", raw, cfg.RatesURL, err, want)
+		}
+	}
+	for _, raw := range []string{"api.frankfurter.dev", "https://x.test/rates?base=EUR"} {
+		if _, err := load(raw); err == nil || !strings.Contains(err.Error(), "TP_RATES_URL") {
+			t.Errorf("%q: error = %v, want one naming TP_RATES_URL", raw, err)
+		}
+	}
+}
+
 func TestUnsplashDefaults(t *testing.T) {
 	cfg, err := Load(env(map[string]string{"DATABASE_URL": "postgres://x"}))
 	if err != nil {
@@ -980,8 +1000,56 @@ func TestProdRefusesPaddleSandbox(t *testing.T) {
 	}
 }
 
+// dodoEnv is a valid configuration of the second till, in test mode.
+var dodoEnv = map[string]string{
+	"TP_DODO_API_KEY": "dodo_test_secret", "TP_DODO_WEBHOOK_SECRET": "whsec_c2VjcmV0", "TP_DODO_PRODUCT_CHILL": "pdt_c",
+	"TP_DODO_PRODUCT_YEAR": "pdt_y", "TP_DODO_PRODUCT_FULL": "pdt_f",
+}
+
+// The second till (ADR 0113): all of it or none; live is said by name, needs a live key, and is the only mode of production.
+func TestDodo(t *testing.T) {
+	base := with(with(paddleEnv, dodoEnv), map[string]string{"DATABASE_URL": "postgres://x"})
+	cfg, err := Load(env(base))
+	if err != nil || cfg.Billing.Dodo == nil || cfg.Billing.Dodo.Mode != "test" || cfg.Billing.Dodo.ProductFull != "pdt_f" {
+		t.Fatalf("Dodo = %v, %v", cfg.Billing, err)
+	}
+	if cfg, err = Load(env(with(paddleEnv, map[string]string{"DATABASE_URL": "postgres://x"}))); err != nil || cfg.Billing.Dodo != nil {
+		t.Fatalf("without TP_DODO_*: %v, %v", cfg.Billing, err)
+	}
+	if cfg, err = Load(env(with(base, map[string]string{"TP_DODO_MODE": "live", "TP_DODO_API_KEY": "dodo_live_x"}))); err != nil || cfg.Billing.Dodo.Mode != "live" {
+		t.Fatalf("live: %v, %v", cfg.Billing, err)
+	}
+	prod := with(with(prodEnv(t), base), map[string]string{"TP_BILLING": "", "TP_PADDLE_ENV": "production"})
+	live := map[string]string{"TP_DODO_MODE": "live", "TP_DODO_API_KEY": "dodo_live_x"}
+	if cfg, err = Load(env(with(prod, live))); err != nil || cfg.Billing.Dodo.Mode != "live" {
+		t.Fatalf("live in production: %v, %v", cfg.Billing, err)
+	}
+	for _, tc := range []struct {
+		name, want string
+		env        map[string]string
+	}{
+		{"a part", "set all five or none", with(base, map[string]string{"TP_DODO_PRODUCT_YEAR": ""})},
+		{"a mode alone", "TP_DODO_MODE: unset it", with(paddleEnv, map[string]string{"DATABASE_URL": "postgres://x", "TP_DODO_MODE": "live"})},
+		{"an unknown mode", "must be test or live", with(base, map[string]string{"TP_DODO_MODE": "sandbox"})},
+		{"live with a test key", "belongs to the other mode", with(base, map[string]string{"TP_DODO_MODE": "live"})},
+		{"test with a live key", "belongs to the other mode", with(base, map[string]string{"TP_DODO_API_KEY": "dodo_live_x"})},
+		{"a bad secret", "must be whsec_", with(base, map[string]string{"TP_DODO_WEBHOOK_SECRET": "whsec_not base64"})},
+		{"one product twice", "three products", with(base, map[string]string{"TP_DODO_PRODUCT_YEAR": "pdt_c"})},
+		{"without Paddle", "billing is off", with(dodoEnv, map[string]string{"DATABASE_URL": "postgres://x"})},
+		{"production without a mode", "TP_DODO_MODE is required", prod},
+		{"test cards in production", "must be live when TP_ENV=prod", with(prod, map[string]string{"TP_DODO_MODE": "test"})},
+		{"a fake in production", "TP_DODO_API_BASE is not allowed", with(with(prod, live), map[string]string{"TP_DODO_API_BASE": "http://127.0.0.1:1"})},
+	} {
+		if _, err := Load(env(tc.env)); err == nil || !strings.Contains(err.Error(), tc.want) {
+			t.Errorf("%s: %v, want %q", tc.name, err, tc.want)
+		} else if strings.Contains(err.Error(), "dodo_live_x") || strings.Contains(err.Error(), "dodo_test_secret") || strings.Contains(err.Error(), "c2VjcmV0") {
+			t.Errorf("%s: the error shows a secret: %v", tc.name, err)
+		}
+	}
+}
+
 func TestBillingNeverShowsSecrets(t *testing.T) {
-	cfg, err := Load(env(with(paddleEnv, map[string]string{"DATABASE_URL": "postgres://x"})))
+	cfg, err := Load(env(with(with(paddleEnv, dodoEnv), map[string]string{"DATABASE_URL": "postgres://x"})))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -990,12 +1058,12 @@ func TestBillingNeverShowsSecrets(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, out := range []string{fmt.Sprintf("%v", cfg.Billing), fmt.Sprintf("%+v", *cfg.Billing), fmt.Sprintf("%#v", cfg), string(j)} {
-		for _, secret := range []string{"pdl_sdbx_apikey_secret", "pdl_ntfset_secret"} {
+		for _, secret := range []string{"pdl_sdbx_apikey_secret", "pdl_ntfset_secret", "dodo_test_secret", "c2VjcmV0"} {
 			if strings.Contains(out, secret) {
 				t.Fatalf("a secret is shown: %s", out)
 			}
 		}
-		if !strings.Contains(out, "pri_monthly") {
+		if !strings.Contains(out, "pri_monthly") || !strings.Contains(out, "pdt_f") {
 			t.Fatalf("the price is missing: %s", out)
 		}
 	}

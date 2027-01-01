@@ -7,7 +7,7 @@ import { AUTH_ORIGIN } from "./stack";
 // computer (`fake-assistant.ts`: dynamic registration, PKCE, a loopback callback) opens the authorization address in
 // the browser, the person allows it on the consent page `/app/connect/<request>`, the callback gets the code, the
 // assistant trades it for tokens and creates a task through the tools, the open app shows it, Settings → AI assistants
-// lists the connection and the change, Undo takes the task away again and Disconnect ends the assistant's access.
+// lists the connection and the change, Undo takes the task away again, Money, unticked on the consent page, opens to it with its switch, and Disconnect ends the assistant's access.
 // And Review Focus 1: a new person signs up from the consent page and still gets the consent, the welcome tour not
 // covering it (it opens once the consent is closed). The browser tests of `ConsentPage` and `AssistantsSection` cover the copy and the states; the Go tests
 // the whole authorization server and the tools.
@@ -39,6 +39,10 @@ test("an assistant connects, creates a task, and its change is undone", async ({
   await expect(dialog.getByText("An app on this computer", { exact: true })).toBeVisible();
   await expect(dialog.getByText("Only allow apps you trust.")).toBeVisible();
   await expect(dialog.getByRole("switch", { name: "Create and edit tasks" })).toBeChecked();
+  // A first assistant finds Money and the Journal ticked (ADR 0103); this person keeps Money to themselves.
+  await expect(dialog.getByRole("checkbox", { name: "Journal" })).toBeChecked();
+  await expect(dialog.getByRole("checkbox", { name: "Money" })).toBeChecked();
+  await dialog.getByRole("checkbox", { name: "Money" }).uncheck();
   await dialog.getByRole("button", { name: "Allow", exact: true }).click();
 
   // The browser goes back to the assistant with the code.
@@ -68,6 +72,14 @@ test("an assistant connects, creates a task, and its change is undone", async ({
   await changes.getByRole("button", { name: "Undo Planned the plumber" }).click();
   await expect(changes.getByText("Undone", { exact: true })).toBeVisible();
   await expect(bar(page, title)).toHaveCount(0);
+
+  // Money, unticked when connecting, is closed to it until the person turns it on here (ADR 0101, ADR 0103).
+  const spend = () => fake!.callTool(tokens.access_token, "record_money", { entries: [{ amount: 4.5, category: "food", name: "Coffee" }], summary: "Wrote down the coffee" });
+  expect((await spend()).body?.result).toMatchObject({ isError: true });
+  const money = settings(page).getByRole("switch", { name: "Money" });
+  await expect(money).not.toBeChecked();
+  await money.click();
+  await expect.poll(async () => (await spend()).body?.result?.isError ?? false).toBe(false);
 
   // Disconnect ends the assistant's access: its next call is refused.
   await connected.getByRole("button", { name: `Disconnect ${NAME} · on a computer` }).click();

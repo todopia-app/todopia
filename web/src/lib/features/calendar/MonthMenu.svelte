@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount, tick, untrack } from "svelte";
+  import { t } from "../../core/i18n";
   import { civilOfEpochDay, epochDayOfIso, isoOfEpochDay } from "../../core/time";
   import { Popover } from "../../ui";
   import MonthGrid from "../../ui/MonthGrid.svelte";
@@ -38,7 +39,7 @@
   onMount(() => void tick().then(() => root?.querySelector<HTMLElement>('[role="gridcell"][tabindex="0"]')?.focus()));
 </script>
 
-<Popover {anchor} open label="Go to date" placement="bottom-start" onclose={() => onclose()}>
+<Popover {anchor} open label={t("Go to date")} placement="bottom-start" onclose={() => onclose()}>
   <div class="month-menu" bind:this={root}>
     <MonthGrid
       {month}

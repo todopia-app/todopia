@@ -19,6 +19,7 @@ import (
 	"todopia/server/internal/platform/config"
 	"todopia/server/internal/platform/mail"
 	"todopia/server/internal/platform/push"
+	"todopia/server/internal/platform/site"
 )
 
 type syncBuf struct {
@@ -484,10 +485,10 @@ func TestRunLifecycleMailLoop(t *testing.T) {
 
 func TestBillingDepsMountsUnsubscribe(t *testing.T) {
 	key := config.SecretKey("unsubscribe key for tests, 32 by")
-	if d := billingDeps(config.Config{}, nil, nil, nil, nil); d != nil {
+	if d := billingDeps(config.Config{}, site.NewTodopia(""), nil, nil, nil, nil); d != nil {
 		t.Fatalf("billing and lifecycle mail off: %+v, want nil", d)
 	}
-	d := billingDeps(config.Config{MailPersonalFrom: "dima@todopia.example", MailUnsubscribeKey: key}, nil, nil, nil, nil)
+	d := billingDeps(config.Config{MailPersonalFrom: "dima@todopia.example", MailUnsubscribeKey: key}, site.NewTodopia(""), nil, nil, nil, nil)
 	if d == nil || d.Unsubscribe == nil || d.Billing != nil {
 		t.Fatalf("billing off, lifecycle mail on: %+v, want only the opt-out", d)
 	}

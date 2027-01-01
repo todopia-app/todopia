@@ -1,4 +1,5 @@
 import type { AuthClient, AuthErrorCode, ProviderName } from "../auth";
+import type { LangChoice } from "../core/i18n";
 import type { TaskCover } from "../core/pb/todopia/sync/v1/entities_pb";
 import type { Account } from "../model/account.svelte";
 import type { CalendarViewKind, CalendarViewState } from "../model/calendar-view";
@@ -10,11 +11,13 @@ import type { Attachments } from "../model/attachments.svelte";
 import type { Notifications, NotifyError } from "../model/notifications.svelte";
 import type { Reminder, ReminderKind } from "../model/reminders";
 import type { Schedule } from "../model/schedule";
-import type { CompletionSoundChoice, CursorSizeChoice, DeleteKeyChoice, MascotLightingChoice, TemperatureUnitChoice, TimeFormatChoice, WeatherChoice, WeatherPlace } from "../model/settings";
+import type { CompletionSoundChoice, CursorSizeChoice, DeleteKeyChoice, MascotLightingChoice, PrivatePage, TemperatureUnitChoice, TimeFormatChoice, WeatherChoice, WeatherPlace } from "../model/settings";
 import type { AppIconStyle } from "../ui/theme-icon";
 import type { AddTarget, GroupBy } from "../model/sidebar";
 import type { Priority } from "../model/task";
 import type { TrashRoot } from "../model/trash";
+import type { CurrencyId } from "../life/domain/currencies";
+import type { LifeArea, LifePage } from "../life/pages";
 import type { Access, Mutation, SyncEngine } from "../sync";
 
 // Command types (spec M1c §2.1–§2.2, ADR 0004). A command returns data (mutations, one undo
@@ -22,10 +25,11 @@ import type { Access, Mutation, SyncEngine } from "../sync";
 // the store.
 
 /** The sections of the settings dialog (settings polish 2026-11-21); a route may name the one to show. */
-export type SettingsSection = "appearance" | "calendar" | "calendars" | "tasks" | "reminders" | "account" | "storage" | "import" | "assistants" | "weather" | "plan";
+export type SettingsSection = "appearance" | "pages" | "calendar" | "calendars" | "tasks" | "reminders" | "account" | "storage" | "import" | "assistants" | "weather" | "plan";
 
 /** `connect`: the consent page of an assistant's pending request (`/app/connect/<request>`, AI assistants spec §1.2). */
-export type Route = { name: "home" } | { name: "settings"; section?: SettingsSection; dialog?: "deleteAccount" } | { name: "connect"; request: string };
+/** `page`: a life page beside the calendar (`/app/today`, ADR 0097). */
+export type Route = { name: "home" } | { name: "page"; page: LifePage; area?: LifeArea; /** A goal's own page, `/app/goals/<id>` (ADR 0100). */ goal?: string } | { name: "settings"; section?: SettingsSection; dialog?: "deleteAccount" } | { name: "connect"; request: string };
 
 export type FocusTarget =
   /** The draft of `group` (M4b spec §8.4); without a group, the sidebar's own target. */
@@ -95,11 +99,12 @@ export type ImageSize = "small" | "medium" | "full" | "default";
 /** The full-screen overlays of the shell (M4a spec §4.1): one is open at a time. */
 /** `themes`: the top bar's theme window (themes spec), rendered by `Shell` anchored to its button, not by `OverlayHost`. */
 /** `paywall`: the plans and Paddle's checkout (billing spec §5.4), a lazy dialog `Shell` renders; opened by `openPaywall`. */
-export type Overlay = "palette" | "shortcuts" | "themes" | "calendars" | "onboarding" | "paywall";
+/** `jot`: the life pages' quick add, rendered by `Shell`; so are `account` and `transfer`, the two forms of their money. */
+export type Overlay = "jot" | "account" | "transfer" | "palette" | "shortcuts" | "themes" | "calendars" | "onboarding" | "paywall";
 
 /** What a checkout buys (billing spec §5.5; the server's `product`). */
 /** What the paywall may open a checkout for (the landing's `?plan=`): Lifetime or the year pass (ADR 0088). */
-export type CheckoutPlan = "lifetime" | "year-pass";
+export type CheckoutPlan = "lifetime" | "year-pass" | "chill";
 
 /**
  * What the sidebar's slot shows (M5a spec §4.4, A1): app UI state, never persisted; reset to the
@@ -191,6 +196,8 @@ export interface SelectionGroup {
 export interface UiPorts {
   route(): Route;
   navigate(r: Route): void;
+  /** Leaves the settings or an assistant's request for what lies under it: the calendar or a life page. */
+  back(): void;
   confirm(o: ConfirmOptions): Promise<boolean>;
   focus(t: FocusTarget): void;
   notify(n: Notice): void;
@@ -216,13 +223,14 @@ export interface UiPorts {
   closeEditor(): void;
   /** The open editor's target, `null` when closed. */
   editor(): { id: string; mode: EditorMode; occurrence?: string } | null;
-  /** Opens the goal page (goals spec §6.2) in the calendar's area; `goal()` answers its goal while it shows. */
+  /** Opens the goal page (goals spec §6.2) in the calendar's area, or as a page of its own beside the goals (ADR 0100) when a
+   * page is open; `goal()` answers its goal while either shows, and `closeGoal` goes back to where it opened. */
   openGoal(id: string): void;
   closeGoal(): void;
   /** The open goal page's goal, `undefined` when none shows. */
   goal(): string | undefined;
-  /** The goal dialog: create (no `id`) or edit. */
-  goalDialog(o: { id?: string }): void;
+  /** The goal dialog: create (no `id`; `area` chosen already) or edit. */
+  goalDialog(o: { id?: string; area?: LifeArea }): void;
   /** Opens the log popover (goals spec §6.5) on the goal page of `goalId`. */
   logProgress(goalId: string): void;
   /** The open overlay, `null` when none. */
@@ -385,6 +393,8 @@ export interface History {
   redo(): void;
   readonly canUndo: boolean;
   readonly canRedo: boolean;
+  /** The step that takes back the creation of the row `id`, whole, while it can still be undone. */
+  creationOf(id: string): readonly Mutation[] | undefined;
 }
 
 export interface CommandContext {
@@ -453,6 +463,24 @@ export interface CommandArgs {
   "nav.settingsSection": { section: SettingsSection };
   "nav.lists": void;
   "nav.calendar": void;
+  /** Opens a life page (ADR 0097); `area` only with the page `area`. */
+  "nav.page": { page: LifePage; area?: LifeArea };
+  /** The life pages' quick add: a line becomes a task, an event, an expense, a note or a habit. */
+  "life.quickAdd": void;
+  /** The Money page's forms: a new account; money from one own account to another. */
+  "life.addAccount": void;
+  "life.transfer": void;
+  /** Internal: what a change on a life page writes. */
+  /** What Today calls the person (at most 60 characters; "" = nothing). */
+  "life.setName": { name: string };
+  "life.setCurrency": { currency: CurrencyId };
+  /** Today's scene follows the real time of day, or keeps a bright morning. */
+  "life.livingSky": void;
+  /** Installs the web app on this device, or shows how where the browser has no question for it (ADR 0079). */
+  "app.install": void;
+  "life.change": { mutations: readonly Mutation[]; undo?: boolean; coalesce?: string };
+  /** Shows or hides the side menu with the pages, on every device. */
+  "settings.sideMenu": void;
   "nav.inbox": void;
   /** `g b` / `g t` (M5a A2): open that panel, or close it when it is the one in view. */
   "nav.backlog": void;
@@ -543,6 +571,16 @@ export interface CommandArgs {
   /** Convert to task: the note, or each note of the set, becomes a to-do (backlog under a backlog parent). */
   "task.toTask": { id: string } | SubjectSet;
   "task.setPriority": ({ id: string } | SubjectSet) & { priority: Priority };
+  /**
+   * A new note, opened in the full editor (ADR 0102): in `listId`, else in the list "Notes", made with the first one. It goes to
+   * the Notes page unless told to `stay`.
+   */
+  "note.new": { listId?: string; stay?: true } | void;
+  /** Internal: a note written elsewhere (a jotted line), in the list "Notes" unless told. `id`: a client-made one, refused when taken. */
+  "note.create": { id?: string; title: string; text?: string; listId?: string };
+  "note.togglePin": { id: string };
+  /** Internal: a note closed with nothing in it is gone, with what was made for it. */
+  "note.discard": { id: string };
   /** `subtask`: ready to type a new subtask (the sidebar's answer to `task.newSubtask` on a task without a row). */
   "task.open": { id: string; mode?: EditorMode; occurrence?: string; subtask?: true };
   /** Internal (M5c A21): a notification's click — home, the calendar at its day, the full editor; a stale occurrence is dropped. */
@@ -600,10 +638,10 @@ export interface CommandArgs {
   "tag.delete": { id: string };
   "tag.trash": { id: string };
   /** Goals (goals spec §6.8): `goal.new` opens the dialog; the dialog's Save runs `goal.create`, then `goal.pin` when none is pinned. */
-  "goal.new": void;
+  "goal.new": void | { area?: LifeArea };
   /** Data, one undo step: the goal and, with `firstCheckin`, its first check-in. Does not pin. */
   "goal.create": { /** A client-made id (the dialog pins and opens it); default a fresh UUIDv7. */ id?: string; fields: GoalFields; firstCheckin?: { date: string; value: number } };
-  "goal.edit": { id: string; fields: Partial<GoalFields> };
+  "goal.edit": { id: string; fields: Partial<GoalFields>; /** Where a goal that turns to a number is today, one undo step with it. */ firstCheckin?: { date: string; value: number } };
   /** `id` defaults to the open goal page's (⌘K). */
   "goal.editDialog": { id?: string };
   "goal.open": { id: string };
@@ -615,6 +653,8 @@ export interface CommandArgs {
   "goal.startLog": { id?: string };
   /** Today's value: updates the read row of today's date, else creates one. */
   "goal.log": { goalId: string; value: number };
+  /** One press of a goal card's − or + (`by` −1 or 1): today's value moved by `pressSize`. Presses in a row are one undo step. */
+  "goal.press": { goalId: string; by: 1 | -1 };
   /** The read row of `id`'s date takes the value (`id` may be a hidden duplicate of that day). */
   "goal.editCheckin": { id: string; value: number };
   /** Deletes the day: every live check-in of `id`'s goal and date, one undo step. */
@@ -709,6 +749,10 @@ export interface CommandArgs {
   "settings.celebrations": { on: boolean };
   "settings.deleteKey": { key: DeleteKeyChoice };
   "settings.tabNavigation": { on: boolean };
+  /** What AI assistants see of the life pages (ADR 0101): Money and the Journal, each closed until the person opens it. */
+  "settings.assistantsSee": { page: PrivatePage; on: boolean };
+  /** The UI's language, the synced `language` (`""`: this device's; ADR 0098, not undoable); another language starts the app again. */
+  "settings.language": { language: LangChoice };
   /** The 3D theme mascot in the top bar, the synced `mascot_off` inverted (app mascot; ADR 0011: not undoable). */
   "settings.mascot": { on: boolean };
   /** The weekly report e-mail, the synced `weekly_report_off` inverted (retention e-mail spec; not undoable). */
@@ -764,6 +808,8 @@ export interface CommandArgs {
   "assistants.undo": { actionId: string; summary: string };
   /** The paywall (billing spec §5.4): "Choose a plan…", optionally on one plan's checkout (the landing's `?plan=`). */
   "billing.open": { plan?: CheckoutPlan } | void;
+  /** From Chill to the full version (ADR 0110): available at the Chill level only. */
+  "billing.upgrade": void;
   /** The Lifetime offer after the account's first import (a trial's only); internal: the Import section runs it. */
   "billing.offer": void;
   /** The Lifetime offer has shown itself (`user_settings.lifetime_offer_seen` set); internal: the offer runs it as it shows. */
@@ -886,6 +932,8 @@ export interface Command<K extends CommandId = CommandId> {
    * available (`⌘K`, menus and keys keep it): pressing it opens the paywall.
    */
   input?: true;
+  /** Nobody pressed anything: the app itself wrote (a count). It leaves the undo stack and a notice's "Undo" as they are. */
+  background?(args: CommandArgs[K]): boolean;
   when?(ctx: CommandContext, args: CommandArgs[K]): boolean;
   /**
    * The argument sets this command offers as rows right now (ADR 0013): the palette shows one row

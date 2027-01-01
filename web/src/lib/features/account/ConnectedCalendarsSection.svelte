@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from "../../core/i18n";
   import type { Commands } from "../../commands";
   import type { SyncEngine } from "../../sync";
   import ExternalCalendarList from "../../widgets/ExternalCalendarList.svelte";
@@ -10,8 +11,8 @@
 </script>
 
 <section class="section" aria-labelledby="settings-calendars">
-  <h4 id="settings-calendars" class="sr-only">Connected calendars</h4>
-  <p class="note">Your calendars' events show beside your tasks, read-only. Todopia never changes them.</p>
+  <h4 id="settings-calendars" class="sr-only">{t("Connected calendars")}</h4>
+  <p class="note">{t("Your calendars' events show beside your tasks, read-only. Todopia never changes them.")}</p>
   <ExternalCalendarList {engine} {commands} />
 </section>
 

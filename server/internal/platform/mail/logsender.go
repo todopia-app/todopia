@@ -30,12 +30,13 @@ func (s *logSender) Send(_ context.Context, m Message) error {
 		return nil
 	}
 	line, err := json.Marshal(struct {
+		From    string `json:"from,omitempty"`
 		To      string `json:"to"`
 		Subject string `json:"subject"`
 		Text    string `json:"text"`
 		HTML    string `json:"html"`
 		At      string `json:"at"`
-	}{m.To, m.Subject, m.Text, m.HTML, time.Now().UTC().Format(time.RFC3339Nano)})
+	}{m.From, m.To, m.Subject, m.Text, m.HTML, time.Now().UTC().Format(time.RFC3339Nano)})
 	if err != nil {
 		return err
 	}

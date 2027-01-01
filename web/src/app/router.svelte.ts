@@ -1,4 +1,6 @@
+import { isBareStart } from "./last-page";
 import type { Route } from "../lib/commands";
+import { isLifeArea, pageOfPath, pagePath } from "../lib/life/pages";
 
 // The signed-in app's router (spec M1c §4.4): `/app/` (home), `/app/settings` and the consent page of an assistant's
 // request, `/app/connect/<request uuid>` (AI assistants spec §1.2), with `history.pushState` + `popstate`. The settings
@@ -13,18 +15,33 @@ type Win = Pick<Window, "history" | "addEventListener" | "location">;
 const SETTINGS = "/app/settings";
 const CONNECT = /^\/app\/connect\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i;
 
+/** A life page (ADR 0097): `/app/journal`, `/app/area/body`. */
+const PAGE = /^\/app\/([a-z]+)(?:\/([a-z]+))?$/;
+
+/** A goal's own page (ADR 0100). */
+const GOAL = /^\/app\/goals\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i;
+
 /**
- * `/app/settings` → settings; `/app/connect/<uuid>` → the consent route of that request; any other path (`/app/`,
+ * `/app/settings` → settings; `/app/<page>` → that life page; `/app/goals/<uuid>` → that goal's page; `/app/connect/<uuid>` → the consent route of that request; any other path (`/app/`,
  * `/app/xyz`, a connect path without a request id, an auth path) → home.
  */
 export function parseRoute(pathname: string): Route {
   const path = pathname.replace(/\/+$/, "");
   const request = CONNECT.exec(path)?.[1];
+  const goal = GOAL.exec(path)?.[1]?.toLowerCase();
+  if (goal !== undefined) return { name: "page", page: "goals", goal };
+  const [, part = "", area] = PAGE.exec(path) ?? [];
+  const page = pageOfPath(part);
+  if (page && (page === "area") === (area !== undefined)) {
+    if (page !== "area") return { name: "page", page };
+    if (isLifeArea(area)) return { name: "page", page, area };
+  }
   return path === SETTINGS ? { name: "settings" } : request ? { name: "connect", request } : { name: "home" };
 }
 
 /** The canonical path of a route (the dialog is not part of it). */
-export function routePath(r: Route): "/app/" | "/app/settings" | `/app/connect/${string}` {
+export function routePath(r: Route): `/app/${string}` {
+  if (r.name === "page") return r.goal === undefined ? pagePath(r.page, r.area) : `${pagePath(r.page)}/${r.goal}`;
   return r.name === "settings" ? SETTINGS : r.name === "connect" ? `/app/connect/${r.request}` : "/app/";
 }
 
@@ -47,8 +64,9 @@ export interface Router {
  * `home` is `/app/` for the app and `/app/demo` for the live demo (ADR 0042): the demo has one route, home, and
  * never writes a history entry, so its URL keeps the `#theme=` fragment the landing's swatches set. `pages`: a scene of it
  * shows another page (the settings); it is held in memory, with no entry either.
+ * `last`: the page a start on the bare `/app/` opens (the one used last on this device, ADR 0097); asked once.
  */
-export function createRouter(win: Win = window, home: "/app/" | "/app/demo" = "/app/", pages = false): Router {
+export function createRouter(win: Win = window, home: "/app/" | "/app/demo" = "/app/", pages = false, last?: () => Route | undefined): Router {
   if (home === "/app/demo") {
     if (pages) {
       let shown = $state.raw<Route>({ name: "home" });
@@ -74,7 +92,13 @@ export function createRouter(win: Win = window, home: "/app/" | "/app/demo" = "/
       win.history.replaceState(null, "", path + win.location.search);
     }
   }
+  const isBare = isBareStart(win.location);
   settle();
+  const back = isBare ? last?.() : undefined;
+  if (back) {
+    route = back;
+    win.history.replaceState(null, "", routePath(back));
+  }
 
   const stop = new AbortController();
   win.addEventListener("popstate", settle, { signal: stop.signal });

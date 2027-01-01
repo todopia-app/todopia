@@ -37,5 +37,8 @@
   "the trash emptied, 60 entries": {"restyled": 46, "laidOut": 59, "elements": 910, "touched": 17, "writes": 180},
   "open the editor, a 10 KB description": {"restyled": 97, "laidOut": 120, "elements": 91, "touched": 0, "writes": 0},
   "a reminder added": {"restyled": 76, "laidOut": 110, "elements": 93, "touched": 17, "writes": 3},
-  "the archived results opened": {"restyled": 630, "laidOut": 660, "elements": 710, "touched": 13, "writes": 0}
+  "the archived results opened": {"restyled": 630, "laidOut": 660, "elements": 710, "touched": 13, "writes": 0},
+  "the Notes page opened, 200 notes": {"restyled": 8300, "laidOut": 7200, "elements": 5200, "touched": 0, "writes": 0},
+  "a note pinned, 200 notes": {"restyled": 24, "laidOut": 12, "elements": 0, "touched": 4, "writes": 3},
+  "a search in the notes": {"restyled": 60, "laidOut": 55, "elements": 3600, "touched": 0, "writes": 0}
 }

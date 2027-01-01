@@ -1,0 +1,353 @@
+/*
+ * Midnight: the observatory at night. Navy glass cards with a thin moonlit edge, moon yellow for what is lit, the
+ * theme's light blue for what can be pressed.
+ */
+:root[data-theme="midnight"] :is(.life, .pp) {
+  /* The theme's navy, a shade bluer: big cards of it stand beside pictures here. */
+  --background: #0f1737;
+  --card: #1b2653;
+  --cell-share: 74%;
+  --muted: #243063;
+  --border: #33417a;
+  --muted-foreground: #b1bee8;
+  --life-accent: oklch(0.79 0.105 264);
+  --life-on-accent: #10193a;
+  --life-accent-ink: oklch(0.82 0.095 264);
+  --life-page: radial-gradient(1200px 640px at 82% -12%, #1d2a5e, transparent 72%), radial-gradient(900px 700px at 0% 100%, #18224c, transparent 70%), var(--background);
+  --moon: #fbe3a4;
+  --edge: rgb(176 196 255 / 0.13);
+}
+:root[data-theme="midnight"] .life {
+  --nav-ground: linear-gradient(180deg, #1a2550, #141d40);
+  --nav-lit-ink: #10193a;
+  --nav-today: #f0a7c4;
+  --nav-calendar: #8fb2ff;
+  --nav-goals: #7fd6c2;
+  --nav-journal: #bba8fa;
+  --nav-library: #f0bd84;
+  --nav-money: #8edcab;
+  --nav-vision: #f7a48f;
+  --nav-notes: #f6d684;
+  --nav-reset: #a1b3fb;
+  --nav-areas: #80cfe8;
+  --nav-trophies: #fbe3a4;
+}
+
+:root[data-theme="midnight"] .pp {
+  --sh: inset 0 0 0 1px var(--edge), inset 0 1px 0 rgb(200 214 255 / 0.1), 0 18px 34px -20px rgb(2 5 18 / 0.9);
+
+  .card:not(.water, .sched, .breath, .sleep0, .lib, .trip, .goal, .vb, .gboard > *) {
+    background: linear-gradient(170deg, #1e2a59, #182249 70%);
+  }
+  .goal {
+    background: radial-gradient(300px 220px at 100% 0, color-mix(in srgb, var(--c), transparent 80%), transparent), linear-gradient(170deg, #1e2a59, #182249);
+  }
+  .gboard .card {
+    background: linear-gradient(160deg, color-mix(in srgb, var(--c), #1e2a59 74%), #182249);
+  }
+  .gi {
+    color: color-mix(in srgb, var(--c), #fff 45%);
+  }
+  .goal small em,
+  .note small em {
+    color: color-mix(in srgb, var(--c), #fff 42%);
+  }
+  .hero {
+    box-shadow: inset 0 0 0 1px var(--edge), 0 24px 44px -26px #02040f;
+  }
+
+  /* Glass that lies on a picture */
+  .scrub,
+  .pill {
+    color: #eef2ff;
+    background: rgb(12 20 52 / 0.5);
+    box-shadow: inset 0 0 0 1px rgb(200 214 255 / 0.2);
+  }
+  .scrub input[type="range"]::-webkit-slider-runnable-track {
+    background: linear-gradient(90deg, #8fa9ee, #f7d9b9 56%, #e88f8a 74%, #33478a);
+  }
+  .scrub input[type="range"]::-webkit-slider-thumb {
+    background: var(--moon);
+    box-shadow: 0 0 12px rgb(251 227 164 / 0.7);
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    background: #eef2ff;
+  }
+  .rnd {
+    border-color: rgb(176 196 255 / 0.24);
+  }
+  .rnd.w {
+    color: #10193a;
+    background: var(--moon);
+    box-shadow: 0 0 18px rgb(251 227 164 / 0.35);
+  }
+  .seg {
+    background: #131c40;
+  }
+  .seg .on {
+    color: #10193a;
+    background: linear-gradient(180deg, #b9ccff, #9db6fb);
+    box-shadow: 0 2px 10px -2px rgb(140 170 255 / 0.5);
+  }
+
+  /* Habits: a pane of night glass each; done, it is lit from the ground */
+  .hbg {
+    background: linear-gradient(170deg, color-mix(in srgb, var(--c), #1a2552 86%), color-mix(in srgb, var(--c), #1a2552 76%));
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c), transparent 72%), inset 0 1px 0 rgb(214 224 255 / 0.16);
+  }
+  .habit {
+    --fill: color-mix(in srgb, var(--c), #1d2a62 52%);
+  }
+  .fill {
+    background: linear-gradient(180deg, var(--fill), color-mix(in srgb, var(--c), #1d2a62 34%));
+  }
+  .habit.done .hbg {
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c), #fff 24%), 0 10px 26px -14px var(--c);
+  }
+  .done .glow {
+    opacity: 0.5 !important;
+    background: radial-gradient(color-mix(in srgb, var(--c), #fff 60%), transparent 66%);
+  }
+  .done .ic {
+    color: #10193a;
+    background: color-mix(in srgb, var(--c), #fff 45%);
+  }
+  .hb span {
+    color: color-mix(in srgb, var(--ink), transparent 14%);
+  }
+  .wk .y {
+    background: color-mix(in srgb, var(--c), #fff 30%);
+  }
+
+  /* The three tasks */
+  .task.first {
+    color: #10193a;
+    background: linear-gradient(170deg, #b5c9ff, #92adfa);
+  }
+
+  /* Water: the tarn under the summit */
+  .water {
+    background: radial-gradient(240px 150px at 50% 62%, rgb(126 168 255 / 0.3), transparent), linear-gradient(180deg, #1b2759, #24397a 60%, #2c4d95);
+  }
+  .water > p,
+  .wedit,
+  .wset {
+    color: #c6d4fb;
+  }
+  .pour {
+    color: #10193a;
+    background: linear-gradient(180deg, #bcd0ff, #94b0fb);
+    box-shadow: 0 8px 20px -8px rgb(120 158 255 / 0.8);
+  }
+
+  /* The day: from the violet dawn over blue air into the stars */
+  .sched {
+    color: #f4f6ff;
+    background: radial-gradient(30% 56% at 66% 76%, rgb(255 178 140 / 0.7), transparent 74%), linear-gradient(180deg, transparent 36%, rgb(214 224 255 / 0.2) 80%, transparent), linear-gradient(90deg, #4a4f97, #46619f 14%, #4668b4 32%, #4d64ae 48%, #6a5a9f 62%, #4a3f86 74%, #232c66 86%, #111a42);
+  }
+  .sched .clear {
+    color: #f4f6ff;
+  }
+  .sched .hill stop {
+    stop-color: #33457f;
+  }
+  .sched .hill stop:nth-child(3) {
+    stop-color: #3a3a78;
+  }
+  .sched .hill stop:nth-child(n + 4) {
+    stop-color: #141d45;
+  }
+  .ev {
+    color: #eef2ff;
+    background: rgb(20 29 68 / 0.94);
+    box-shadow: inset 0 0 0 1px rgb(188 205 255 / 0.24), 0 10px 20px -10px rgb(3 6 24 / 0.8);
+  }
+  .ev small {
+    color: #b9c6ee;
+  }
+  .ev.past {
+    background: rgb(20 29 68 / 0.82);
+  }
+  .ev.dn b {
+    opacity: 0.8;
+  }
+  .o {
+    border-color: #9fb2ea;
+  }
+  .hov.on {
+    color: #10193a;
+    background: var(--moon);
+  }
+  .nowl span {
+    background: radial-gradient(#fff6d8, var(--moon));
+  }
+
+  /* Breathe: a moon with its rings */
+  .breath {
+    color: #e6ecff;
+    background: radial-gradient(260px 220px at 50% 50%, rgb(150 172 255 / 0.2), transparent), linear-gradient(170deg, #202b62, #171f49);
+  }
+  .breath .ch > p {
+    color: #b9c6ee;
+  }
+  .lamp i {
+    background: rgb(160 182 255 / 0.15);
+  }
+  .lamp i:last-of-type {
+    background: radial-gradient(circle at 36% 30%, #fff6da, #f3dc9f);
+  }
+  .lamp b {
+    color: #27305c;
+  }
+  .breath .seg {
+    background: rgb(9 15 40 / 0.5);
+  }
+  .breath .seg button {
+    color: #c3cff5;
+  }
+  .breath .seg .on {
+    color: #10193a;
+    background: linear-gradient(180deg, #b9ccff, #9db6fb);
+  }
+
+  /* Sleep */
+  .sleep0 {
+    color: #eef2ff;
+    background: radial-gradient(260px 180px at 86% 0, rgb(251 227 164 / 0.16), transparent), linear-gradient(180deg, #252f6b, #38407f);
+  }
+  .sleep0 p,
+  .sleep0 .ch > p,
+  .nights > button {
+    color: #cfd9fb;
+  }
+  .nights i {
+    background: linear-gradient(#a3b7ff, #7c8fe6);
+  }
+  .nights .t i {
+    background: linear-gradient(#fff0c4, #f2c678);
+  }
+  .win0 > i {
+    background: linear-gradient(90deg, #8c9ff0, #f8dc98);
+  }
+  .win0 button {
+    color: #33408a;
+    background: #eef2ff;
+  }
+  .win0 button + button {
+    color: #7a4d10;
+    background: var(--moon);
+  }
+
+  /* The library of the observatory: a navy wall, walnut boards, a warm lamp */
+  .lib {
+    --board-top: #7a86c4;
+    --board: #5563a4;
+    --board-low: #37437d;
+    color: #eef2ff;
+    background: radial-gradient(420px 260px at 90% 86%, rgb(255 208 128 / 0.2), transparent), linear-gradient(180deg, #222e65, #1a2450);
+  }
+  .shelf::after {
+    background: linear-gradient(180deg, var(--board-top), var(--board) 45%, var(--board-low));
+    box-shadow: 0 14px 20px -6px rgb(3 6 24 / 0.75);
+  }
+  .rnd.d {
+    color: #eef2ff;
+    background: rgb(176 196 255 / 0.18);
+  }
+  .lib .chip,
+  .lib.big h4 .chip {
+    color: #e6ecff;
+    background: rgb(176 196 255 / 0.16);
+    box-shadow: inset 0 0 0 1px rgb(200 214 255 / 0.18);
+  }
+  .plant rect[fill="#e59a7c"] {
+    fill: #6f86d8;
+  }
+  .plant rect[fill="#a85f47"] {
+    fill: #39478a;
+  }
+  .plant .dial {
+    stroke: #39478a;
+  }
+
+  /* Days that counted: a sky that fills with stars */
+  .hm i {
+    background: color-mix(in srgb, #a9c1ff var(--v), #202c5b);
+  }
+
+  /* Paper that hangs on navy */
+  .pol,
+  .vi:not(.wd) {
+    background: #eef1fb;
+  }
+  .vb {
+    background: radial-gradient(rgb(190 206 255 / 0.2) 1px, transparent 1.4px) 0 0/22px 22px, linear-gradient(170deg, #1d2857, #172047);
+  }
+  .vi.wd {
+    background: linear-gradient(170deg, #fdebbd, #f3d995);
+  }
+  .vi.wd:nth-of-type(even) {
+    background: linear-gradient(170deg, #cfdbff, #b3c5fb);
+  }
+  .mcg .td {
+    box-shadow: 0 0 0 2px #1c2751, 0 0 0 3.5px var(--moon);
+  }
+  .nsg i:not(.y) {
+    background: #232f60;
+  }
+  .nsg .fu {
+    background: none;
+  }
+  .bars .on i,
+  .spark i {
+    background: linear-gradient(#c3d3ff, #86a2f6);
+  }
+  .bars i {
+    background: #2a3769;
+  }
+  .frz i {
+    color: #d9e6ff;
+    background: #34489a;
+  }
+  .chip:not(.on) {
+    background: #232f60;
+  }
+  .nf .on {
+    color: #10193a;
+    background: linear-gradient(180deg, #b9ccff, #9db6fb);
+  }
+
+  /* The way there, seen in the evening */
+  .trip::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: linear-gradient(180deg, rgb(34 40 108 / 0.06), rgb(24 30 88 / 0.34));
+    box-shadow: inset 0 0 0 1px var(--edge);
+    pointer-events: none;
+  }
+  /* A pale tile glares on navy; its colour is written on the element. */
+  .bud > i,
+  .txs i {
+    background: rgb(176 196 255 / 0.13) !important;
+  }
+  .pv {
+    background: linear-gradient(180deg, #202c62, #33448c);
+  }
+
+  /* What floats above the page */
+  .veil {
+    background: rgb(8 13 36 / 0.68);
+  }
+  .modal,
+  .menu {
+    background: linear-gradient(170deg, #22306a, #1a2450);
+    box-shadow: inset 0 0 0 1px rgb(188 205 255 / 0.18), 0 40px 90px -24px #02040f;
+  }
+  .toast,
+  .timer {
+    background: rgb(30 42 92 / 0.96);
+    box-shadow: inset 0 0 0 1px rgb(188 205 255 / 0.2), 0 18px 44px -14px #02040f;
+  }
+}

@@ -1,4 +1,5 @@
 import { uuidv7 } from "../../core/id";
+import { t as tr, tn, tk } from "../../core/i18n"; // `t` names a task throughout this file
 import { create as createMessage } from "@bufbuild/protobuf";
 import { CoverSource, Op, RepeatMode, TaskCoverSchema, TaskStatus, type Task } from "../../core/pb/todopia/sync/v1/entities_pb";
 import { dateOfEpochDay, deviceZone, epochDayOf as epochDayOfDate, epochDayOfIso, formatDay, instantOfMs, isoOfEpochDay, localDay, wallClock } from "../../core/time";
@@ -24,7 +25,7 @@ import {
   skipOccurrence,
 } from "../../model/repeat";
 import { preset, sameSchedule, scheduleCtx, scheduleOf, setSchedule, shiftSchedule, validSchedule, wallOf, type Schedule } from "../../model/schedule";
-import { listGoal, liveGoal, stampedGoal } from "../../model/goal";
+import { isBySteps, listGoal, liveGoal, stampedGoal } from "../../model/goal";
 import { leaveGoal, viaGoalStep } from "./goal";
 import { preferences, type DeleteKeyChoice } from "../../model/settings";
 import { subtasksKey } from "../../model/sidebar-view";
@@ -143,12 +144,6 @@ function itemsOf(a: Subject | SubjectSet): readonly Subject[] {
 /** Whether `a` is a set form (its wording counts: "Complete 2 tasks"); the single form keeps today's. */
 const isSet = (a: object): a is SubjectSet => "items" in a;
 
-/** "1 task", "5 tasks" (multi-selection R6). */
-const tasks = (n: number) => `${n} ${n === 1 ? "task" : "tasks"}`;
-
-/** "1 note", "5 notes" (notes spec §5.1). */
-const notes = (n: number) => `${n} ${n === 1 ? "note" : "notes"}`;
-
 /**
  * The argument of a set-capable command for the subjects (spec §4.3): `{items}` with ≥ 2, the single
  * form with one (`{id}` alone for a series-level command, `series`), none without.
@@ -180,7 +175,7 @@ function onSubjects<E extends object = object>(extra?: E, o: { series?: boolean 
 }
 
 /** `variants` of a single-only command whose only argument is the subject's id. */
-const forSubject = (ctx: CommandContext): { id: string }[] => {
+export const forSubject = (ctx: CommandContext): { id: string }[] => {
   const s = sole(ctx);
   return s === undefined ? [] : [{ id: s.id }];
 };
@@ -301,6 +296,12 @@ function follow(ctx: CommandContext, moves: readonly Follow[]): void {
 const defaultsOf = (ctx: CommandContext): ReminderDefaults => reminderDefaults(ctx.engine, ctx.account.account?.userId);
 
 /** A series' "today" for its steps (A9): the device's date for an all-day series, the date in `tz` for a timed one. */
+/** Whether the task is a step of a goal that counts its steps (ADR 0100). */
+const isCountedGoal = (ctx: CommandContext, t: Task): boolean => {
+  const g = liveGoal(ctx.engine, t.goalId);
+  return g !== undefined && isBySteps(g);
+};
+
 const seriesDay = (ctx: CommandContext, t: Task) => seriesToday(t, ctx.now().getTime(), deviceZone());
 
 /** The device's date, `YYYY-MM-DD` (A8: a repeat on an undated task dates it today). */
@@ -315,7 +316,7 @@ const chip = (t: Task, day: number) => {
   return formatDay(dateOfEpochDay(s === undefined ? day : occurrenceDayIn(s, day, deviceZone())), "chip");
 };
 
-const UNDO = { label: "Undo", command: "app.undo" } as const;
+const UNDO = { label: tr("Undo"), command: "app.undo" } as const;
 
 
 /** Whether the step creates the task `id` (a copy: the last occurrence has none, A14 / A16). */
@@ -389,7 +390,7 @@ function expandGroup(ctx: CommandContext, g: AddTarget): void {
 export const newTask: Command<"task.new"> = {
   id: "task.new",
   input: true,
-  title: "New task",
+  title: tr("New task"),
   shortcut: "c",
   // No arguments (the palette, `c`): the target group; the sidebar opens its draft and focuses it.
   when: (ctx) => ctx.ui.route().name === "home" && ctx.inboxId() !== undefined,
@@ -422,7 +423,7 @@ function subtaskParent(ctx: CommandContext, a: { id: string } | void): Task | un
 export const newSubtask: Command<"task.newSubtask"> = {
   id: "task.newSubtask",
   input: true,
-  title: "Add subtask",
+  title: tr("Add subtask"),
   when: (ctx, a) => ctx.ui.route().name === "home" && subtaskParent(ctx, a) !== undefined,
   run: (ctx, a) => {
     const t = subtaskParent(ctx, a);
@@ -504,7 +505,7 @@ function createPlan(ctx: CommandContext, a: CommandArgs["task.create"]) {
 
 export const create: Command<"task.create"> = {
   id: "task.create",
-  title: "Create task",
+  title: tr("Create task"),
   when: (ctx, a) => createPlan(ctx, a) !== undefined,
   run: (ctx, a) => {
     const plan = createPlan(ctx, a);
@@ -538,7 +539,7 @@ export const create: Command<"task.create"> = {
 export const startRename: Command<"task.startRename"> = {
   id: "task.startRename",
   input: true,
-  title: "Rename",
+  title: tr("Rename"),
   variants: forSubject,
   when: (ctx, a) => liveTask(ctx, a.id) !== undefined,
   run: (ctx, a) => {
@@ -557,7 +558,7 @@ export const startRename: Command<"task.startRename"> = {
 
 export const rename: Command<"task.rename"> = {
   id: "task.rename",
-  title: "Rename task",
+  title: tr("Rename task"),
   when: (ctx, a) => {
     const t = liveTask(ctx, a.id);
     const title = cleanTitle(a.title);
@@ -599,7 +600,7 @@ function closeStep(ctx: CommandContext, items: readonly OccurrenceItem[], status
   const p = project(ctx.engine);
   const ids: string[] = [];
   const moves: Follow[] = [];
-  const word = status === TaskStatus.WONT_DO ? "Won't do" : "Completed";
+  const wontDo = status === TaskStatus.WONT_DO;
   let notice: string | undefined;
   // An occurrence's advance reopens the series' closed subtasks (A16), so the occurrences go first and a
   // selected subtask's own closing lands after it (a series covers no subtask here, I1).
@@ -614,14 +615,18 @@ function closeStep(ctx: CommandContext, items: readonly OccurrenceItem[], status
         continue;
       }
       const copyId = uuidv7();
-      const r = closeOccurrence(p, t, { date: i.occurrence, copyId, today: seriesDay(ctx, t), status });
+      const r = closeOccurrence(p, t, { date: i.occurrence, copyId, today: seriesDay(ctx, t), status, uncounted: isCountedGoal(ctx, t) });
       if (r === null) continue;
       p.add(r.mutations);
       const copied = creates(r.mutations, copyId);
       ids.push(t.id, ...(copied ? [copyId] : []));
       if (copied) moves.push(...followsOf(ctx, i.t, i.occurrence, { id: copyId }));
       // No next and no copy: the last occurrence closed the task itself.
-      notice = r.next !== undefined ? `${word} · next ${chip(t, r.next)}` : copied ? word : `${word} · the series ended`;
+      if (r.next !== undefined) {
+        const date = chip(t, r.next);
+        notice = wontDo ? tr("Won't do · next {date}", { date }) : tr("Completed · next {date}", { date });
+      } else if (copied) notice = wontDo ? tr("Won't do") : tr("Completed");
+      else notice = wontDo ? tr("Won't do · the series ended") : tr("Completed · the series ended");
     }
   }
   return { mutations: p.mutations, ids: [...new Set(ids)], moves, notice };
@@ -648,15 +653,15 @@ export const toggleDone: Command<"task.toggleDone"> = {
   title: (ctx, a) => {
     if (!isSet(a)) {
       const t = liveTask(ctx, a.id);
-      return t !== undefined && isWontDo(t) ? "Reopen" : t !== undefined && isClosed(t) ? "Mark as not done" : "Complete";
+      return t !== undefined && isWontDo(t) ? tr("Reopen") : t !== undefined && isClosed(t) ? tr("Mark as not done") : tr("Complete");
     }
     const p = donePlan(ctx, a);
-    const n = tasks(p?.items.length ?? a.items.length);
-    if (p?.complete !== false) return `Complete ${n}`;
-    return p.items.every((i) => isWontDo(i.t)) ? `Reopen ${n}` : `Mark ${n} as not done`;
+    const n = p?.items.length ?? a.items.length;
+    if (p?.complete !== false) return tn(n, "Complete {n} task", "Complete {n} tasks");
+    return p.items.every((i) => isWontDo(i.t)) ? tn(n, "Reopen {n} task", "Reopen {n} tasks") : tn(n, "Mark {n} task as not done", "Mark {n} tasks as not done");
   },
   variants: forSubjects,
-  keys: [{ shortcut: "x", title: "Complete or reopen", args: onSubjects() }],
+  keys: [{ shortcut: "x", title: tr("Complete or reopen"), args: onSubjects() }],
   when: (ctx, a) => donePlan(ctx, a) !== undefined,
   run: (ctx, a) => {
     const plan = donePlan(ctx, a);
@@ -666,7 +671,7 @@ export const toggleDone: Command<"task.toggleDone"> = {
     if (step.mutations.length === 0) return null;
     follow(ctx, step.moves);
     // One completion moment for the set (spec §5.1); the single form's notice only for an occurrence (A22).
-    if (isSet(a)) ctx.ui.notify({ message: `${tasks(plan.items.length)} completed`, action: UNDO });
+    if (isSet(a)) ctx.ui.notify({ message: tn(plan.items.length, "{n} task completed", "{n} tasks completed"), action: UNDO });
     else if (step.notice !== undefined) ctx.ui.notify({ message: step.notice, action: UNDO });
     ctx.ui.completed({ ids: step.ids });
     return { kind: "data", mutations: [...step.mutations] };
@@ -683,15 +688,15 @@ export const toggleWontDo: Command<"task.toggleWontDo"> = {
   title: (ctx, a) => {
     if (!isSet(a)) {
       const t = liveTask(ctx, a.id);
-      return t !== undefined && isWontDo(t) ? "Reopen" : "Won't do";
+      return t !== undefined && isWontDo(t) ? tr("Reopen") : tr("Won't do");
     }
     const p = wontDoPlan(ctx, a);
-    const n = tasks(p?.items.length ?? a.items.length);
-    return p?.mark === false ? `Reopen ${n}` : `Mark ${n} won't do`;
+    const n = p?.items.length ?? a.items.length;
+    return p?.mark === false ? tn(n, "Reopen {n} task", "Reopen {n} tasks") : tn(n, "Mark {n} task won't do", "Mark {n} tasks won't do");
   },
-  keywords: ["won't do", "wont", "abandon"],
+  keywords: tk("won't do, wont, abandon"),
   variants: forSubjects,
-  keys: [{ shortcut: "shift+x", title: "Won't do or reopen", args: onSubjects() }],
+  keys: [{ shortcut: "shift+x", title: tr("Won't do or reopen"), args: onSubjects() }],
   when: (ctx, a) => wontDoPlan(ctx, a) !== undefined,
   run: (ctx, a) => {
     const plan = wontDoPlan(ctx, a);
@@ -700,7 +705,7 @@ export const toggleWontDo: Command<"task.toggleWontDo"> = {
     const step = closeStep(ctx, plan.items, TaskStatus.WONT_DO);
     if (step.mutations.length === 0) return null;
     follow(ctx, step.moves);
-    if (isSet(a)) ctx.ui.notify({ message: `${tasks(plan.items.length)} marked won't do`, action: UNDO });
+    if (isSet(a)) ctx.ui.notify({ message: tn(plan.items.length, "{n} task marked won't do", "{n} tasks marked won't do"), action: UNDO });
     else if (step.notice !== undefined) ctx.ui.notify({ message: step.notice, action: UNDO });
     return { kind: "data", mutations: [...step.mutations] };
   },
@@ -777,7 +782,7 @@ function duplicateFollows(ctx: CommandContext, roots: readonly CopiedRoot<Duplic
 /** "Duplicate" for one item, "Duplicate 3 tasks" for a set (R6): `task.duplicate`'s title and `task.copy`'s. */
 const duplicateTitle = (ctx: CommandContext, a: CommandArgs["task.duplicate"]) => {
   const n = duplicatePlan(ctx, a)?.items.length ?? ("items" in a ? a.items.length : 1);
-  return n === 1 ? "Duplicate" : `Duplicate ${tasks(n)}`;
+  return n === 1 ? tr("Duplicate") : tn(n, "Duplicate {n} task", "Duplicate {n} tasks");
 };
 
 /**
@@ -788,10 +793,10 @@ const duplicateTitle = (ctx: CommandContext, a: CommandArgs["task.duplicate"]) =
 export const duplicate: Command<"task.duplicate"> = {
   id: "task.duplicate",
   title: duplicateTitle,
-  keywords: ["copy", "clone", "duplicate"],
+  keywords: tk("copy, clone, duplicate"),
   variants: forSubjects,
   // No subject: not handled, so the browser keeps its own ⌘D (D9).
-  keys: [{ shortcut: "mod+d", title: "Duplicate", args: onSubjects() }],
+  keys: [{ shortcut: "mod+d", title: tr("Duplicate"), args: onSubjects() }],
   when: (ctx, a) => duplicatePlan(ctx, a) !== undefined,
   run: (ctx, a) => ({
     kind: "effect",
@@ -838,7 +843,14 @@ export const copy: Command<"task.copy"> = {
     const skipped = "to" in a && Number.isInteger(a.skipped) && a.skipped! > 0 ? a.skipped! : 0;
     const of = plan.copied + plan.left + skipped;
     if (!to || of > plan.copied)
-      ctx.ui.notify({ message: to ? `${plan.copied} of ${of} duplicated` : isSet(a) ? `${tasks(s.roots.length)} duplicated` : "Task duplicated", action: UNDO });
+      ctx.ui.notify({
+        message: to
+          ? tr("{n} of {total} duplicated", { n: plan.copied, total: of })
+          : isSet(a)
+            ? tn(s.roots.length, "{n} task duplicated", "{n} tasks duplicated")
+            : tr("Task duplicated"),
+        action: UNDO,
+      });
     return { kind: "data", mutations: [...s.mutations] };
   },
 };
@@ -875,20 +887,27 @@ function backlogPlan(ctx: CommandContext, a: { id: string } | SubjectSet): { int
 export const toggleBacklog: Command<"task.toggleBacklog"> = {
   id: "task.toggleBacklog",
   title: (ctx, a) => {
-    if (!isSet(a)) return liveTask(ctx, a.id)?.status === TaskStatus.BACKLOG ? "Move out of backlog" : "Move to backlog";
+    if (!isSet(a)) return liveTask(ctx, a.id)?.status === TaskStatus.BACKLOG ? tr("Move out of backlog") : tr("Move to backlog");
     const p = backlogPlan(ctx, a);
-    return `Move ${tasks(p?.moved ?? a.items.length)} ${p?.into === false ? "out of" : "to"} backlog`;
+    const n = p?.moved ?? a.items.length;
+    return p?.into === false ? tn(n, "Move {n} task out of backlog", "Move {n} tasks out of backlog") : tn(n, "Move {n} task to backlog", "Move {n} tasks to backlog");
   },
-  keywords: ["backlog", "someday", "later"],
+  keywords: tk("backlog, someday, later"),
   variants: forSeries,
-  keys: [{ shortcut: "b", title: "Move to or out of backlog", args: onSubjects({}, { series: true }) }],
+  keys: [{ shortcut: "b", title: tr("Move to or out of backlog"), args: onSubjects({}, { series: true }) }],
   when: (ctx, a) => backlogPlan(ctx, a) !== undefined,
   run: (ctx, a) => {
     const p = backlogPlan(ctx, a);
     if (p === undefined || p.mutations.length === 0) return null;
     // The rows leave the view, so a notice.
-    const where = p.into ? "to backlog" : "out of backlog";
-    ctx.ui.notify({ message: isSet(a) ? `${tasks(p.moved)} moved ${where}` : p.into ? "Moved to backlog" : "Moved out of backlog", action: UNDO });
+    const message = isSet(a)
+      ? p.into
+        ? tn(p.moved, "{n} task moved to backlog", "{n} tasks moved to backlog")
+        : tn(p.moved, "{n} task moved out of backlog", "{n} tasks moved out of backlog")
+      : p.into
+        ? tr("Moved to backlog")
+        : tr("Moved out of backlog");
+    ctx.ui.notify({ message, action: UNDO });
     return { kind: "data", mutations: [...p.mutations] };
   },
 };
@@ -904,13 +923,12 @@ const converting = (ctx: CommandContext, a: { id: string } | SubjectSet, toNote:
  * drop the promise, so a rejection would be unhandled).
  */
 function convertCommand<I extends "task.toNote" | "task.toTask">(id: I, toNote: boolean, keywords: string[]): Command<I> {
-  const [one, many] = toNote ? ["note", tasks] : ["task", notes];
   return {
     id,
     title: (ctx, a) => {
-      if (!isSet(a)) return `Convert to ${one}`;
+      if (!isSet(a)) return toNote ? tr("Convert to note") : tr("Convert to task");
       const n = converting(ctx, a, toNote).length || a.items.length;
-      return `Convert ${many(n)} to ${n === 1 ? `a ${one}` : `${one}s`}`;
+      return toNote ? tn(n, "Convert {n} task to a note", "Convert {n} tasks to notes") : tn(n, "Convert {n} note to a task", "Convert {n} notes to tasks");
     },
     keywords,
     variants: forSubjects,
@@ -929,17 +947,17 @@ function convertCommand<I extends "task.toNote" | "task.toTask">(id: I, toNote: 
   };
 }
 
-export const toNote = convertCommand("task.toNote", true, ["note", "convert"]);
+export const toNote = convertCommand("task.toNote", true, tk("note, convert"));
 
-export const toTask = convertCommand("task.toTask", false, ["task", "convert", "checkbox"]);
+export const toTask = convertCommand("task.toTask", false, tk("task, convert, checkbox"));
 
 type DeleteScope = CommandArgs["task.deleteRepeat"]["scope"];
 
 /** The delete question's answers, in order (A18; owner's wording). */
 const DELETE_CHOICES: readonly { value: DeleteScope; label: string; danger?: boolean }[] = [
-  { value: "this", label: "Only this recurrence" },
-  { value: "future", label: "All future recurrences" },
-  { value: "unfinished", label: "All unfinished recurrences", danger: true },
+  { value: "this", label: tr("Only this recurrence") },
+  { value: "future", label: tr("All future recurrences") },
+  { value: "unfinished", label: tr("All unfinished recurrences"), danger: true },
 ];
 
 /**
@@ -951,7 +969,7 @@ const trashTree = (ctx: CommandContext, e: Pick<CommandContext["engine"], "child
 
 /** "Delete task", with the count for a set (R6): `task.delete`'s title and `task.deleteRepeat`'s. */
 const deleteTitle = (ctx: CommandContext, a: Subject | SubjectSet) =>
-  isSet(a) ? `Delete ${tasks(occurrenceItems(ctx, a.items).length || a.items.length)}` : "Delete task";
+  isSet(a) ? tn(occurrenceItems(ctx, a.items).length || a.items.length, "Delete {n} task", "Delete {n} tasks") : tr("Delete task");
 
 /** The user's delete key (`settings.deleteKey`), read from the row alone: a key press resolves it. */
 function deleteKeyOf(ctx: CommandContext): DeleteKeyChoice {
@@ -973,10 +991,10 @@ export const remove: Command<"task.delete"> = {
   variants: forSubjects,
   // The bare Delete / Backspace by default, or with mod (owner 2026-12-11, `settings.deleteKey`); the other pair is not handled.
   keys: [
-    { shortcut: "Backspace", title: "Delete task", args: onDeleteKey("plain") },
-    { shortcut: "Delete", title: "Delete task", args: onDeleteKey("plain") },
-    { shortcut: "mod+Backspace", title: "Delete task", args: onDeleteKey("mod") },
-    { shortcut: "mod+Delete", title: "Delete task", args: onDeleteKey("mod") },
+    { shortcut: "Backspace", title: tr("Delete task"), args: onDeleteKey("plain") },
+    { shortcut: "Delete", title: tr("Delete task"), args: onDeleteKey("plain") },
+    { shortcut: "mod+Backspace", title: tr("Delete task"), args: onDeleteKey("mod") },
+    { shortcut: "mod+Delete", title: tr("Delete task"), args: onDeleteKey("mod") },
   ],
   when: (ctx, a) => occurrenceItems(ctx, itemsOf(a)).length > 0,
   run: (ctx, a) => {
@@ -985,13 +1003,13 @@ export const remove: Command<"task.delete"> = {
     const repeating = items.filter((i) => i.occurrence !== undefined).length;
     if (repeating === 0) {
       // Nothing to ask: every topmost item to the trash, one undoable step (D4: a subtree goes with its task).
-      ctx.ui.notify({ message: isSet(a) ? `${tasks(items.length)} deleted` : "Task deleted", action: UNDO });
+      ctx.ui.notify({ message: isSet(a) ? tn(items.length, "{n} task deleted", "{n} tasks deleted") : tr("Task deleted"), action: UNDO });
       return { kind: "data", mutations: topmostOf(ctx, items).flatMap((i) => trashTree(ctx, ctx.engine, i.t)) };
     }
     // A repeating item asks which occurrences, once for the set (A18, A20, D5); `when` is re-checked by the runner.
     const question = isSet(a)
-      ? { title: `Delete ${tasks(items.length)}?`, body: repeating === 1 ? "1 of them repeats." : `${repeating} of them repeat.` }
-      : { title: `Delete “${items[0]!.t.title}”?`, body: "This task repeats." };
+      ? { title: tn(items.length, "Delete {n} task?", "Delete {n} tasks?"), body: tn(repeating, "{n} of them repeats.", "{n} of them repeat.") }
+      : { title: tr("Delete “{title}”?", { title: items[0]!.t.title }), body: tr("This task repeats.") };
     return {
       kind: "effect",
       done: (async (): Promise<EffectOutcome> => {
@@ -1040,7 +1058,7 @@ function deleteRepeatStep(ctx: CommandContext, a: CommandArgs["task.deleteRepeat
     seriesItem,
     trash: (e, t) => trashTree(ctx, e, t),
   });
-  return s === undefined ? undefined : { ...s, message: isSet(a) ? `${tasks(items.length)} deleted` : s.message };
+  return s === undefined ? undefined : { ...s, message: isSet(a) ? tn(items.length, "{n} task deleted", "{n} tasks deleted") : s.message };
 }
 
 export const deleteRepeat: Command<"task.deleteRepeat"> = {
@@ -1158,7 +1176,7 @@ function moveTasks(ctx: CommandContext, a: CommandArgs["task.move"]): Task[] | u
 
 export const move: Command<"task.move"> = {
   id: "task.move",
-  title: (ctx, a) => (isSet(a) ? `Move ${tasks(seriesItems(ctx, a.items).length || a.items.length)}` : "Move task"),
+  title: (ctx, a) => (isSet(a) ? tn(seriesItems(ctx, a.items).length || a.items.length, "Move {n} task", "Move {n} tasks") : tr("Move task")),
   when: (ctx, a) => moveTasks(ctx, a) !== undefined,
   run: (ctx, a) => {
     const moving = moveTasks(ctx, a);
@@ -1236,7 +1254,7 @@ function headerMoveStep(ctx: CommandContext, a: CommandArgs["task.headerMove"]):
 
 export const headerMove: Command<"task.headerMove"> = {
   id: "task.headerMove",
-  title: "Move in all-day row",
+  title: tr("Move in all-day row"),
   when: (ctx, a) => headerMoveStep(ctx, a) !== null,
   run: (ctx, a) => {
     const step = headerMoveStep(ctx, a);
@@ -1304,7 +1322,7 @@ function unlinkGoalStep(ctx: CommandContext, a: CommandArgs["task.unlinkGoalTo"]
 
 export const unlinkGoalTo: Command<"task.unlinkGoalTo"> = {
   id: "task.unlinkGoalTo",
-  title: "Remove from goal and move",
+  title: tr("Remove from goal and move"),
   when: (ctx, a) => unlinkGoalStep(ctx, a) !== null,
   run: (ctx, a) => {
     const mutations = unlinkGoalStep(ctx, a);
@@ -1314,7 +1332,7 @@ export const unlinkGoalTo: Command<"task.unlinkGoalTo"> = {
 
 export const unscheduleTo: Command<"task.unscheduleTo"> = {
   id: "task.unscheduleTo",
-  title: "Remove date and move",
+  title: tr("Remove date and move"),
   when: (ctx, a) => unscheduleStep(ctx, a) !== null,
   run: (ctx, a) => {
     const mutations = unscheduleStep(ctx, a);
@@ -1370,21 +1388,21 @@ function orderParts(by: -1 | 1) {
 
 export const moveUp: Command<"task.moveUp"> = {
   id: "task.moveUp",
-  title: "Move up",
-  keys: [{ shortcut: "alt+ArrowUp", title: "Move up", args: onSubject() }],
+  title: tr("Move up"),
+  keys: [{ shortcut: "alt+ArrowUp", title: tr("Move up"), args: onSubject() }],
   ...orderParts(-1),
 };
 
 export const moveDown: Command<"task.moveDown"> = {
   id: "task.moveDown",
-  title: "Move down",
-  keys: [{ shortcut: "alt+ArrowDown", title: "Move down", args: onSubject() }],
+  title: tr("Move down"),
+  keys: [{ shortcut: "alt+ArrowDown", title: tr("Move down"), args: onSubject() }],
   ...orderParts(1),
 };
 
 /** "Move to list…", with the count for a set (R6): the command's title and the picker's. */
 const pickListTitle = (ctx: CommandContext, a: CommandArgs["task.pickList"]) =>
-  isSet(a) ? `Move ${tasks(seriesItems(ctx, a.items).length || a.items.length)} to list…` : "Move to list…";
+  isSet(a) ? tn(seriesItems(ctx, a.items).length || a.items.length, "Move {n} task to list…", "Move {n} tasks to list…") : tr("Move to list…");
 
 export const pickList: Command<"task.pickList"> = {
   id: "task.pickList",
@@ -1434,7 +1452,7 @@ function indentTarget(ctx: CommandContext, id: string): { t: Task; into: Task } 
 
 export const indent: Command<"task.indent"> = {
   id: "task.indent",
-  title: "Make subtask",
+  title: tr("Make subtask"),
   variants: forSubject,
   when: (ctx, a) => indentTarget(ctx, a.id) !== undefined,
   run: (ctx, a) => {
@@ -1461,7 +1479,7 @@ function outdentTarget(ctx: CommandContext, id: string): { t: Task; parent: Task
 
 export const outdent: Command<"task.outdent"> = {
   id: "task.outdent",
-  title: "Move out",
+  title: tr("Move out"),
   variants: forSubject,
   when: (ctx, a) => outdentTarget(ctx, a.id) !== undefined,
   run: (ctx, a) => {
@@ -1473,7 +1491,7 @@ export const outdent: Command<"task.outdent"> = {
   },
 };
 
-const PRIORITY_TITLES = ["None", "Low", "Medium", "High"] as const;
+const PRIORITY_TITLES = [tr("Priority: None"), tr("Priority: Low"), tr("Priority: Medium"), tr("Priority: High")] as const;
 
 /** `task.setPriority`'s tasks (series-level, R4): each live item's but a note's (notes spec §5.3); none for an unknown priority. */
 const priorityTasks = (ctx: CommandContext, a: CommandArgs["task.setPriority"]): Task[] =>
@@ -1482,7 +1500,7 @@ const priorityTasks = (ctx: CommandContext, a: CommandArgs["task.setPriority"]):
 export const priority: Command<"task.setPriority"> = {
   id: "task.setPriority",
   title: (ctx, a) => {
-    const name = `Priority: ${PRIORITY_TITLES[a.priority] ?? "None"}`;
+    const name = PRIORITY_TITLES[a.priority] ?? PRIORITY_TITLES[0];
     return isSet(a) ? `${name} (${priorityTasks(ctx, a).length || a.items.length})` : name;
   },
   // Available for every live task (R2): the current priority is a no-op, not an unavailable item.
@@ -1491,10 +1509,10 @@ export const priority: Command<"task.setPriority"> = {
     return a === undefined ? [] : ([3, 2, 1, 0] as const).map((priority) => ({ ...a, priority }));
   },
   keys: [
-    { shortcut: "1", title: "Priority: High", args: onSubjects({ priority: 3 as Priority }, { series: true }) },
-    { shortcut: "2", title: "Priority: Medium", args: onSubjects({ priority: 2 as Priority }, { series: true }) },
-    { shortcut: "3", title: "Priority: Low", args: onSubjects({ priority: 1 as Priority }, { series: true }) },
-    { shortcut: "0", title: "Priority: None", args: onSubjects({ priority: 0 as Priority }, { series: true }) },
+    { shortcut: "1", title: PRIORITY_TITLES[3], args: onSubjects({ priority: 3 as Priority }, { series: true }) },
+    { shortcut: "2", title: PRIORITY_TITLES[2], args: onSubjects({ priority: 2 as Priority }, { series: true }) },
+    { shortcut: "3", title: PRIORITY_TITLES[1], args: onSubjects({ priority: 1 as Priority }, { series: true }) },
+    { shortcut: "0", title: PRIORITY_TITLES[0], args: onSubjects({ priority: 0 as Priority }, { series: true }) },
   ],
   when: (ctx, a) => priorityTasks(ctx, a).length > 0,
   run: (ctx, a) => {
@@ -1512,7 +1530,7 @@ export const pickCover: Command<"task.pickCover"> = {
   server: true,
   title: (ctx, a) => {
     const t = liveTask(ctx, a.id);
-    return t !== undefined && shownCover(t, ctx.engine.lists.get(t.listId)) !== undefined ? "Change cover…" : "Set cover…";
+    return t !== undefined && shownCover(t, ctx.engine.lists.get(t.listId)) !== undefined ? tr("Change cover…") : tr("Set cover…");
   },
   variants: forSubject,
   when: (ctx, a) => liveTask(ctx, a.id) !== undefined,
@@ -1535,8 +1553,8 @@ export const attachFile: Command<"task.attachFile"> = {
   id: "task.attachFile",
   input: true,
   server: true,
-  title: "Attach file…",
-  keywords: ["upload", "image"],
+  title: tr("Attach file…"),
+  keywords: tk("upload, image"),
   when: attachWhen,
   run: (ctx) => (ctx.ui.attach("file"), { kind: "effect" }),
 };
@@ -1545,8 +1563,8 @@ export const recordVoice: Command<"task.recordVoice"> = {
   id: "task.recordVoice",
   input: true,
   server: true,
-  title: "Record voice note",
-  keywords: ["audio", "microphone"],
+  title: tr("Record voice note"),
+  keywords: tk("audio, microphone"),
   when: attachWhen,
   run: (ctx) => (ctx.ui.attach("voice"), { kind: "effect" }),
 };
@@ -1554,7 +1572,7 @@ export const recordVoice: Command<"task.recordVoice"> = {
 export const setCoverCmd: Command<"task.setCover"> = {
   id: "task.setCover",
   server: true,
-  title: "Set cover",
+  title: tr("Set cover"),
   internal: true,
   when: (ctx, a) => liveTask(ctx, a.id) !== undefined,
   run: (ctx, a) => {
@@ -1567,7 +1585,7 @@ export const setCoverCmd: Command<"task.setCover"> = {
 
 export const removeCover: Command<"task.removeCover"> = {
   id: "task.removeCover",
-  title: "Remove cover",
+  title: tr("Remove cover"),
   variants: forSubject,
   when: (ctx, a) => {
     const t = liveTask(ctx, a.id);
@@ -1586,7 +1604,7 @@ export const removeCover: Command<"task.removeCover"> = {
 export const useListCover: Command<"task.useListCover"> = {
   id: "task.useListCover",
   server: true,
-  title: "Use list cover",
+  title: tr("Use list cover"),
   variants: forSubject,
   when: (ctx, a) => {
     const t = liveTask(ctx, a.id);
@@ -1600,11 +1618,11 @@ export const useListCover: Command<"task.useListCover"> = {
 
 export const open: Command<"task.open"> = {
   id: "task.open",
-  title: "Open",
+  title: tr("Open"),
   // `Enter` / `Space` on a focused control are the control's own unless it is a task's open control (A8).
   keys: [
-    { shortcut: "Enter", title: "Open", args: onOccurrence({ mode: "compact" as const }) },
-    { shortcut: "Space", title: "Open full screen", args: onOccurrence({ mode: "full" as const }) },
+    { shortcut: "Enter", title: tr("Open"), args: onOccurrence({ mode: "compact" as const }) },
+    { shortcut: "Space", title: tr("Open full screen"), args: onOccurrence({ mode: "full" as const }) },
   ],
   when: (ctx, a) => liveSubject(ctx, a) !== undefined,
   run: (ctx, a) => {
@@ -1647,13 +1665,13 @@ function inCollapsedNight(ctx: CommandContext, t: Task, occurrence: string | und
  */
 export const reveal: Command<"task.reveal"> = {
   id: "task.reveal",
-  title: "Open task",
+  title: tr("Open task"),
   internal: true,
   when: (_ctx, a) => a !== undefined,
   run: (ctx, a) => {
     const t = liveTask(ctx, a.id);
     if (t === undefined) {
-      ctx.ui.notify({ message: "This task is no longer here" });
+      ctx.ui.notify({ message: tr("This task is no longer here") });
       return { kind: "effect" };
     }
     leaveGoal(ctx);
@@ -1677,8 +1695,8 @@ function foldable(ctx: CommandContext, a: { id: string } | void): string | undef
 // The editor's subtask list folded to its heading (subtask list fold spec 2026-12-23): per-device view state, no undo step (ADR 0011).
 export const toggleSubtasks: Command<"task.toggleSubtasks"> = {
   id: "task.toggleSubtasks",
-  title: (ctx, a) => (ctx.view.isCollapsed(subtasksKey(foldable(ctx, a) ?? "")) ? "Expand subtasks" : "Collapse subtasks"),
-  keywords: ["fold", "unfold", "hide", "show"],
+  title: (ctx, a) => (ctx.view.isCollapsed(subtasksKey(foldable(ctx, a) ?? "")) ? tr("Expand subtasks") : tr("Collapse subtasks")),
+  keywords: tk("fold, unfold, hide, show"),
   when: (ctx, a) => foldable(ctx, a) !== undefined,
   run: (ctx, a) => {
     ctx.view.toggleCollapsed(subtasksKey(foldable(ctx, a)!));
@@ -1688,7 +1706,7 @@ export const toggleSubtasks: Command<"task.toggleSubtasks"> = {
 
 export const expandEditor: Command<"task.expandEditor"> = {
   id: "task.expandEditor",
-  title: "Expand",
+  title: tr("Expand"),
   when: (ctx) => ctx.ui.editor()?.mode === "compact",
   run: (ctx) => {
     const e = ctx.ui.editor();
@@ -1700,7 +1718,7 @@ export const expandEditor: Command<"task.expandEditor"> = {
 
 export const closeEditor: Command<"task.closeEditor"> = {
   id: "task.closeEditor",
-  title: "Close",
+  title: tr("Close"),
   when: (ctx) => ctx.ui.editor() !== null,
   run: (ctx) => {
     ctx.ui.closeEditor();
@@ -1715,7 +1733,7 @@ function descriptionChange(ctx: CommandContext, a: { id: string; md: string; ses
 
 export const description: Command<"task.setDescription"> = {
   id: "task.setDescription",
-  title: "Edit description",
+  title: tr("Edit description"),
   when: (ctx, a) => descriptionChange(ctx, a) !== undefined,
   run: (ctx, a) => {
     const t = descriptionChange(ctx, a);
@@ -1813,14 +1831,17 @@ function scheduleStep(ctx: CommandContext, items: readonly ScheduleItem[], heade
 function scheduleSetRun(
   ctx: CommandContext,
   plan: { items: ScheduleItem[]; of: number },
-  o: { header?: boolean; skipped?: number; coalesce?: string; verb?: string } = {},
+  o: { header?: boolean; skipped?: number; coalesce?: string; changed?: true } = {},
 ): CommandResult {
   if (plan.items.length === 0) return null;
   const s = scheduleStep(ctx, plan.items, o.header ?? false);
   if (s.mutations.length === 0) return null;
   follow(ctx, s.moves);
   const of = plan.of + (o.skipped ?? 0);
-  if (plan.items.length < of) ctx.ui.notify({ message: `${plan.items.length} of ${of} ${o.verb ?? "moved"}`, action: UNDO });
+  if (plan.items.length < of) {
+    const n = plan.items.length;
+    ctx.ui.notify({ message: o.changed ? tr("{n} of {total} changed", { n, total: of }) : tr("{n} of {total} moved", { n, total: of }), action: UNDO });
+  }
   return { kind: "data", mutations: [...s.mutations], ...(o.coalesce === undefined ? {} : { coalesce: o.coalesce }) };
 }
 
@@ -1829,8 +1850,8 @@ const setPlan = (ctx: CommandContext, a: ScheduleSet) => (a.session === "" ? { i
 
 export const schedule: Command<"task.setSchedule"> = {
   id: "task.setSchedule",
-  title: "Set schedule",
-  keywords: ["date", "time", "due", "all day", "calendar", "clear"],
+  title: tr("Set schedule"),
+  keywords: tk("date, time, due, all day, calendar, clear"),
   when: (ctx, a) => {
     if (isSet(a)) return setPlan(ctx, a).items.length > 0;
     return (a.occurrence !== undefined ? gestureChange(ctx, { ...a, occurrence: a.occurrence }) : scheduleChange(ctx, a)) !== undefined;
@@ -1860,10 +1881,10 @@ function leavingBacklog(e: TaskRepo, t: Task, next: Schedule) {
 }
 
 const PRESET_TITLES = {
-  today: "Date: Today",
-  tomorrow: "Date: Tomorrow",
-  nextWeek: "Date: Next week",
-  clear: "Remove date",
+  today: tr("Date: Today"),
+  tomorrow: tr("Date: Tomorrow"),
+  nextWeek: tr("Date: Next week"),
+  clear: tr("Remove date"),
 } as const;
 
 type Preset = keyof typeof PRESET_TITLES;
@@ -1896,17 +1917,17 @@ export const schedulePreset: Command<"task.schedulePreset"> = {
   id: "task.schedulePreset",
   // "Date: Today (5)" for a set, counting the items that change (R6).
   title: (ctx, a) => {
-    const name = PRESET_TITLES[a.preset] ?? "Set date";
+    const name = PRESET_TITLES[a.preset] ?? tr("Set date");
     return isSet(a) ? `${name} (${presetPlan(ctx, a).items.length || a.items.length})` : name;
   },
-  keywords: ["schedule", "due", "date", "today", "tomorrow", "next week", "clear", "calendar"],
+  keywords: tk("schedule, due, date, today, tomorrow, next week, clear, calendar"),
   variants: (ctx) => {
     const s = subjectArgs(ctx, false);
     return s === undefined ? [] : (["today", "tomorrow", "nextWeek", "clear"] as const).map((p) => ({ ...s, preset: p }));
   },
   when: (ctx, a) => (isSet(a) ? presetPlan(ctx, a).items.length > 0 : presetChange(ctx, a) !== undefined),
   run: (ctx, a) => {
-    if (isSet(a)) return scheduleSetRun(ctx, presetPlan(ctx, a), { verb: "changed" });
+    if (isSet(a)) return scheduleSetRun(ctx, presetPlan(ctx, a), { changed: true });
     const c = presetChange(ctx, a);
     if (c !== undefined && a.occurrence !== undefined) return detachTo(ctx, c, a.occurrence);
     const m = c === undefined ? null : setSchedule(c.t, c.next, defaultsOf(ctx));
@@ -1930,10 +1951,15 @@ function shiftChange(ctx: CommandContext, a: Subject & ShiftBy): { t: Task; next
 
 /** "Move 15 minutes later", "Move to the next day"; with `n` (a set, R6) "Move 5 tasks 15 minutes later". */
 function shiftTitle(a: ShiftBy, n?: number): string {
-  const m = a.minutes ?? 0;
-  const what = n === undefined ? "Move" : `Move ${tasks(n)}`;
-  if (m !== 0) return `${what} ${Math.abs(m)} minutes ${m < 0 ? "earlier" : "later"}`;
-  return `${what} to the ${(a.days ?? 0) < 0 ? "previous" : "next"} day`;
+  const m = Math.abs(a.minutes ?? 0);
+  const earlier = (a.minutes ?? 0) < 0;
+  if (m !== 0) {
+    if (n === undefined) return earlier ? tr("Move {m} minutes earlier", { m }) : tr("Move {m} minutes later", { m });
+    return earlier ? tn(n, "Move {n} task {m} minutes earlier", "Move {n} tasks {m} minutes earlier", { m }) : tn(n, "Move {n} task {m} minutes later", "Move {n} tasks {m} minutes later", { m });
+  }
+  const previous = (a.days ?? 0) < 0;
+  if (n === undefined) return previous ? tr("Move to the previous day") : tr("Move to the next day");
+  return previous ? tn(n, "Move {n} task to the previous day", "Move {n} tasks to the previous day") : tn(n, "Move {n} task to the next day", "Move {n} tasks to the next day");
 }
 
 /**
@@ -1993,15 +2019,15 @@ function repeatChange(ctx: CommandContext, a: CommandArgs["task.setRepeat"]): { 
 }
 
 function repeatTitle(rrule: string): string {
-  if (rrule === "") return "Don't repeat";
+  if (rrule === "") return tr("Don't repeat");
   const r = parseRule(rrule);
-  return r === null ? "Repeat" : `Repeat: ${repeatLabel(r)}`;
+  return r === null ? tr("Repeat") : tr("Repeat: {rule}", { rule: repeatLabel(r) });
 }
 
 export const setRepeatCmd: Command<"task.setRepeat"> = {
   id: "task.setRepeat",
   title: (_ctx, a) => repeatTitle(a.rrule),
-  keywords: ["repeat", "recurring", "every", "daily", "weekly", "monthly", "yearly"],
+  keywords: tk("repeat, recurring, every, daily, weekly, monthly, yearly"),
   // The presets from the subject's start (today when undated), "Don't repeat" when it repeats (A23).
   variants: (ctx) => {
     const t = liveTask(ctx, sole(ctx)?.id ?? "");
@@ -2027,7 +2053,7 @@ function remindersChange(ctx: CommandContext, a: CommandArgs["task.setReminders"
 
 export const setRemindersCmd: Command<"task.setReminders"> = {
   id: "task.setReminders",
-  title: "Set reminders",
+  title: tr("Set reminders"),
   // No variants (A27): a task's reminders are set in the date panel.
   when: (ctx, a) => remindersChange(ctx, a) !== undefined,
   run: (ctx, a) => {
@@ -2045,7 +2071,7 @@ const currentAfterSkip = (t: Task, date: string, next: number | undefined) =>
 
 export const skipOccurrenceCmd: Command<"task.skipOccurrence"> = {
   id: "task.skipOccurrence",
-  title: "Skip this occurrence",
+  title: tr("Skip this occurrence"),
   variants: forOccurrence,
   when: (ctx, a) => {
     const t = liveSubject(ctx, a);
@@ -2058,14 +2084,14 @@ export const skipOccurrenceCmd: Command<"task.skipOccurrence"> = {
     // The skipped item is gone: a selection on it moves to the series' current one (A21, C9).
     const date = a.occurrence ?? currentOccurrence(t)!;
     if (namesOccurrence(ctx.ui.selection(), t, date)) ctx.ui.select(seriesItem(t, currentAfterSkip(t, date, r.next)));
-    ctx.ui.notify({ message: r.next === undefined ? "Skipped" : `Skipped · next ${chip(t, r.next)}`, action: UNDO });
+    ctx.ui.notify({ message: r.next === undefined ? tr("Skipped") : tr("Skipped · next {date}", { date: chip(t, r.next) }), action: UNDO });
     return { kind: "data", mutations: r.mutations };
   },
 };
 
 export const detachOccurrenceCmd: Command<"task.detachOccurrence"> = {
   id: "task.detachOccurrence",
-  title: "Edit this occurrence separately",
+  title: tr("Edit this occurrence separately"),
   variants: forOccurrence,
   when: (ctx, a) => {
     const t = liveSubject(ctx, a);
@@ -2085,8 +2111,8 @@ export const detachOccurrenceCmd: Command<"task.detachOccurrence"> = {
 /** Linking tasks to a goal (goals spec §6.8); the editor's Goal chip and the page's "Add a step" use it. */
 export const setGoal: Command<"task.setGoal"> = {
   id: "task.setGoal",
-  title: (ctx, a) => (a.goalId === "" ? "Unlink from goal" : `Link to goal: ${liveGoal(ctx.engine, a.goalId)?.title ?? ""}`.trimEnd()),
-  keywords: ["goal", "step"],
+  title: (ctx, a) => (a.goalId === "" ? tr("Unlink from goal") : tr("Link to goal: {title}", { title: liveGoal(ctx.engine, a.goalId)?.title ?? "" }).trimEnd()),
+  keywords: tk("goal, step"),
   when: (ctx, a) => (a.goalId === "" || liveGoal(ctx.engine, a.goalId) !== undefined) && a.taskIds.some((id) => liveTask(ctx, id) !== undefined),
   // The step is the lazy `goal-step` chunk's.
   run: viaGoalStep("task.setGoal"),
@@ -2095,7 +2121,7 @@ export const setGoal: Command<"task.setGoal"> = {
 /** A step moved in its goal's own order (ADR 0069): the goal page's drag. */
 export const orderGoalStep: Command<"task.orderStep"> = {
   id: "task.orderStep",
-  title: "Move step",
+  title: tr("Move step"),
   internal: true,
   when: (ctx, a) => {
     const open = (id: string) => {

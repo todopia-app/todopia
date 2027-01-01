@@ -550,3 +550,36 @@ func TestConnectNoAccess402(t *testing.T) {
 		t.Fatalf("connect after payment = %d %s", rec.Code, rec.Body.String())
 	}
 }
+
+// setChill writes the workspace's entitlement at the Chill level: access without an end, the full version over (ADR 0110).
+func (e *env) setChill(fullUntil time.Time) {
+	e.t.Helper()
+	if _, err := e.pool.Exec(e.ctx, `INSERT INTO entitlement (id, workspace_id, user_id, plan, full_until) VALUES ($1, $2, $1, 'chill', $3)
+		ON CONFLICT (id) DO UPDATE SET plan = 'chill', access_until = NULL, full_until = EXCLUDED.full_until`, e.user, e.ws, fullUntil); err != nil {
+		e.t.Fatal(err)
+	}
+}
+
+// At the Chill level every way to connect a calendar answers 402 full_version before anything is stored, and so does a
+// refresh; while the full version runs, they work.
+func TestConnectChill402(t *testing.T) {
+	t.Parallel()
+	e := newEnv(t)
+	e.setChill(e.clk.now())
+	ws := "?ws=" + e.ws.String()
+	for _, r := range []struct{ method, path, body string }{
+		{http.MethodGet, "/api/calendars/google/connect" + ws, ""},
+		{http.MethodPost, "/api/calendars/link" + ws, `{"url":"https://example.test/a.ics"}`},
+		{http.MethodPost, "/api/calendars/icloud" + ws, `{"email":"a@example.test","password":"x"}`},
+		{http.MethodPut, "/api/calendars/accounts/" + uuid.NewString() + "/link" + ws, `{"url":"https://example.test/a.ics"}`},
+		{http.MethodPost, "/api/calendars/accounts/" + uuid.NewString() + "/refresh" + ws, ""},
+	} {
+		if rec := e.send(r.method, r.path, e.tok, r.body); rec.Code != http.StatusPaymentRequired || errorCode(t, rec) != "full_version" {
+			t.Errorf("%s %s = %d %s, want 402 full_version", r.method, r.path, rec.Code, rec.Body.String())
+		}
+	}
+	e.setChill(e.clk.now().Add(time.Hour))
+	if rec := e.do(http.MethodGet, "/api/calendars/google/connect"+ws, "", e.tok); rec.Code != http.StatusFound {
+		t.Fatalf("connect while the full version runs = %d %s", rec.Code, rec.Body.String())
+	}
+}

@@ -1,0 +1,343 @@
+/* Halloween: inside the crooked manor. Dark violet rooms, candle light, a potion for the water, damask and a cobweb behind
+   the books, parchment for paper; the habits are pumpkins that get their faces when they are done. */
+:root[data-theme="halloween"] :is(.life, .pp) {
+  --life-accent: #f48f38;
+  --life-on-accent: #221235;
+  --life-accent-ink: #ffae5e;
+  --life-serif: "Philosopher", "Fraunces Variable", Georgia, serif;
+  --life-page: radial-gradient(1100px 700px at 86% -10%, #46265e, transparent 70%), radial-gradient(900px 700px at 0% 100%, #4b2430, transparent 68%), #1a0f2b;
+  --nav-ground: #281a40;
+  --nav-lit-ink: #1f1230;
+  --nav-today: #ff9b45;
+  --nav-calendar: #8cc4f2;
+  --nav-goals: #a4e066;
+  --nav-journal: #c9a2ff;
+  --nav-library: #f2a879;
+  --nav-money: #8fdc7a;
+  --nav-vision: #ff86a4;
+  --nav-notes: #ffd467;
+  --nav-reset: #a9b2ff;
+  --nav-trophies: #ffc65a;
+  --nav-areas: #72d6cc;
+  --rim: inset 0 0 0 1px rgb(201 162 255 / 0.16);
+}
+
+/* Under .pp: the shell round the pages has a .bar of its own. */
+:root[data-theme="halloween"] .life .pp {
+  --row: #3b2759;
+  --row2: #33214e;
+  --card: #291a42;
+  --cell-share: 74%;
+
+  .card,
+  .hero {
+    box-shadow: var(--rim), 0 16px 32px -16px rgb(4 0 12 / 0.75);
+  }
+  h1,
+  h2,
+  .goal h3,
+  .note h3 {
+    font-weight: 400;
+    letter-spacing: -0.005em;
+  }
+  .dash h2 {
+    font-size: 24px;
+  }
+  .phead h1 {
+    font-size: 43px;
+  }
+  .hi h1 {
+    font-size: clamp(34px, 4.1vw, 60px);
+  }
+  @media (min-width: 768px) {
+    .hi p {
+      font-size: 16.5px;
+    }
+  }
+
+  /* ---------- Today: the hour of the scene ---------- */
+  .scrub {
+    color: #fbf0d6;
+    background: rgb(28 14 48 / 0.56);
+    box-shadow: inset 0 0 0 1px rgb(255 174 94 / 0.42);
+  }
+  .scrub input[type="range"]::-webkit-slider-runnable-track {
+    background: linear-gradient(90deg, #a98fd0, #ffbd7b 40%, #ec6a3c 66%, #3b2166);
+  }
+  .scrub input[type="range"]::-webkit-slider-thumb {
+    background: #ffc65a;
+  }
+
+  .pv {
+    background: radial-gradient(80% 60% at 50% 72%, #6a4686, #35224f);
+  }
+
+  /* ---------- Today: habits, a pumpkin for each ---------- */
+  .habit {
+    --fill: color-mix(in srgb, var(--c), #2c1b48 48%);
+  }
+  .hbg {
+    background: linear-gradient(170deg, color-mix(in srgb, var(--c), #35224f 86%), color-mix(in srgb, var(--c), #281940 91%));
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c), transparent 64%);
+  }
+  .fill {
+    background: linear-gradient(180deg, var(--fill), color-mix(in srgb, var(--c), #22143a 64%));
+  }
+  .done .glow {
+    opacity: 0.62 !important;
+    background: radial-gradient(color-mix(in srgb, var(--c), #ffc65a 40%), transparent 68%);
+  }
+  .done .ic {
+    background: color-mix(in srgb, var(--c), #2a1a42 48%);
+  }
+  .hb span,
+  .hb b {
+    letter-spacing: 0.01em;
+  }
+
+  /* ---------- Today: water, a harmless potion ---------- */
+  .water {
+    color: #f3ffe0;
+    background: radial-gradient(70% 52% at 50% 62%, rgb(150 226 84 / 0.26), transparent 72%), linear-gradient(180deg, #2c2148, #23303f 60%, #22452f);
+  }
+  .water > p,
+  .wset,
+  .wedit {
+    color: #c3d6b8;
+  }
+  .water > p b,
+  .wedit input {
+    color: #f3ffe0;
+  }
+  .glass linearGradient:nth-of-type(1) stop:nth-child(1) {
+    stop-color: #b5f06c;
+  }
+  .glass linearGradient:nth-of-type(1) stop:nth-child(2) {
+    stop-color: #4c9a35;
+  }
+  .glass radialGradient stop {
+    stop-color: #eaffb0;
+  }
+  .glass linearGradient:nth-of-type(3) stop:nth-child(1) {
+    stop-color: #a9e765;
+  }
+  .glass linearGradient:nth-of-type(3) stop:nth-child(2) {
+    stop-color: #e9ffc4;
+  }
+  .glass linearGradient:nth-of-type(3) stop:nth-child(3) {
+    stop-color: #86cf4a;
+  }
+  .glass .inside > ellipse {
+    fill: #cdf78f;
+    stroke: #efffd4;
+  }
+  .glass .jug > path:nth-child(1) {
+    stroke: #7a55b0;
+  }
+  .glass .jug > path:nth-child(2) {
+    fill: #9a76d0;
+  }
+  .pour {
+    color: #1a2b12;
+    background: linear-gradient(180deg, #b2ec6b, #86cb48);
+    box-shadow: 0 7px 16px -7px #0d1a10;
+  }
+
+  /* ---------- Today: the day, over the hills of the manor ---------- */
+  .sched {
+    color: #fbf0d6;
+    background:
+      radial-gradient(34% 70% at 60% 80%, rgb(255 142 60 / 0.92), rgb(255 120 70 / 0) 74%),
+      linear-gradient(90deg, #5d4585, #6f5191 22%, #835388 40%, #86466f 54%, #5c2f68 68%, #331d50 82%, #1a0f2e);
+  }
+  .sched .clear {
+    color: #fbf0d6;
+  }
+  .sky::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 17%;
+    height: 92px;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 92'%3E%3Cg fill='none' stroke='%232a1640' stroke-linecap='round' stroke-width='4'%3E%3Cpath d='M40 92V20M40 42L26 26M40 36l15-18M40 26l-5-16M80 92V42M80 56l-10-11M80 52l11-13'/%3E%3Cpath d='M560 92V34' stroke-width='7'/%3E%3Cpath d='M560 60q-2-20-22-24M560 52q8-22 28-26M560 40q-4-14 2-26'/%3E%3C/g%3E%3Cpath d='M372 92L368 36l-10 2q12-14 12-34 10 22 24 32l-6 1 1 14 6-3 16-20 34 1 12 20 5 2 2-16-7-1q12-12 14-28 6 20 18 29l-7 1-2 56z' fill='%2324123a'/%3E%3Cg fill='%23ffc65a'%3E%3Cpath d='M376 60v-9q4-6 8 0v9zM402 66v-10q4-6 8 0v10zM434 66v-10q4-6 8 0v10zM464 62v-9q4-6 8 0v9z'/%3E%3Cpath d='M416 92V78q7-10 14 0v14z' fill='%23ff9a3d'/%3E%3C/g%3E%3C/svg%3E") 78% 100% / auto 92px no-repeat;
+  }
+  .hill stop:nth-child(1) {
+    stop-color: #5d6b45;
+  }
+  .hill stop:nth-child(2) {
+    stop-color: #5b6147;
+  }
+  .hill stop:nth-child(3) {
+    stop-color: #644350;
+  }
+  .hill stop:nth-child(4) {
+    stop-color: #3c2551;
+  }
+  .hill stop:nth-child(5) {
+    stop-color: #22143a;
+  }
+  .nowl span {
+    background: radial-gradient(#fff2c4, #ffb84f);
+  }
+  .tix span {
+    text-shadow: 0 1px 3px rgb(20 8 34 / 0.9);
+  }
+  .ev {
+    color: #34203f;
+    background: #f9eed3;
+  }
+  .ev.past {
+    background: rgb(249 238 211 / 0.86);
+  }
+  .ev small {
+    color: #66536c;
+  }
+  .o {
+    border-color: #8d7690;
+  }
+  .rnd.w {
+    color: #5a2a0d;
+    background: #ffc27c;
+  }
+
+  /* ---------- Today: breathing with the moon ---------- */
+  .breath {
+    color: #f7ecff;
+    background: radial-gradient(64% 52% at 50% 48%, rgb(255 214 137 / 0.24), transparent 76%), linear-gradient(175deg, #3f2a6b, #281a4b);
+  }
+  .breath .ch > p {
+    color: #cdb9ea;
+  }
+  .lamp i {
+    background: rgb(255 214 137 / 0.16);
+  }
+  .lamp i:last-of-type {
+    background:
+      radial-gradient(circle at 30% 34%, rgb(217 164 82 / 0.4) 0 12%, transparent 13%),
+      radial-gradient(circle at 70% 66%, rgb(217 164 82 / 0.34) 0 15%, transparent 16%),
+      radial-gradient(circle at 74% 28%, rgb(217 164 82 / 0.3) 0 7%, transparent 8%),
+      linear-gradient(150deg, #fff6d6, #ffd489);
+  }
+  .lamp b {
+    color: #3b2059;
+  }
+  .breath .seg button {
+    color: #d8c7f0;
+  }
+
+  /* ---------- Today: sleep by candlelight ---------- */
+  .sleep0 {
+    color: #fff3df;
+    background: linear-gradient(180deg, #3a1f3f, #6b3340 70%, #8a4438);
+  }
+  .sleep0 p,
+  .sleep0 .ch > p,
+  .nights > button {
+    color: #f6dcc9;
+  }
+  .nights i {
+    background: linear-gradient(#e7bfa8, #c98b85);
+  }
+  .nights .t i {
+    background: linear-gradient(#fff0a8, #ff9a3d);
+  }
+  .win0 > i {
+    background: linear-gradient(90deg, #a77bd0, #ffc65a);
+  }
+  .win0 button {
+    color: #5b3a86;
+    background: #fff3d8;
+  }
+  .win0 button + button {
+    color: #c35a17;
+  }
+
+  /* ---------- Days that counted ---------- */
+  .card .pill {
+    color: #fbf0d6;
+    background: rgb(255 174 94 / 0.16);
+  }
+
+  /* ---------- Books: damask, dark wood, a cobweb ---------- */
+  .lib {
+    --board-top: #a06a86;
+    --board: #6d4166;
+    --board-low: #3c2142;
+    color: #fbeedb;
+    background:
+      radial-gradient(44% 58% at 88% 90%, rgb(255 170 80 / 0.3), transparent 70%),
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 84'%3E%3Cg fill='%236b4390' fill-opacity='.34'%3E%3Cpath d='M32 6q9 10 0 22-9-12 0-22zM32 30q14-10 20 2-10 8-20 0zM32 30q-14-10-20 2 10 8 20 0zM32 34q5 8 0 16-5-8 0-16z'/%3E%3Cpath d='M0 48q9 10 0 22zM64 48q-9 10 0 22zM0 72q14-10 20 2-10 8-20 0zM64 72q-14-10-20 2 10 8 20 0z'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 64px 84px,
+      linear-gradient(180deg, #3f2558, #311c47);
+  }
+  .shelf:not(:last-child)::before {
+    content: "";
+    position: absolute;
+    left: -2px;
+    bottom: -84px;
+    width: 124px;
+    height: 74px;
+    opacity: 0.55;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 124 74'%3E%3Cg fill='none' stroke='%23e9dcf5' stroke-width='1' stroke-linecap='round'%3E%3Cpath d='M0 0L118 6M0 0l92 34M0 0l56 58M0 0l10 72'/%3E%3Cpath d='M26 1q-2 6-6 8.500-2 4-7 4.500-4 6-10 6M54 3q-3 10-12 12.500-4 9-16 11.500-6 11-20 11M86 4.500q-4 16-20 20-6 14-25 18-10 14-32 14'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 124px 74px no-repeat;
+  }
+  .lib h2 .chip,
+  .lib h4 .chip {
+    color: #221235;
+    background: #ffc27c;
+  }
+
+  /* ---------- Countdown: off by night ---------- */
+  /* The night pictures (their words are light already) stay as they are. */
+  .trip:not([data-night]) {
+    color: #fbf0d6;
+  }
+  .trip:not([data-night])::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: linear-gradient(100deg, #4e3480 14%, #8a5fae 54%, #e8a896);
+    mix-blend-mode: multiply;
+  }
+
+  /* ---------- Boards and paper ---------- */
+  .pol,
+  .vi:not(.wd) {
+    background: #f8ecd0;
+  }
+  .wd {
+    background: #ffcf8f;
+  }
+  .vb {
+    background: radial-gradient(rgb(201 162 255 / 0.22) 1px, transparent 1.4px) 0 0/22px 22px, #291a42;
+  }
+  .goal {
+    background: radial-gradient(320px 220px at 100% 0, color-mix(in srgb, var(--c), transparent 80%), transparent), var(--card);
+  }
+  .gi,
+  .goal small em,
+  .note small em {
+    color: color-mix(in srgb, var(--c), #fff 48%);
+  }
+  .nsg .y {
+    color: #1f1230;
+    background: #a4d86e;
+  }
+  .hm i {
+    border-radius: 45% 45% 50% 50%;
+  }
+}
+
+:root[data-theme="halloween"] .pp {
+  .modal,
+  .toast,
+  .timer,
+  .menu {
+    box-shadow: var(--rim), 0 34px 80px -24px rgb(4 0 12 / 0.8);
+  }
+  .veil {
+    background: rgb(16 7 30 / 0.72);
+  }
+  .btn:not(.ghost2),
+  .task.first {
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.32), 0 8px 18px -8px rgb(214 96 24 / 0.9);
+  }
+}

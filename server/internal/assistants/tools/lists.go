@@ -20,6 +20,7 @@ type listOut struct {
 	ParentID              string `json:"parent_id,omitempty" jsonschema:"The list it is nested in; absent at the top level."`
 	Depth                 int    `json:"depth" jsonschema:"0 at the top level, one more for each level of nesting."`
 	OpenTasksWithSubtasks int64  `json:"open_tasks_with_subtasks" jsonschema:"Its tasks to do, subtasks included, so it can be more than the number the app shows next to the list (top-level tasks only); done, won't do, backlog tasks, notes and Trash are not counted."`
+	GoalID                string `json:"goal_id,omitempty" jsonschema:"The goal a task put into it becomes a step of (get_goals); absent when it has none."`
 	Inbox                 bool   `json:"inbox,omitempty" jsonschema:"True for the Inbox, where tasks without a list go. It cannot be renamed, nested or moved to Trash."`
 }
 
@@ -91,6 +92,9 @@ func listTree(rows []q.AssistantListsRow) []listOut {
 		l := listOut{ID: id.String(), Name: r.Name, Color: r.Color, Depth: depth, OpenTasksWithSubtasks: r.OpenTasks, Inbox: r.Kind == "inbox"}
 		if depth > 0 {
 			l.ParentID = uuid.UUID(r.ParentID.Bytes).String()
+		}
+		if r.GoalID.Valid {
+			l.GoalID = uuid.UUID(r.GoalID.Bytes).String()
 		}
 		out = append(out, l)
 		for _, c := range children[id] {

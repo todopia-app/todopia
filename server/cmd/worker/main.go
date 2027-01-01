@@ -26,6 +26,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
+	"github.com/jackc/pgx/v5/pgxpool"
 
 	"todopia/server/internal/assistants/actions"
 	"todopia/server/internal/billing"
@@ -43,6 +44,7 @@ import (
 	"todopia/server/internal/sync/attachments"
 	"todopia/server/internal/sync/engine"
 	"todopia/server/internal/sync/entity"
+	"todopia/server/internal/sync/lifephotos"
 )
 
 const usage = `usage: worker <command>
@@ -65,7 +67,8 @@ commands:
   dev-funnel-event --email <addr> --goal checkout|paid|refund [--product lifetime] [--amount 4900] [--currency USD]
                               send a billing funnel goal of a dev user to Umami, as billing will (refused when TP_ENV=prod)
   trash-purge                 purge trash batches older than 30 days (a production job, daily)
-  attachment-gc               purge attachments unreferenced (or never uploaded) for more than 30 days (a production job, daily)
+  attachment-gc               purge attachments unreferenced (or never uploaded) and life photos no record mentions for
+                              more than 30 days (a production job, daily)
   blob-sweep                  delete the stored objects of every purged attachment now due (the server's loop does it continuously)
   storage-quota <email> <size|default>
                               set a user's attachment quota (<n>B|KB|MB|GB, 1024-based, e.g. 10GB) or clear the override
@@ -74,6 +77,9 @@ commands:
   billing-events [--since <event id>]
                               replay Paddle's events (all it keeps, or those after the id) through the webhook's
                               processing; idempotent (billing must be on)
+  dodo-payments (--id <payment id> | --days <n>)
+                              read one payment, or the last days' of Chill's brand, from Dodo's API and apply what no
+                              webhook brought; idempotent (TP_DODO_* must be set)
   dev-billing-set --email <addr> --access-until <RFC3339|none>
                               write an account's entitlement through the sync engine: a trial ending then (expired when
                               past) or, for none, a lifetime; for e2e (refused when TP_ENV=prod)
@@ -170,6 +176,8 @@ func runWithStdin(ctx context.Context, args []string, getenv func(string) string
 		cmd = runBillingGrant
 	case "billing-events":
 		cmd = runBillingEvents
+	case "dodo-payments":
+		cmd = runDodoPayments
 	case "dev-billing-set":
 		cmd = runDevBillingSet
 	case "weekly-report":
@@ -249,6 +257,14 @@ func runWithStdin(ctx context.Context, args []string, getenv func(string) string
 			return 2
 		}
 		rest = []string{email}
+	}
+	if args[0] == "dodo-payments" {
+		id, days, ok := parseDodoFlags(rest)
+		if !ok {
+			_, _ = fmt.Fprint(stderr, usage)
+			return 2
+		}
+		rest = []string{id, strconv.Itoa(days)}
 	}
 	if args[0] == "billing-events" {
 		since, ok := parseEventsFlags(rest)
@@ -551,7 +567,8 @@ func runTrashPurge(ctx context.Context, cfg config.Config, _ []string, stdout, s
 
 // runAttachmentGC purges the attachments unreferenced, or never uploaded, for more than the grace
 // period (spec A7) through the sync engine, so connected clients and later pulls see the PURGE
-// changes; each purge enqueues its objects for the deletion loop (or blob-sweep). The worker has no hub.
+// changes; each purge enqueues its objects for the deletion loop (or blob-sweep). The worker has no hub. The life pages'
+// photos no record has mentioned for as long go with them (ADR 0096); one half failing does not stop the other.
 func runAttachmentGC(ctx context.Context, cfg config.Config, _ []string, stdout, stderr io.Writer) int {
 	pool, err := db.Open(ctx, cfg.DatabaseURL)
 	if err != nil {
@@ -566,7 +583,9 @@ func runAttachmentGC(ctx context.Context, cfg config.Config, _ []string, stdout,
 	n, err := attachments.GC(ctx, eng, pool, now())
 	// The line comes first: what a run committed shows in the journal even when a chunk failed.
 	_, _ = fmt.Fprintf(stdout, "purged attachments=%d\n", n)
-	if err != nil {
+	photos, perr := lifephotos.GC(ctx, pool, now())
+	_, _ = fmt.Fprintf(stdout, "deleted life photos=%d\n", photos)
+	if err = errors.Join(err, perr); err != nil {
 		_, _ = fmt.Fprintln(stderr, err)
 		return 1
 	}
@@ -727,6 +746,53 @@ func runBillingGrant(ctx context.Context, cfg config.Config, args []string, stdo
 	return 0
 }
 
+// parseDodoFlags returns dodo-payments' --id or --days: exactly one of them.
+func parseDodoFlags(args []string) (id string, days int, ok bool) {
+	fs := flag.NewFlagSet("dodo-payments", flag.ContinueOnError)
+	fs.SetOutput(io.Discard)
+	fs.StringVar(&id, "id", "", "one payment of Dodo's (pay_…)")
+	fs.IntVar(&days, "days", 0, "every payment of the last n days")
+	if err := fs.Parse(args); err != nil || fs.NArg() > 0 {
+		return "", 0, false
+	}
+	return id, days, (id != "") != (days > 0)
+}
+
+// runDodoPayments reads payments from Dodo's API and applies them, for events that never came (ADR 0113): what an event
+// brought already changes nothing.
+func runDodoPayments(ctx context.Context, cfg config.Config, args []string, stdout, stderr io.Writer) int {
+	if cfg.Billing == nil || cfg.Billing.Dodo == nil {
+		_, _ = fmt.Fprintln(stderr, "dodo-payments: TP_DODO_* is not set")
+		return 1
+	}
+	pool, err := db.Open(ctx, cfg.DatabaseURL)
+	if err != nil {
+		_, _ = fmt.Fprintln(stderr, "dodo-payments:", err)
+		return 1
+	}
+	defer pool.Close()
+	bill, done := replayBilling(cfg, pool, stderr)
+	defer done()
+	ours := 0
+	if args[0] != "" {
+		var ok bool
+		if ok, err = bill.ReadDodoPayment(ctx, args[0]); ok {
+			ours = 1
+		}
+	} else {
+		var days int
+		if days, err = strconv.Atoi(args[1]); err == nil {
+			ours, err = bill.DodoPaidSince(ctx, time.Now().AddDate(0, 0, -days))
+		}
+	}
+	if err != nil {
+		_, _ = fmt.Fprintf(stderr, "dodo-payments: after %d payments: %v\n", ours, err)
+		return 1
+	}
+	_, _ = fmt.Fprintf(stdout, "dodo-payments: %d payments of this server read\n", ours)
+	return 0
+}
+
 // parseEventsFlags returns billing-events' --since ("" = from the oldest event Paddle keeps).
 func parseEventsFlags(args []string) (string, bool) {
 	fs := flag.NewFlagSet("billing-events", flag.ContinueOnError)
@@ -758,23 +824,28 @@ func runBillingEvents(ctx context.Context, cfg config.Config, args []string, std
 		return 1
 	}
 	defer pool.Close()
-	now := time.Now
-	eng := engine.New(pool, entity.Default(entity.Options{StorageQuotaDefault: cfg.StorageQuotaBytes, StorageQuotaPaid: cfg.StorageQuotaPaidBytes}), noopPub{}, now)
-	eng.OnApply(queue.New(now).Hook)
-	client := billing.PaddleClient(cfg.Billing)
-	// The funnel's recorder, as in cmd/server: a replayed payment is a payment (Umami off: nothing is sent). Process is
-	// idempotent by event id, so an event the server already took records nothing again.
-	log := slog.New(slog.NewTextHandler(stderr, nil))
-	stats := umami.New(umami.Config{URL: cfg.Umami.URL, WebsiteID: cfg.Umami.WebsiteID, Hostname: originHost(cfg.PublicOrigin)}, log)
-	defer stats.Close(5 * time.Second)
-	bill := billing.New(billing.Deps{Pool: pool, Engine: eng, Config: cfg.Billing, Now: now, Paddle: client, Log: log, Funnel: funnel.New(pool, stats, log, now)})
-	n, err := replayEvents(ctx, client, bill, args[0])
+	bill, done := replayBilling(cfg, pool, stderr)
+	defer done()
+	n, err := replayEvents(ctx, billing.PaddleClient(cfg.Billing), bill, args[0])
 	if err != nil {
 		_, _ = fmt.Fprintf(stderr, "billing-events: after %d events: %v\n", n, err)
 		return 1
 	}
 	_, _ = fmt.Fprintf(stdout, "billing-events: %d events read\n", n)
 	return 0
+}
+
+// replayBilling is billing as the server has it, for the commands that replay a till's payments; done sends what is queued.
+func replayBilling(cfg config.Config, pool *pgxpool.Pool, stderr io.Writer) (bill *billing.Service, done func()) {
+	now := time.Now
+	eng := engine.New(pool, entity.Default(entity.Options{StorageQuotaDefault: cfg.StorageQuotaBytes, StorageQuotaPaid: cfg.StorageQuotaPaidBytes}), noopPub{}, now)
+	eng.OnApply(queue.New(now).Hook)
+	// The funnel's recorder, as in cmd/server: a replayed payment is a payment (Umami off: nothing is sent). Process is
+	// idempotent by event id, so an event the server already took records nothing again.
+	log := slog.New(slog.NewTextHandler(stderr, nil))
+	stats := umami.New(umami.Config{URL: cfg.Umami.URL, WebsiteID: cfg.Umami.WebsiteID, Hostname: originHost(cfg.PublicOrigin)}, log)
+	return billing.New(billing.Deps{Pool: pool, Engine: eng, Config: cfg.Billing, Now: now, Paddle: billing.PaddleClient(cfg.Billing),
+		Dodo: billing.DodoClient(cfg.Billing.Dodo), Log: log, Funnel: funnel.New(pool, stats, log, now)}), func() { stats.Close(5 * time.Second) }
 }
 
 // replayEvents feeds every event after since to bill.Process, oldest first; it stops at the first failure (a later

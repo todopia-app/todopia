@@ -675,11 +675,16 @@ func (q *Queries) NotifyBlobDeletion(ctx context.Context) error {
 }
 
 const storageQuotaOf = `-- name: StorageQuotaOf :one
-SELECT u.storage_quota_bytes, COALESCE(e.plan, '')::text AS plan
+SELECT u.storage_quota_bytes, COALESCE(CASE WHEN e.full_until <= $1::timestamptz THEN 'chill' ELSE e.plan END, '')::text AS plan
 FROM app_user u
 LEFT JOIN entitlement e ON e.id = u.id
-WHERE u.id = $1
+WHERE u.id = $2
 `
+
+type StorageQuotaOfParams struct {
+	Now    pgtype.Timestamptz
+	UserID pgtype.UUID
+}
 
 type StorageQuotaOfRow struct {
 	StorageQuotaBytes pgtype.Int8
@@ -687,20 +692,26 @@ type StorageQuotaOfRow struct {
 }
 
 // What the user's attachment quota is made of (sync/entity's Quota, billing spec §5.3): the override (NULL = none)
-// and the plan of their entitlement (” = no row yet).
-func (q *Queries) StorageQuotaOf(ctx context.Context, id pgtype.UUID) (StorageQuotaOfRow, error) {
-	row := q.db.QueryRow(ctx, storageQuotaOf, id)
+// and the plan of their entitlement at @now (” = no row yet; an ended full version on an account with Chill reads as
+// chill, ADR 0110).
+func (q *Queries) StorageQuotaOf(ctx context.Context, arg StorageQuotaOfParams) (StorageQuotaOfRow, error) {
+	row := q.db.QueryRow(ctx, storageQuotaOf, arg.Now, arg.UserID)
 	var i StorageQuotaOfRow
 	err := row.Scan(&i.StorageQuotaBytes, &i.Plan)
 	return i, err
 }
 
 const storageUsage = `-- name: StorageUsage :one
-SELECT COALESCE(SUM(a.size_bytes + a.preview_bytes), 0)::bigint AS used
-FROM attachment a
-JOIN workspace w ON w.id = a.workspace_id
-WHERE w.owner_id = $1
-  AND (a.referenced OR (a.unreferenced_since = a.created_at AND a.created_at > $2::timestamptz))
+SELECT (COALESCE((
+    SELECT SUM(a.size_bytes + a.preview_bytes) FROM attachment a
+    JOIN workspace w ON w.id = a.workspace_id
+    WHERE w.owner_id = $1
+      AND (a.referenced OR (a.unreferenced_since = a.created_at AND a.created_at > $2::timestamptz))
+), 0) + COALESCE((
+    SELECT SUM(p.size_bytes) FROM life_photo p
+    JOIN workspace w ON w.id = p.workspace_id
+    WHERE w.owner_id = $1 AND p.unused_since IS NULL
+), 0))::bigint AS used
 `
 
 type StorageUsageParams struct {
@@ -709,7 +720,8 @@ type StorageUsageParams struct {
 }
 
 // Spec A6: the bytes of the user's attachments (in the workspaces the user owns) that are referenced,
-// or were never referenced and are still fresh (created after @fresh_since).
+// or were never referenced and are still fresh (created after @fresh_since), and of the life pages' photos
+// not found unused (ADR 0096 §6).
 func (q *Queries) StorageUsage(ctx context.Context, arg StorageUsageParams) (int64, error) {
 	row := q.db.QueryRow(ctx, storageUsage, arg.UserID, arg.FreshSince)
 	var used int64

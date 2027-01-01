@@ -1,6 +1,7 @@
 // Repeat rules (M5b spec §4.1; ADR 0017): the canonical RRULE subset the server accepts (A1), and
 // its dates as epoch days. Pure, integer arithmetic over `core/time`'s civil helpers; no Temporal
 // object on the hot path (the calendar expands every series in the shell).
+import { t, tn } from "../core/i18n";
 import { civilOfEpochDay, daysInMonth, epochDayOfCivil, epochDayOfIso, weekdayOfEpochDay } from "../core/time";
 
 export type Freq = "daily" | "weekly" | "monthly" | "yearly";
@@ -269,16 +270,30 @@ export function addInterval(r: Rule, day: number): number {
   }
 }
 
-const UNITS: Record<Freq, [string, string]> = {
-  daily: ["Daily", "days"],
-  weekly: ["Weekly", "weeks"],
-  monthly: ["Monthly", "months"],
-  yearly: ["Yearly", "years"],
+const NAMES: Record<Freq, string> = {
+  daily: t("Daily"),
+  weekly: t("Weekly"),
+  monthly: t("Monthly"),
+  yearly: t("Yearly"),
 };
+
+/** "Weekly", "Every 2 weeks": how often, without the days. */
+export function cadenceLabel(freq: Freq, n: number): string {
+  if (n <= 1) return NAMES[freq];
+  switch (freq) {
+    case "daily":
+      return tn(n, "Every {n} day", "Every {n} days");
+    case "weekly":
+      return tn(n, "Every {n} week", "Every {n} weeks");
+    case "monthly":
+      return tn(n, "Every {n} month", "Every {n} months");
+    case "yearly":
+      return tn(n, "Every {n} year", "Every {n} years");
+  }
+}
 
 /** A short label for chips and palette titles: "Daily", "Weekly", "Every weekday", "Monthly", "Yearly", "Every 2 weeks". */
 export function repeatLabel(r: Rule): string {
-  if (r.interval > 1) return `Every ${r.interval} ${UNITS[r.freq][1]}`;
-  if (r.freq === "weekly" && r.byDay?.join() === "1,2,3,4,5") return "Every weekday";
-  return UNITS[r.freq][0];
+  if (r.interval === 1 && r.freq === "weekly" && r.byDay?.join() === "1,2,3,4,5") return t("Every weekday");
+  return cadenceLabel(r.freq, r.interval);
 }

@@ -16,7 +16,7 @@ import (
 // effect oracle's masked/unmasked checks and the final row comparison are generic.
 // M5c adds the reminder clock and the two default lists (A4, A5).
 
-var settingsFields = []string{"week_start", "time_format", "default_duration_min", "title_case", "hide_completed", "completion_sound", "highlight_weekends", "celebrations_off", "day_progress_today_only", "motto", "motto_hidden", "hide_notes", "hide_completed_subtasks", "theme", "theme_light", "theme_dark", "cursor_size", "sidebar_covers", "app_icon", "mascot_off", "mascot_sounds_off", "mascot_lighting", "night_hidden", "night_start_min", "night_end_min", "weather", "weather_place", "weather_lat", "weather_lon", "temperature_unit", "onboarding_pending", "timezone", "default_reminders_timed", "default_reminders_all_day", "pinned_goal_id", "pinned_goal_ids", "lifetime_offer_seen"}
+var settingsFields = []string{"week_start", "time_format", "default_duration_min", "title_case", "hide_completed", "completion_sound", "highlight_weekends", "celebrations_off", "day_progress_today_only", "motto", "motto_hidden", "hide_notes", "hide_completed_subtasks", "theme", "theme_light", "theme_dark", "cursor_size", "sidebar_covers", "app_icon", "mascot_off", "mascot_sounds_off", "mascot_lighting", "night_hidden", "night_start_min", "night_end_min", "weather", "weather_place", "weather_lat", "weather_lon", "temperature_unit", "onboarding_pending", "timezone", "default_reminders_timed", "default_reminders_all_day", "pinned_goal_id", "pinned_goal_ids", "lifetime_offer_seen", "nav_hidden", "language", "assistants_money", "assistants_journal", "life_pages"}
 
 // Coverage events of the settings family (see TestConvergence's floors).
 const (
@@ -173,6 +173,22 @@ func (w *world) updateSettings(rt *rapid.T, c *simClient, rows map[string]proto.
 	if rapid.Bool().Draw(rt, "slifetimeoffer") {
 		s.LifetimeOfferSeen = rapid.Bool().Draw(rt, "lifetime_offer_seen")
 		paths = append(paths, "lifetime_offer_seen")
+	}
+	if rapid.Bool().Draw(rt, "snavhidden") {
+		s.NavHidden = rapid.Bool().Draw(rt, "nav_hidden")
+		paths = append(paths, "nav_hidden")
+	}
+	if rapid.Bool().Draw(rt, "slanguage") {
+		s.Language = rapid.SampledFrom([]string{"", "ru", "pt-BR"}).Draw(rt, "language")
+		paths = append(paths, "language")
+	}
+	if rapid.Bool().Draw(rt, "sassistants") {
+		s.AssistantsMoney, s.AssistantsJournal = rapid.Bool().Draw(rt, "assistants_money"), rapid.Bool().Draw(rt, "assistants_journal")
+		paths = append(paths, "assistants_money", "assistants_journal")
+	}
+	if rapid.Bool().Draw(rt, "slifepages") {
+		s.LifePages = pb.LifePages(rapid.IntRange(0, 2).Draw(rt, "life_pages"))
+		paths = append(paths, "life_pages")
 	}
 	if rapid.Bool().Draw(rt, "scompletionsound") {
 		s.CompletionSound = pb.CompletionSound(rapid.IntRange(1, 3).Draw(rt, "completion_sound"))

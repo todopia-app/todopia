@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/google/uuid"
@@ -17,10 +18,13 @@ import (
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	"todopia/server/internal/billing/access"
+	"todopia/server/internal/billing/dodo"
 	"todopia/server/internal/billing/paddle"
 	"todopia/server/internal/platform/config"
 	"todopia/server/internal/platform/db/q"
+	"todopia/server/internal/platform/mail"
 	pb "todopia/server/internal/platform/pb/todopia/sync/v1"
+	"todopia/server/internal/platform/site"
 	"todopia/server/internal/sync/engine"
 	"todopia/server/internal/sync/entity"
 )
@@ -44,6 +48,12 @@ type Deps struct {
 	// Paddle is the API client (PaddleClient(Config)); the checkout, the portal, the switch and a Lifetime's cancel of
 	// a running subscription need it.
 	Paddle *paddle.Client
+	// Dodo is the API client of the second site's till (DodoClient(Config)); nil = that till is off.
+	Dodo *dodo.Client
+	// Mail sends the one mail of a purchase made before there is an account, in the name of PayFirstSite, the site that
+	// sells that way; without either no such mail goes.
+	Mail         mail.Sender
+	PayFirstSite site.Site
 	// Funnel records the checkout, the payments and the refunds (NopFunnel when nil).
 	Funnel FunnelRecorder
 }
@@ -52,6 +62,8 @@ type Deps struct {
 // comp, the checkout and Paddle's events.
 type Service struct {
 	d Deps
+	// dodoShut: Dodo's products are not what this server sells (CheckDodo): its till opens no checkout.
+	dodoShut atomic.Bool
 	// offer caches the Lifetime ladder's count for the public offer (offerTTL).
 	offer struct {
 		mu   sync.Mutex
@@ -97,14 +109,39 @@ func (s *Service) trialEnd(now time.Time) time.Time { return now.AddDate(0, 0, s
 // trial until now + TrialDays) and the TRIAL entitlement; off, the UNLIMITED entitlement alone. The row is
 // provisioned as the workspace's next change (Engine.ProvisionTx), so the first snapshot has it.
 func (s *Service) StartTx(ctx context.Context, tx pgx.Tx, userID, ws uuid.UUID) error {
+	return s.start(ctx, tx, userID, ws, false)
+}
+
+// StartPayFirstTx is StartTx for an account of a site that sells before there is an account (ADR 0111): no trial (source
+// pay_first, the trial's end is now). Where Chill is not sold there is nothing to pay first, and it is StartTx.
+func (s *Service) StartPayFirstTx(ctx context.Context, tx pgx.Tx, userID, ws uuid.UUID) error {
+	return s.start(ctx, tx, userID, ws, s.PayFirst(true))
+}
+
+// PayFirst reports whether a site that wants to sell before there is an account (site.Site.PayFirst) does: only where its
+// till sells Chill.
+func (s *Service) PayFirst(site bool) bool { return site && s.sells(s.d.PayFirstSite.Till) }
+
+func (s *Service) start(ctx context.Context, tx pgx.Tx, userID, ws uuid.UUID, payFirst bool) error {
 	now := s.now()
 	f := access.Facts{Enabled: s.Enabled()}
 	if f.Enabled {
+		source := "signup"
 		f.TrialEndsAt = s.trialEnd(now)
+		if payFirst {
+			source, f.TrialEndsAt = "pay_first", now
+		}
 		if _, err := q.New(tx).InsertBillingAccount(ctx, q.InsertBillingAccountParams{
-			UserID: pgUUID(userID), TrialEndsAt: pgTS(f.TrialEndsAt), Source: "signup", CreatedAt: pgTS(now),
+			UserID: pgUUID(userID), TrialEndsAt: pgTS(f.TrialEndsAt), Source: source, CreatedAt: pgTS(now),
 		}); err != nil {
 			return fmt.Errorf("billing: insert billing account: %w", err)
+		}
+		qs := q.New(tx)
+		if err := s.takeWaiting(ctx, qs, userID); err != nil {
+			return err
+		}
+		if err := s.facts(ctx, qs, userID, &f); err != nil {
+			return err
 		}
 	}
 	row := entity.EntitlementRow{EntitlementData: rowOf(userID, ws, f, access.Compute(f)), CreatedAt: now, UpdatedAt: now}
@@ -319,6 +356,12 @@ func (s *Service) facts(ctx context.Context, qs *q.Queries, userID uuid.UUID, f 
 			return fmt.Errorf("billing: lifetime purchase: %w", err)
 		}
 	}
+	switch _, err := qs.PaidChillOfUser(ctx, pgUUID(userID)); {
+	case err == nil:
+		f.Chill = true
+	case !errors.Is(err, pgx.ErrNoRows):
+		return fmt.Errorf("billing: Chill purchase: %w", err)
+	}
 	passes, err := qs.PaidPassTimes(ctx, pgUUID(userID))
 	if err != nil {
 		return fmt.Errorf("billing: year passes: %w", err)
@@ -340,7 +383,7 @@ func (s *Service) facts(ctx context.Context, qs *q.Queries, userID uuid.UUID, f 
 // rowOf is the entitlement row of a computed access; the trial's end rides along while billing is on.
 func rowOf(userID, ws uuid.UUID, f access.Facts, r access.Result) entity.EntitlementData {
 	d := entity.EntitlementData{ID: userID, WorkspaceID: ws, UserID: userID, Plan: r.Plan, AccessUntil: r.AccessUntil,
-		Renews: r.Renews, PaymentFailed: r.PaymentFailed}
+		FullUntil: r.FullUntil, Renews: r.Renews, PaymentFailed: r.PaymentFailed}
 	if f.Enabled {
 		end := f.TrialEndsAt
 		d.TrialEndsAt = &end
@@ -358,7 +401,8 @@ func toPB(d entity.EntitlementData) *pb.Entitlement {
 		return timestamppb.New(*t)
 	}
 	return &pb.Entitlement{Id: d.ID.String(), WorkspaceId: d.WorkspaceID.String(), UserId: d.UserID.String(), Plan: d.Plan,
-		AccessUntil: ts(d.AccessUntil), Renews: d.Renews, PaymentFailed: d.PaymentFailed, TrialEndsAt: ts(d.TrialEndsAt)}
+		AccessUntil: ts(d.AccessUntil), Renews: d.Renews, PaymentFailed: d.PaymentFailed, TrialEndsAt: ts(d.TrialEndsAt),
+		FullUntil: ts(d.FullUntil)}
 }
 
 // mutation is the system mutation that makes cur (nil = no row) into want: a CREATE of every field, an UPDATE of the
@@ -367,7 +411,7 @@ func mutation(userID uuid.UUID, cur, want *pb.Entitlement) *pb.Mutation {
 	m := &pb.Mutation{Entity: pb.EntityKind_ENTITY_KIND_ENTITLEMENT, Id: userID.String(), Patch: &pb.Mutation_Entitlement{Entitlement: want}}
 	if cur == nil {
 		m.Op = pb.Op_OP_CREATE
-		m.Mask = &fieldmaskpb.FieldMask{Paths: []string{"user_id", "plan", "access_until", "renews", "payment_failed", "trial_ends_at"}}
+		m.Mask = &fieldmaskpb.FieldMask{Paths: []string{"user_id", "plan", "access_until", "renews", "payment_failed", "trial_ends_at", "full_until"}}
 		return m
 	}
 	var paths []string
@@ -385,6 +429,9 @@ func mutation(userID uuid.UUID, cur, want *pb.Entitlement) *pb.Mutation {
 	}
 	if !sameTS(cur.GetTrialEndsAt(), want.GetTrialEndsAt()) {
 		paths = append(paths, "trial_ends_at")
+	}
+	if !sameTS(cur.GetFullUntil(), want.GetFullUntil()) {
+		paths = append(paths, "full_until")
 	}
 	if len(paths) == 0 {
 		return nil

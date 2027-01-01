@@ -123,7 +123,7 @@ describe("the goal page in the shell", () => {
   it("← Calendar goes back", async () => {
     await mountShell();
     await openGoal();
-    await userEvent.click(page.getByRole("button", { name: "Back to calendar" }));
+    await userEvent.click(page.getByRole("button", { name: "← Calendar" }));
     await expectCalendarBack();
   });
 
@@ -261,7 +261,7 @@ describe("the goal page in the shell", () => {
 });
 
 describe("the goal dialog in the shell", () => {
-  it("⌘K New goal opens the dialog without the page; Create opens the new goal's page", async () => {
+  it("⌘K New goal opens the dialog without the page; Add opens the new goal's page", async () => {
     await mountShell();
     await loadGoalStep();
     await palette("New goal");
@@ -269,9 +269,10 @@ describe("the goal dialog in the shell", () => {
     await expect.element(page.getByRole("dialog", { name: "New goal" })).toBeVisible();
     expect(calendar()!.closest("[hidden]")).toBeNull();
     await userEvent.fill(page.getByRole("textbox", { name: "What do you want to reach?" }), "Run 500 km");
-    await userEvent.fill(page.getByRole("textbox", { name: "Where you are now" }), "0");
+    await userEvent.click(page.getByRole("radio", { name: "Number" }));
+    await userEvent.fill(page.getByRole("textbox", { name: "Now" }), "0");
     await userEvent.fill(page.getByRole("textbox", { name: "Target" }), "500");
-    await userEvent.click(page.getByRole("button", { name: "Create goal" }));
+    await userEvent.click(page.getByRole("button", { name: "Add" }));
     await expect.element(page.getByRole("heading", { name: "Run 500 km" })).toBeVisible();
     expect(page.getByRole("dialog", { name: "New goal" }).query()).toBeNull();
     expect(calendar()!.closest("[hidden]")).not.toBeNull();

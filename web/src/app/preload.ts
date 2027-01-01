@@ -11,6 +11,22 @@ export interface IdleWindow {
  */
 const DEADLINE_MS = 2000;
 
+let held: Promise<void> | undefined;
+let release = () => {};
+
+/**
+ * A start on a life page (ADR 0097) waits for chunks of its own, and the page is idle meanwhile: the calendar's preloads
+ * would take the line from them. They are held until `releasePreloads`, or for `ms` at most.
+ */
+export function holdPreloads(ms = 4000): void {
+  held = new Promise((resolve) => {
+    release = resolve;
+    setTimeout(resolve, ms);
+  });
+  void held.then(() => (held = undefined));
+}
+export const releasePreloads = (): void => release();
+
 /**
  * Runs `load` (a dynamic `import()` of a lazy chunk) once the page is idle after start, or at the deadline, so a later
  * use finds it in the module cache (spec M2c §6.5: the editor chunk). A failed load is ignored: the
@@ -20,6 +36,7 @@ const DEADLINE_MS = 2000;
  * that never settles (the sidebar's resize handle, the dialog hosts, the table chunk).
  */
 export function preloadWhenIdle(load: () => Promise<unknown>, win: IdleWindow = window): void {
+  if (held) return void held.then(() => preloadWhenIdle(load, win));
   const run = () => void load().catch(() => {});
   if (win.requestIdleCallback) win.requestIdleCallback(run, { timeout: DEADLINE_MS });
   else win.setTimeout(run, DEADLINE_MS);

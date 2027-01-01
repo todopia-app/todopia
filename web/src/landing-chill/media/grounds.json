@@ -1,0 +1,162 @@
+{
+  "light": {
+    "wide": [
+      "#f4f3ef",
+      "#ecebe7"
+    ],
+    "phone": [
+      "#f0efea",
+      "#efefea"
+    ]
+  },
+  "ann": {
+    "wide": [
+      "#f9d2f4",
+      "#f3c0ec"
+    ],
+    "phone": [
+      "#fff5fd",
+      "#f5c3ee"
+    ]
+  },
+  "blossom": {
+    "wide": [
+      "#ffeaef",
+      "#fbe4ec"
+    ],
+    "phone": [
+      "#fedde6",
+      "#fee2e0"
+    ]
+  },
+  "halloween": {
+    "wide": [
+      "#27153a",
+      "#170e27"
+    ],
+    "phone": [
+      "#3c2151",
+      "#3c1d2c"
+    ]
+  },
+  "mint": {
+    "wide": [
+      "#dff7ee",
+      "#e1f1e9"
+    ],
+    "phone": [
+      "#cff2e5",
+      "#f4f0d9"
+    ]
+  },
+  "christmas": {
+    "wide": [
+      "#123529",
+      "#0b251d"
+    ],
+    "phone": [
+      "#184134",
+      "#2f1c21"
+    ]
+  },
+  "lavender": {
+    "wide": [
+      "#eee7fb",
+      "#eae5f6"
+    ],
+    "phone": [
+      "#e5dcf9",
+      "#f6e7e4"
+    ]
+  },
+  "neon": {
+    "wide": [
+      "#0d051b",
+      "#000000"
+    ],
+    "phone": [
+      "#3a2a66",
+      "#000000"
+    ]
+  },
+  "forest": {
+    "wide": [
+      "#1e372e",
+      "#101a16"
+    ],
+    "phone": [
+      "#213f35",
+      "#121c18"
+    ]
+  },
+  "midnight": {
+    "wide": [
+      "#141e47",
+      "#0d1532"
+    ],
+    "phone": [
+      "#1a2654",
+      "#151e44"
+    ]
+  },
+  "paper": {
+    "wide": [
+      "#f6eedc",
+      "#f2e8d3"
+    ],
+    "phone": [
+      "#f6eedc",
+      "#f2e9d3"
+    ]
+  },
+  "nordic": {
+    "wide": [
+      "#f3f6f8",
+      "#ebeff2"
+    ],
+    "phone": [
+      "#d5dce1",
+      "#ebf0f3"
+    ]
+  },
+  "espresso": {
+    "wide": [
+      "#2a1c14",
+      "#1c120d"
+    ],
+    "phone": [
+      "#35251a",
+      "#1d130e"
+    ]
+  },
+  "olive": {
+    "wide": [
+      "#636646",
+      "#535b3e"
+    ],
+    "phone": [
+      "#676746",
+      "#555f41"
+    ]
+  },
+  "oled": {
+    "wide": [
+      "#000000",
+      "#000000"
+    ],
+    "phone": [
+      "#000000",
+      "#000000"
+    ]
+  },
+  "dark": {
+    "wide": [
+      "#171818",
+      "#111111"
+    ],
+    "phone": [
+      "#1f2020",
+      "#111111"
+    ]
+  }
+}

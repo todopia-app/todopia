@@ -2,6 +2,7 @@
 // drizzle, snow and lightning, and the moon, fog and partly cloudy drawn to match (24 × 24 grid,
 // stroke 2). The markup goes into `<Icon paths={…}>`; it lives in the weather chunk, not in the
 // shell's `ICONS`. Only clear and partly cloudy differ by night.
+import { t, tc } from "../core/i18n";
 import type { Sky } from "./client";
 
 const SUN =
@@ -34,14 +35,14 @@ const ICONS: Record<Sky, { day: string; night: string }> = {
 };
 
 const LABELS: Record<Sky, string> = {
-  clear: "Clear",
-  partly_cloudy: "Partly cloudy",
-  cloudy: "Cloudy",
-  fog: "Fog",
-  drizzle: "Drizzle",
-  rain: "Rain",
-  snow: "Snow",
-  thunder: "Thunderstorm",
+  clear: tc("weather", "Clear"),
+  partly_cloudy: t("Partly cloudy"),
+  cloudy: t("Cloudy"),
+  fog: t("Fog"),
+  drizzle: t("Drizzle"),
+  rain: t("Rain"),
+  snow: t("Snow"),
+  thunder: t("Thunderstorm"),
 };
 
 /** Feather-style inner SVG markup for `<Icon paths>`; an unknown bucket is cloudy. */

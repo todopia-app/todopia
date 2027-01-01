@@ -59,6 +59,12 @@ func TestGoalValidateFields(t *testing.T) {
 		{"24-rune unit", up, func(g *goal.Goal) { g.Unit = strings.Repeat("ü", 24) }, nil},
 		{"10 milestones", up, func(g *goal.Goal) { g.Milestones = []float64{1, 2, 3, 4, 5, 6, 7, 8, 9, 10} }, nil},
 		{"start date is the latest client today", up, func(g *goal.Goal) { g.StartDate, g.Deadline = today, "" }, nil},
+		{"by steps, its numbers kept", up, func(g *goal.Goal) { g.Measure = goal.MeasureSteps }, nil},
+		{"500-rune reason in a life area", up, func(g *goal.Goal) { g.Why, g.Area = strings.Repeat("é", 500), "growth" }, nil},
+		{"501-rune reason", up, func(g *goal.Goal) { g.Why = strings.Repeat("é", 501) }, invalid},
+		{"NUL reason", up, func(g *goal.Goal) { g.Why = "a\x00b" }, invalid},
+		{"unknown area", up, func(g *goal.Goal) { g.Area = "soul" }, invalid},
+		{"unknown measure", up, func(g *goal.Goal) { g.Measure = "mood" }, invalid},
 		{"deadline the day after the start", up, func(g *goal.Goal) { g.Deadline = "2026-01-02" }, nil},
 
 		{"empty title", up, func(g *goal.Goal) { g.Title = "" }, invalid},
@@ -155,5 +161,15 @@ func TestNormalizeTrims(t *testing.T) {
 	goal.Normalize(&g)
 	if g.Title != "Goal" || g.Unit != "kg" || g.Prefix != "$" {
 		t.Fatalf("normalized: %q %q %q", g.Title, g.Unit, g.Prefix)
+	}
+}
+
+// A goal of an older client has no measure: it is a number.
+func TestGoalNormalizeMeasureAndReason(t *testing.T) {
+	g := up()
+	g.Why = "  so that a quiet month is just quiet \n"
+	goal.Normalize(&g)
+	if g.Measure != goal.MeasureNumber || g.Why != "so that a quiet month is just quiet" {
+		t.Fatalf("normalized %+v", g)
 	}
 }

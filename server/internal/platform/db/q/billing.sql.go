@@ -14,19 +14,20 @@ import (
 const billingAdjustmentApprovedBefore = `-- name: BillingAdjustmentApprovedBefore :one
 SELECT EXISTS (
     SELECT 1 FROM billing_event
-    WHERE type LIKE 'adjustment.%' AND event_id <> $1
-      AND payload -> 'data' ->> 'id' = $2::text AND payload -> 'data' ->> 'status' = 'approved'
+    WHERE provider = $1 AND type LIKE 'adjustment.%' AND event_id <> $2
+      AND payload -> 'data' ->> 'id' = $3::text AND payload -> 'data' ->> 'status' = 'approved'
 ) AS seen
 `
 
 type BillingAdjustmentApprovedBeforeParams struct {
+	Provider     string
 	EventID      string
 	AdjustmentID string
 }
 
 // Whether an earlier stored event already reported this adjustment approved (the funnel's Refunded once per refund).
 func (q *Queries) BillingAdjustmentApprovedBefore(ctx context.Context, arg BillingAdjustmentApprovedBeforeParams) (bool, error) {
-	row := q.db.QueryRow(ctx, billingAdjustmentApprovedBefore, arg.EventID, arg.AdjustmentID)
+	row := q.db.QueryRow(ctx, billingAdjustmentApprovedBefore, arg.Provider, arg.EventID, arg.AdjustmentID)
 	var seen bool
 	err := row.Scan(&seen)
 	return seen, err
@@ -69,10 +70,15 @@ const billingTransactionRefundsBefore = `-- name: BillingTransactionRefundsBefor
 SELECT coalesce(bool_or(payload -> 'data' ->> 'type' = 'full'), false)::boolean AS full,
        coalesce(max((payload -> 'data' -> 'totals' ->> 'total')::bigint), 0)::bigint AS largest
 FROM billing_event
-WHERE type LIKE 'adjustment.%' AND payload -> 'data' ->> 'transaction_id' = $1::text
+WHERE provider = $1 AND type LIKE 'adjustment.%' AND payload -> 'data' ->> 'transaction_id' = $2::text
   AND payload -> 'data' ->> 'status' = 'approved' AND payload -> 'data' ->> 'action' IN ('refund', 'chargeback')
   AND payload -> 'data' -> 'totals' ->> 'total' ~ '^[0-9]{1,18}$'
 `
+
+type BillingTransactionRefundsBeforeParams struct {
+	Provider      string
+	TransactionID string
+}
 
 type BillingTransactionRefundsBeforeRow struct {
 	Full    bool
@@ -81,11 +87,26 @@ type BillingTransactionRefundsBeforeRow struct {
 
 // The approved refunds and chargebacks of a transaction stored before its transaction.completed (Paddle does not
 // deliver in order): whether one is full, and the largest amount in minor units.
-func (q *Queries) BillingTransactionRefundsBefore(ctx context.Context, transactionID string) (BillingTransactionRefundsBeforeRow, error) {
-	row := q.db.QueryRow(ctx, billingTransactionRefundsBefore, transactionID)
+func (q *Queries) BillingTransactionRefundsBefore(ctx context.Context, arg BillingTransactionRefundsBeforeParams) (BillingTransactionRefundsBeforeRow, error) {
+	row := q.db.QueryRow(ctx, billingTransactionRefundsBefore, arg.Provider, arg.TransactionID)
 	var i BillingTransactionRefundsBeforeRow
 	err := row.Scan(&i.Full, &i.Largest)
 	return i, err
+}
+
+const bindOpenGuestCheckouts = `-- name: BindOpenGuestCheckouts :exec
+UPDATE billing_guest_purchase SET user_id = $1 WHERE claim_hash = $2 AND status = 'open' AND user_id IS NULL
+`
+
+type BindOpenGuestCheckoutsParams struct {
+	UserID    pgtype.UUID
+	ClaimHash []byte
+}
+
+// The browser signed in before its payment's event came: the payment is this account's when it does.
+func (q *Queries) BindOpenGuestCheckouts(ctx context.Context, arg BindOpenGuestCheckoutsParams) error {
+	_, err := q.db.Exec(ctx, bindOpenGuestCheckouts, arg.UserID, arg.ClaimHash)
+	return err
 }
 
 const claimBillingCancels = `-- name: ClaimBillingCancels :many
@@ -120,6 +141,98 @@ func (q *Queries) ClaimBillingCancels(ctx context.Context, arg ClaimBillingCance
 	for rows.Next() {
 		var i ClaimBillingCancelsRow
 		if err := rows.Scan(&i.PaddleSubscriptionID, &i.Attempts); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const claimBillingRefunds = `-- name: ClaimBillingRefunds :many
+WITH picked AS MATERIALIZED (
+    SELECT o.provider, o.paddle_transaction_id FROM billing_refund_outbox o WHERE o.not_before <= $2::timestamptz
+    ORDER BY o.not_before LIMIT 50
+    FOR UPDATE SKIP LOCKED
+)
+UPDATE billing_refund_outbox b SET not_before = $1::timestamptz
+FROM picked WHERE b.provider = picked.provider AND b.paddle_transaction_id = picked.paddle_transaction_id
+RETURNING b.provider, b.paddle_transaction_id, b.attempts
+`
+
+type ClaimBillingRefundsParams struct {
+	RetryAt pgtype.Timestamptz
+	Now     pgtype.Timestamptz
+}
+
+type ClaimBillingRefundsRow struct {
+	Provider            string
+	PaddleTransactionID string
+	Attempts            int32
+}
+
+func (q *Queries) ClaimBillingRefunds(ctx context.Context, arg ClaimBillingRefundsParams) ([]ClaimBillingRefundsRow, error) {
+	rows, err := q.db.Query(ctx, claimBillingRefunds, arg.RetryAt, arg.Now)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ClaimBillingRefundsRow
+	for rows.Next() {
+		var i ClaimBillingRefundsRow
+		if err := rows.Scan(&i.Provider, &i.PaddleTransactionID, &i.Attempts); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const claimGuestMails = `-- name: ClaimGuestMails :many
+WITH picked AS MATERIALIZED (
+    SELECT g.provider, g.paddle_transaction_id FROM billing_guest_purchase g
+    WHERE g.status = 'waiting' AND g.email IS NOT NULL AND g.mail_not_before <= $2::timestamptz
+    ORDER BY g.mail_not_before LIMIT 50
+    FOR UPDATE SKIP LOCKED
+)
+UPDATE billing_guest_purchase b SET mail_not_before = $1::timestamptz, mail_attempts = b.mail_attempts + 1
+FROM picked WHERE b.provider = picked.provider AND b.paddle_transaction_id = picked.paddle_transaction_id
+RETURNING b.provider, b.paddle_transaction_id, b.email::text AS email, b.mail_attempts
+`
+
+type ClaimGuestMailsParams struct {
+	RetryAt pgtype.Timestamptz
+	Now     pgtype.Timestamptz
+}
+
+type ClaimGuestMailsRow struct {
+	Provider            string
+	PaddleTransactionID string
+	Email               string
+	MailAttempts        int32
+}
+
+// The due mails of purchases still waiting, moved to @retry_at while this pass works on them.
+func (q *Queries) ClaimGuestMails(ctx context.Context, arg ClaimGuestMailsParams) ([]ClaimGuestMailsRow, error) {
+	rows, err := q.db.Query(ctx, claimGuestMails, arg.RetryAt, arg.Now)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ClaimGuestMailsRow
+	for rows.Next() {
+		var i ClaimGuestMailsRow
+		if err := rows.Scan(
+			&i.Provider,
+			&i.PaddleTransactionID,
+			&i.Email,
+			&i.MailAttempts,
+		); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
@@ -227,8 +340,87 @@ func (q *Queries) DeleteBillingCancel(ctx context.Context, paddleSubscriptionID 
 	return err
 }
 
+const deleteBillingRefund = `-- name: DeleteBillingRefund :exec
+DELETE FROM billing_refund_outbox WHERE provider = $1 AND paddle_transaction_id = $2
+`
+
+type DeleteBillingRefundParams struct {
+	Provider            string
+	PaddleTransactionID string
+}
+
+func (q *Queries) DeleteBillingRefund(ctx context.Context, arg DeleteBillingRefundParams) error {
+	_, err := q.db.Exec(ctx, deleteBillingRefund, arg.Provider, arg.PaddleTransactionID)
+	return err
+}
+
+const deleteDodoCheckout = `-- name: DeleteDodoCheckout :exec
+DELETE FROM billing_dodo_checkout WHERE id = $1
+`
+
+func (q *Queries) DeleteDodoCheckout(ctx context.Context, id pgtype.UUID) error {
+	_, err := q.db.Exec(ctx, deleteDodoCheckout, id)
+	return err
+}
+
+const deleteLifetimeCheckout = `-- name: DeleteLifetimeCheckout :exec
+DELETE FROM billing_lifetime_checkout WHERE provider = $1 AND paddle_transaction_id = $2
+`
+
+type DeleteLifetimeCheckoutParams struct {
+	Provider            string
+	PaddleTransactionID string
+}
+
+func (q *Queries) DeleteLifetimeCheckout(ctx context.Context, arg DeleteLifetimeCheckoutParams) error {
+	_, err := q.db.Exec(ctx, deleteLifetimeCheckout, arg.Provider, arg.PaddleTransactionID)
+	return err
+}
+
+const deleteOpenGuest = `-- name: DeleteOpenGuest :exec
+DELETE FROM billing_guest_purchase WHERE provider = $1 AND paddle_transaction_id = $2 AND status = 'open'
+`
+
+type DeleteOpenGuestParams struct {
+	Provider            string
+	PaddleTransactionID string
+}
+
+func (q *Queries) DeleteOpenGuest(ctx context.Context, arg DeleteOpenGuestParams) error {
+	_, err := q.db.Exec(ctx, deleteOpenGuest, arg.Provider, arg.PaddleTransactionID)
+	return err
+}
+
+const deleteStaleGuestCheckouts = `-- name: DeleteStaleGuestCheckouts :exec
+DELETE FROM billing_guest_purchase WHERE status = 'open' AND created_at < $1
+`
+
+// Checkouts nobody paid. A payment that comes even later still waits under its address: only the cookie's tie is gone.
+func (q *Queries) DeleteStaleGuestCheckouts(ctx context.Context, before pgtype.Timestamptz) error {
+	_, err := q.db.Exec(ctx, deleteStaleGuestCheckouts, before)
+	return err
+}
+
+const entitlementPlanAt = `-- name: EntitlementPlanAt :one
+SELECT (CASE WHEN full_until <= $1::timestamptz THEN 'chill' ELSE plan END)::text AS plan FROM entitlement WHERE id = $2
+`
+
+type EntitlementPlanAtParams struct {
+	Now pgtype.Timestamptz
+	ID  pgtype.UUID
+}
+
+// The account's plan at @now as the file quota reads it: a full version that has ended on an account with Chill reads as
+// chill (ADR 0110).
+func (q *Queries) EntitlementPlanAt(ctx context.Context, arg EntitlementPlanAtParams) (string, error) {
+	row := q.db.QueryRow(ctx, entitlementPlanAt, arg.Now, arg.ID)
+	var plan string
+	err := row.Scan(&plan)
+	return plan, err
+}
+
 const entitlementsForBootstrap = `-- name: EntitlementsForBootstrap :many
-SELECT id, workspace_id, user_id, plan, access_until, renews, payment_failed, trial_ends_at, created_at, updated_at FROM entitlement WHERE workspace_id = $1 ORDER BY id
+SELECT id, workspace_id, user_id, plan, access_until, renews, payment_failed, trial_ends_at, created_at, updated_at, full_until FROM entitlement WHERE workspace_id = $1 ORDER BY id
 `
 
 func (q *Queries) EntitlementsForBootstrap(ctx context.Context, workspaceID pgtype.UUID) ([]Entitlement, error) {
@@ -251,6 +443,7 @@ func (q *Queries) EntitlementsForBootstrap(ctx context.Context, workspaceID pgty
 			&i.TrialEndsAt,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.FullUntil,
 		); err != nil {
 			return nil, err
 		}
@@ -263,7 +456,7 @@ func (q *Queries) EntitlementsForBootstrap(ctx context.Context, workspaceID pgty
 }
 
 const entitlementsNotUnlimited = `-- name: EntitlementsNotUnlimited :many
-SELECT id, workspace_id, user_id, plan, access_until, renews, payment_failed, trial_ends_at, created_at, updated_at FROM entitlement WHERE plan <> 'unlimited' ORDER BY id
+SELECT id, workspace_id, user_id, plan, access_until, renews, payment_failed, trial_ends_at, created_at, updated_at, full_until FROM entitlement WHERE plan <> 'unlimited' ORDER BY id
 `
 
 // Every row a start with billing off turns into UNLIMITED.
@@ -287,6 +480,7 @@ func (q *Queries) EntitlementsNotUnlimited(ctx context.Context) ([]Entitlement, 
 			&i.TrialEndsAt,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.FullUntil,
 		); err != nil {
 			return nil, err
 		}
@@ -296,6 +490,31 @@ func (q *Queries) EntitlementsNotUnlimited(ctx context.Context) ([]Entitlement, 
 		return nil, err
 	}
 	return items, nil
+}
+
+const findDodoCheckout = `-- name: FindDodoCheckout :one
+SELECT id, user_id, product, amount_minor, session_id, payment_id, created_at FROM billing_dodo_checkout WHERE id = $1 OR session_id = $2 ORDER BY id = $1 DESC LIMIT 1
+`
+
+type FindDodoCheckoutParams struct {
+	ID        pgtype.UUID
+	SessionID pgtype.Text
+}
+
+// By our own id, which comes back with the payment, else by Dodo's session.
+func (q *Queries) FindDodoCheckout(ctx context.Context, arg FindDodoCheckoutParams) (BillingDodoCheckout, error) {
+	row := q.db.QueryRow(ctx, findDodoCheckout, arg.ID, arg.SessionID)
+	var i BillingDodoCheckout
+	err := row.Scan(
+		&i.ID,
+		&i.UserID,
+		&i.Product,
+		&i.AmountMinor,
+		&i.SessionID,
+		&i.PaymentID,
+		&i.CreatedAt,
+	)
+	return i, err
 }
 
 const getBillingAccount = `-- name: GetBillingAccount :one
@@ -335,11 +554,16 @@ func (q *Queries) GetBillingAccountByCustomer(ctx context.Context, paddleCustome
 }
 
 const getBillingPurchase = `-- name: GetBillingPurchase :one
-SELECT paddle_transaction_id, user_id, product, amount_minor, currency, origin, status, created_at FROM billing_purchase WHERE paddle_transaction_id = $1
+SELECT paddle_transaction_id, user_id, product, amount_minor, currency, origin, status, created_at, provider FROM billing_purchase WHERE provider = $1 AND paddle_transaction_id = $2
 `
 
-func (q *Queries) GetBillingPurchase(ctx context.Context, paddleTransactionID string) (BillingPurchase, error) {
-	row := q.db.QueryRow(ctx, getBillingPurchase, paddleTransactionID)
+type GetBillingPurchaseParams struct {
+	Provider            string
+	PaddleTransactionID string
+}
+
+func (q *Queries) GetBillingPurchase(ctx context.Context, arg GetBillingPurchaseParams) (BillingPurchase, error) {
+	row := q.db.QueryRow(ctx, getBillingPurchase, arg.Provider, arg.PaddleTransactionID)
 	var i BillingPurchase
 	err := row.Scan(
 		&i.PaddleTransactionID,
@@ -350,13 +574,14 @@ func (q *Queries) GetBillingPurchase(ctx context.Context, paddleTransactionID st
 		&i.Origin,
 		&i.Status,
 		&i.CreatedAt,
+		&i.Provider,
 	)
 	return i, err
 }
 
 const getEntitlement = `-- name: GetEntitlement :one
 
-SELECT id, workspace_id, user_id, plan, access_until, renews, payment_failed, trial_ends_at, created_at, updated_at FROM entitlement WHERE id = $1
+SELECT id, workspace_id, user_id, plan, access_until, renews, payment_failed, trial_ends_at, created_at, updated_at, full_until FROM entitlement WHERE id = $1
 `
 
 // Billing (spec 2026-12-04-billing-design, ADR 0064). The entitlement rows are read and written by sync/entity's
@@ -375,12 +600,13 @@ func (q *Queries) GetEntitlement(ctx context.Context, id pgtype.UUID) (Entitleme
 		&i.TrialEndsAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.FullUntil,
 	)
 	return i, err
 }
 
 const getEntitlementByWorkspace = `-- name: GetEntitlementByWorkspace :one
-SELECT id, workspace_id, user_id, plan, access_until, renews, payment_failed, trial_ends_at, created_at, updated_at FROM entitlement WHERE workspace_id = $1
+SELECT id, workspace_id, user_id, plan, access_until, renews, payment_failed, trial_ends_at, created_at, updated_at, full_until FROM entitlement WHERE workspace_id = $1
 `
 
 func (q *Queries) GetEntitlementByWorkspace(ctx context.Context, workspaceID pgtype.UUID) (Entitlement, error) {
@@ -397,8 +623,235 @@ func (q *Queries) GetEntitlementByWorkspace(ctx context.Context, workspaceID pgt
 		&i.TrialEndsAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.FullUntil,
 	)
 	return i, err
+}
+
+const getGuestPurchase = `-- name: GetGuestPurchase :one
+SELECT paddle_transaction_id, claim_hash, status, email, amount_minor, currency, origin, paid_at, user_id, created_at, mail_not_before, mail_attempts, provider FROM billing_guest_purchase WHERE provider = $1 AND paddle_transaction_id = $2
+`
+
+type GetGuestPurchaseParams struct {
+	Provider            string
+	PaddleTransactionID string
+}
+
+func (q *Queries) GetGuestPurchase(ctx context.Context, arg GetGuestPurchaseParams) (BillingGuestPurchase, error) {
+	row := q.db.QueryRow(ctx, getGuestPurchase, arg.Provider, arg.PaddleTransactionID)
+	var i BillingGuestPurchase
+	err := row.Scan(
+		&i.PaddleTransactionID,
+		&i.ClaimHash,
+		&i.Status,
+		&i.Email,
+		&i.AmountMinor,
+		&i.Currency,
+		&i.Origin,
+		&i.PaidAt,
+		&i.UserID,
+		&i.CreatedAt,
+		&i.MailNotBefore,
+		&i.MailAttempts,
+		&i.Provider,
+	)
+	return i, err
+}
+
+const guestPaid = `-- name: GuestPaid :execrows
+INSERT INTO billing_guest_purchase AS g (provider, paddle_transaction_id, status, email, amount_minor, currency, origin, paid_at, created_at, mail_not_before)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+ON CONFLICT (provider, paddle_transaction_id) DO UPDATE SET status = EXCLUDED.status, email = EXCLUDED.email, amount_minor = EXCLUDED.amount_minor,
+    currency = EXCLUDED.currency, origin = EXCLUDED.origin, paid_at = EXCLUDED.paid_at, mail_not_before = EXCLUDED.mail_not_before
+WHERE g.status = 'open' AND g.user_id IS NULL
+`
+
+type GuestPaidParams struct {
+	Provider            string
+	PaddleTransactionID string
+	Status              string
+	Email               pgtype.Text
+	AmountMinor         pgtype.Int8
+	Currency            pgtype.Text
+	Origin              pgtype.Text
+	PaidAt              pgtype.Timestamptz
+	CreatedAt           pgtype.Timestamptz
+	MailNotBefore       pgtype.Timestamptz
+}
+
+// A payment without an account waits (or is recorded refunded); 0 = the transaction was taken or settled already.
+func (q *Queries) GuestPaid(ctx context.Context, arg GuestPaidParams) (int64, error) {
+	result, err := q.db.Exec(ctx, guestPaid,
+		arg.Provider,
+		arg.PaddleTransactionID,
+		arg.Status,
+		arg.Email,
+		arg.AmountMinor,
+		arg.Currency,
+		arg.Origin,
+		arg.PaidAt,
+		arg.CreatedAt,
+		arg.MailNotBefore,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const guestPurchasesOfClaim = `-- name: GuestPurchasesOfClaim :many
+SELECT paddle_transaction_id, claim_hash, status, email, amount_minor, currency, origin, paid_at, user_id, created_at, mail_not_before, mail_attempts, provider FROM billing_guest_purchase WHERE claim_hash = $1
+ORDER BY (status = 'waiting') DESC, (status = 'taken') DESC, created_at DESC
+`
+
+// What the browser with this cookie bought or is buying: the paid ones first, then the newest.
+func (q *Queries) GuestPurchasesOfClaim(ctx context.Context, claimHash []byte) ([]BillingGuestPurchase, error) {
+	rows, err := q.db.Query(ctx, guestPurchasesOfClaim, claimHash)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []BillingGuestPurchase
+	for rows.Next() {
+		var i BillingGuestPurchase
+		if err := rows.Scan(
+			&i.PaddleTransactionID,
+			&i.ClaimHash,
+			&i.Status,
+			&i.Email,
+			&i.AmountMinor,
+			&i.Currency,
+			&i.Origin,
+			&i.PaidAt,
+			&i.UserID,
+			&i.CreatedAt,
+			&i.MailNotBefore,
+			&i.MailAttempts,
+			&i.Provider,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const guestTakenBy = `-- name: GuestTakenBy :many
+SELECT paddle_transaction_id, claim_hash, status, email, amount_minor, currency, origin, paid_at, user_id, created_at, mail_not_before, mail_attempts, provider FROM billing_guest_purchase WHERE user_id = $1 AND status = 'taken' ORDER BY paid_at, paddle_transaction_id
+`
+
+func (q *Queries) GuestTakenBy(ctx context.Context, userID pgtype.UUID) ([]BillingGuestPurchase, error) {
+	rows, err := q.db.Query(ctx, guestTakenBy, userID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []BillingGuestPurchase
+	for rows.Next() {
+		var i BillingGuestPurchase
+		if err := rows.Scan(
+			&i.PaddleTransactionID,
+			&i.ClaimHash,
+			&i.Status,
+			&i.Email,
+			&i.AmountMinor,
+			&i.Currency,
+			&i.Origin,
+			&i.PaidAt,
+			&i.UserID,
+			&i.CreatedAt,
+			&i.MailNotBefore,
+			&i.MailAttempts,
+			&i.Provider,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const guestWaitingFor = `-- name: GuestWaitingFor :many
+SELECT paddle_transaction_id, claim_hash, status, email, amount_minor, currency, origin, paid_at, user_id, created_at, mail_not_before, mail_attempts, provider FROM billing_guest_purchase WHERE email = $1 AND status = 'waiting' ORDER BY paid_at, paddle_transaction_id FOR UPDATE
+`
+
+// The purchases waiting for the address, oldest first, locked: the account being made takes them.
+func (q *Queries) GuestWaitingFor(ctx context.Context, email pgtype.Text) ([]BillingGuestPurchase, error) {
+	rows, err := q.db.Query(ctx, guestWaitingFor, email)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []BillingGuestPurchase
+	for rows.Next() {
+		var i BillingGuestPurchase
+		if err := rows.Scan(
+			&i.PaddleTransactionID,
+			&i.ClaimHash,
+			&i.Status,
+			&i.Email,
+			&i.AmountMinor,
+			&i.Currency,
+			&i.Origin,
+			&i.PaidAt,
+			&i.UserID,
+			&i.CreatedAt,
+			&i.MailNotBefore,
+			&i.MailAttempts,
+			&i.Provider,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const guestWaitingOfClaim = `-- name: GuestWaitingOfClaim :many
+SELECT paddle_transaction_id, claim_hash, status, email, amount_minor, currency, origin, paid_at, user_id, created_at, mail_not_before, mail_attempts, provider FROM billing_guest_purchase WHERE claim_hash = $1 AND status = 'waiting' ORDER BY paid_at, paddle_transaction_id FOR UPDATE
+`
+
+func (q *Queries) GuestWaitingOfClaim(ctx context.Context, claimHash []byte) ([]BillingGuestPurchase, error) {
+	rows, err := q.db.Query(ctx, guestWaitingOfClaim, claimHash)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []BillingGuestPurchase
+	for rows.Next() {
+		var i BillingGuestPurchase
+		if err := rows.Scan(
+			&i.PaddleTransactionID,
+			&i.ClaimHash,
+			&i.Status,
+			&i.Email,
+			&i.AmountMinor,
+			&i.Currency,
+			&i.Origin,
+			&i.PaidAt,
+			&i.UserID,
+			&i.CreatedAt,
+			&i.MailNotBefore,
+			&i.MailAttempts,
+			&i.Provider,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const hasPaidLifetime = `-- name: HasPaidLifetime :one
@@ -457,12 +910,13 @@ func (q *Queries) InsertBillingAccount(ctx context.Context, arg InsertBillingAcc
 }
 
 const insertBillingEvent = `-- name: InsertBillingEvent :execrows
-INSERT INTO billing_event (event_id, type, occurred_at, received_at, payload, processed_at, error)
-VALUES ($1, $2, $3, $4, $5, $6, $7)
-ON CONFLICT (event_id) DO NOTHING
+INSERT INTO billing_event (provider, event_id, type, occurred_at, received_at, payload, processed_at, error)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+ON CONFLICT (provider, event_id) DO NOTHING
 `
 
 type InsertBillingEventParams struct {
+	Provider    string
 	EventID     string
 	Type        string
 	OccurredAt  pgtype.Timestamptz
@@ -476,6 +930,7 @@ type InsertBillingEventParams struct {
 // does nothing else.
 func (q *Queries) InsertBillingEvent(ctx context.Context, arg InsertBillingEventParams) (int64, error) {
 	result, err := q.db.Exec(ctx, insertBillingEvent,
+		arg.Provider,
 		arg.EventID,
 		arg.Type,
 		arg.OccurredAt,
@@ -491,12 +946,13 @@ func (q *Queries) InsertBillingEvent(ctx context.Context, arg InsertBillingEvent
 }
 
 const insertBillingPurchase = `-- name: InsertBillingPurchase :execrows
-INSERT INTO billing_purchase (paddle_transaction_id, user_id, product, amount_minor, currency, origin, status, created_at)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
-ON CONFLICT (paddle_transaction_id) DO NOTHING
+INSERT INTO billing_purchase (provider, paddle_transaction_id, user_id, product, amount_minor, currency, origin, status, created_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+ON CONFLICT (provider, paddle_transaction_id) DO NOTHING
 `
 
 type InsertBillingPurchaseParams struct {
+	Provider            string
 	PaddleTransactionID string
 	UserID              pgtype.UUID
 	Product             string
@@ -510,6 +966,7 @@ type InsertBillingPurchaseParams struct {
 // A completed transaction (paid, or refunded when its refund arrived first); a second event for it inserts nothing.
 func (q *Queries) InsertBillingPurchase(ctx context.Context, arg InsertBillingPurchaseParams) (int64, error) {
 	result, err := q.db.Exec(ctx, insertBillingPurchase,
+		arg.Provider,
 		arg.PaddleTransactionID,
 		arg.UserID,
 		arg.Product,
@@ -525,11 +982,51 @@ func (q *Queries) InsertBillingPurchase(ctx context.Context, arg InsertBillingPu
 	return result.RowsAffected(), nil
 }
 
+const insertBillingRefund = `-- name: InsertBillingRefund :exec
+INSERT INTO billing_refund_outbox (provider, paddle_transaction_id, not_before, created_at) VALUES ($1, $2, $3, $3)
+ON CONFLICT (provider, paddle_transaction_id) DO NOTHING
+`
+
+type InsertBillingRefundParams struct {
+	Provider            string
+	PaddleTransactionID string
+	Now                 pgtype.Timestamptz
+}
+
+func (q *Queries) InsertBillingRefund(ctx context.Context, arg InsertBillingRefundParams) error {
+	_, err := q.db.Exec(ctx, insertBillingRefund, arg.Provider, arg.PaddleTransactionID, arg.Now)
+	return err
+}
+
+const insertDodoCheckout = `-- name: InsertDodoCheckout :exec
+INSERT INTO billing_dodo_checkout (id, user_id, product, amount_minor, created_at) VALUES ($1, $2, $3, $4, $5)
+`
+
+type InsertDodoCheckoutParams struct {
+	ID          pgtype.UUID
+	UserID      pgtype.UUID
+	Product     string
+	AmountMinor int64
+	CreatedAt   pgtype.Timestamptz
+}
+
+// Before Dodo hears of it: its payment must always find the checkout.
+func (q *Queries) InsertDodoCheckout(ctx context.Context, arg InsertDodoCheckoutParams) error {
+	_, err := q.db.Exec(ctx, insertDodoCheckout,
+		arg.ID,
+		arg.UserID,
+		arg.Product,
+		arg.AmountMinor,
+		arg.CreatedAt,
+	)
+	return err
+}
+
 const insertEntitlement = `-- name: InsertEntitlement :exec
-INSERT INTO entitlement (id, workspace_id, user_id, plan, access_until, renews, payment_failed, trial_ends_at,
+INSERT INTO entitlement (id, workspace_id, user_id, plan, access_until, renews, payment_failed, trial_ends_at, full_until,
     created_at, updated_at)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8,
-    $9, $10)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9,
+    $10, $11)
 `
 
 type InsertEntitlementParams struct {
@@ -541,6 +1038,7 @@ type InsertEntitlementParams struct {
 	Renews        bool
 	PaymentFailed bool
 	TrialEndsAt   pgtype.Timestamptz
+	FullUntil     pgtype.Timestamptz
 	CreatedAt     pgtype.Timestamptz
 	UpdatedAt     pgtype.Timestamptz
 }
@@ -555,30 +1053,59 @@ func (q *Queries) InsertEntitlement(ctx context.Context, arg InsertEntitlementPa
 		arg.Renews,
 		arg.PaymentFailed,
 		arg.TrialEndsAt,
+		arg.FullUntil,
 		arg.CreatedAt,
 		arg.UpdatedAt,
 	)
 	return err
 }
 
+const insertGuestCheckout = `-- name: InsertGuestCheckout :exec
+INSERT INTO billing_guest_purchase (provider, paddle_transaction_id, claim_hash, status, created_at)
+VALUES ($1, $2, $3, 'open', $4)
+`
+
+type InsertGuestCheckoutParams struct {
+	Provider            string
+	PaddleTransactionID string
+	ClaimHash           []byte
+	CreatedAt           pgtype.Timestamptz
+}
+
+func (q *Queries) InsertGuestCheckout(ctx context.Context, arg InsertGuestCheckoutParams) error {
+	_, err := q.db.Exec(ctx, insertGuestCheckout,
+		arg.Provider,
+		arg.PaddleTransactionID,
+		arg.ClaimHash,
+		arg.CreatedAt,
+	)
+	return err
+}
+
 const insertLifetimeCheckout = `-- name: InsertLifetimeCheckout :exec
-INSERT INTO billing_lifetime_checkout (paddle_transaction_id, user_id, amount_minor, created_at)
-VALUES ($1, $2, $3, $4)
+INSERT INTO billing_lifetime_checkout (provider, paddle_transaction_id, user_id, amount_minor, chill_provider, chill_transaction_id, created_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7)
 `
 
 type InsertLifetimeCheckoutParams struct {
+	Provider            string
 	PaddleTransactionID string
 	UserID              pgtype.UUID
 	AmountMinor         int64
+	ChillProvider       string
+	ChillTransactionID  pgtype.Text
 	CreatedAt           pgtype.Timestamptz
 }
 
 // A Lifetime transaction this server opened for an account at a price (Checkout).
 func (q *Queries) InsertLifetimeCheckout(ctx context.Context, arg InsertLifetimeCheckoutParams) error {
 	_, err := q.db.Exec(ctx, insertLifetimeCheckout,
+		arg.Provider,
 		arg.PaddleTransactionID,
 		arg.UserID,
 		arg.AmountMinor,
+		arg.ChillProvider,
+		arg.ChillTransactionID,
 		arg.CreatedAt,
 	)
 	return err
@@ -598,7 +1125,7 @@ WITH due AS (
     SELECT ba.user_id, k.kind::text, ba.trial_ends_at - k.lead_by, ba.trial_ends_at, '1970-01-01T00:00:00Z'::timestamptz
     FROM billing_account ba
     CROSS JOIN (VALUES ('trial_ending', interval '3 days'), ('trial_ended', interval '0')) AS k (kind, lead_by)
-    WHERE ba.trial_ends_at > $2::timestamptz AND ba.trial_ends_at <= $1::timestamptz + interval '3 days'
+    WHERE ba.source <> 'pay_first' AND ba.trial_ends_at > $2::timestamptz AND ba.trial_ends_at <= $1::timestamptz + interval '3 days'
     UNION ALL
     SELECT e.user_id, k.kind::text, e.access_until - k.lead_by, NULL::timestamptz, e.access_until
     FROM entitlement e
@@ -620,7 +1147,7 @@ FROM due d
 JOIN app_user u ON u.id = d.user_id
 LEFT JOIN entitlement e ON e.id = d.user_id
 LEFT JOIN lifecycle_mail m ON m.user_id = d.user_id AND m.kind = d.kind AND m.ends_at = d.ends_at
-WHERE d.due_at <= $1::timestamptz AND d.due_at > $2::timestamptz
+WHERE u.site = 'todopia' AND d.due_at <= $1::timestamptz AND d.due_at > $2::timestamptz
   AND (m.user_id IS NULL OR (m.status = 'pending' AND (m.claimed_until IS NULL OR m.claimed_until <= $1::timestamptz)))
 ORDER BY d.due_at, d.user_id, d.kind
 `
@@ -657,7 +1184,9 @@ type LifecycleCandidatesRow struct {
 // Every candidate carries the latest weekly report sent (notify/weekly's weekly_report): no two retention mails within
 // 24 hours (retention e-mail spec). The year pass notices (ADR 0088) come from a year_pass entitlement's end of access
 // (access_until: the stacked chain's end, never an inner pass's) and carry it as ends_at, their row's key part; every
-// other kind carries the epoch (once per account).
+// other kind carries the epoch (once per account). An account with Chill keeps its access after the pass (access_until
+// NULL, ADR 0110): it gets no pass notice, the app says what pauses. The mail's words are
+// todopia's: an account made on another site gets none (ADR 0111).
 func (q *Queries) LifecycleCandidates(ctx context.Context, arg LifecycleCandidatesParams) ([]LifecycleCandidatesRow, error) {
 	rows, err := q.db.Query(ctx, lifecycleCandidates, arg.Now, arg.Since)
 	if err != nil {
@@ -693,20 +1222,32 @@ func (q *Queries) LifecycleCandidates(ctx context.Context, arg LifecycleCandidat
 }
 
 const lifetimeCheckoutOpened = `-- name: LifetimeCheckoutOpened :one
-SELECT EXISTS (SELECT 1 FROM billing_lifetime_checkout WHERE paddle_transaction_id = $1 AND user_id = $2)
+SELECT EXISTS (SELECT 1 FROM billing_lifetime_checkout WHERE provider = $1 AND paddle_transaction_id = $2 AND user_id = $3)
 `
 
 type LifetimeCheckoutOpenedParams struct {
+	Provider            string
 	PaddleTransactionID string
 	UserID              pgtype.UUID
 }
 
 // Whether this server opened the Lifetime transaction for the account: only then does it grant the Lifetime.
 func (q *Queries) LifetimeCheckoutOpened(ctx context.Context, arg LifetimeCheckoutOpenedParams) (bool, error) {
-	row := q.db.QueryRow(ctx, lifetimeCheckoutOpened, arg.PaddleTransactionID, arg.UserID)
+	row := q.db.QueryRow(ctx, lifetimeCheckoutOpened, arg.Provider, arg.PaddleTransactionID, arg.UserID)
 	var exists bool
 	err := row.Scan(&exists)
 	return exists, err
+}
+
+const lockBillingEmail = `-- name: LockBillingEmail :exec
+SELECT pg_advisory_xact_lock(hashtextextended('billing-email:' || lower($1::text), 0))
+`
+
+// Serializes, for one address, a purchase without an account and the creation of the account with it (spec
+// 2027-01-01-two-levels-two-sites §3): whichever comes second sees the first.
+func (q *Queries) LockBillingEmail(ctx context.Context, email string) error {
+	_, err := q.db.Exec(ctx, lockBillingEmail, email)
+	return err
 }
 
 const markLifecycleMailSent = `-- name: MarkLifecycleMailSent :exec
@@ -728,6 +1269,76 @@ func (q *Queries) MarkLifecycleMailSent(ctx context.Context, arg MarkLifecycleMa
 		arg.EndsAt,
 	)
 	return err
+}
+
+const nameDodoGuest = `-- name: NameDodoGuest :exec
+UPDATE billing_guest_purchase SET paddle_transaction_id = $1::text WHERE provider = 'dodo' AND paddle_transaction_id = $2::text
+`
+
+type NameDodoGuestParams struct {
+	PaymentID  string
+	CheckoutID string
+}
+
+// From here on the payment's id names what its checkout's id named.
+func (q *Queries) NameDodoGuest(ctx context.Context, arg NameDodoGuestParams) error {
+	_, err := q.db.Exec(ctx, nameDodoGuest, arg.PaymentID, arg.CheckoutID)
+	return err
+}
+
+const nameDodoLifetime = `-- name: NameDodoLifetime :exec
+UPDATE billing_lifetime_checkout SET paddle_transaction_id = $1::text WHERE provider = 'dodo' AND paddle_transaction_id = $2::text
+`
+
+type NameDodoLifetimeParams struct {
+	PaymentID  string
+	CheckoutID string
+}
+
+func (q *Queries) NameDodoLifetime(ctx context.Context, arg NameDodoLifetimeParams) error {
+	_, err := q.db.Exec(ctx, nameDodoLifetime, arg.PaymentID, arg.CheckoutID)
+	return err
+}
+
+const paidChillOfUser = `-- name: PaidChillOfUser :one
+SELECT paddle_transaction_id, user_id, product, amount_minor, currency, origin, status, created_at, provider FROM billing_purchase WHERE user_id = $1 AND product = 'chill' AND status = 'paid'
+ORDER BY created_at, paddle_transaction_id LIMIT 1
+`
+
+// The account's paid, unrefunded Chill purchase, the first one (ADR 0110): what an upgrade takes off the Lifetime's price.
+func (q *Queries) PaidChillOfUser(ctx context.Context, userID pgtype.UUID) (BillingPurchase, error) {
+	row := q.db.QueryRow(ctx, paidChillOfUser, userID)
+	var i BillingPurchase
+	err := row.Scan(
+		&i.PaddleTransactionID,
+		&i.UserID,
+		&i.Product,
+		&i.AmountMinor,
+		&i.Currency,
+		&i.Origin,
+		&i.Status,
+		&i.CreatedAt,
+		&i.Provider,
+	)
+	return i, err
+}
+
+const paidDodoCheckout = `-- name: PaidDodoCheckout :execrows
+UPDATE billing_dodo_checkout SET payment_id = $1 WHERE id = $2 AND (payment_id IS NULL OR payment_id = $1)
+`
+
+type PaidDodoCheckoutParams struct {
+	PaymentID pgtype.Text
+	ID        pgtype.UUID
+}
+
+// The first payment of a checkout is its payment; again with the same one is no change.
+func (q *Queries) PaidDodoCheckout(ctx context.Context, arg PaidDodoCheckoutParams) (int64, error) {
+	result, err := q.db.Exec(ctx, paidDodoCheckout, arg.PaymentID, arg.ID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }
 
 const paidPassTimes = `-- name: PaidPassTimes :many
@@ -756,13 +1367,87 @@ func (q *Queries) PaidPassTimes(ctx context.Context, userID pgtype.UUID) ([]pgty
 	return items, nil
 }
 
-const refundBillingPurchase = `-- name: RefundBillingPurchase :execrows
-UPDATE billing_purchase SET status = 'refunded' WHERE paddle_transaction_id = $1 AND status = 'paid'
+const paidUpgradeOfChill = `-- name: PaidUpgradeOfChill :one
+SELECT p.paddle_transaction_id FROM billing_lifetime_checkout c
+JOIN billing_purchase p ON p.provider = c.provider AND p.paddle_transaction_id = c.paddle_transaction_id AND p.status = 'paid'
+WHERE c.chill_provider = $1 AND c.chill_transaction_id = $2::text
+ORDER BY p.created_at LIMIT 1
 `
 
+type PaidUpgradeOfChillParams struct {
+	ChillProvider      string
+	ChillTransactionID string
+}
+
+// The paid Lifetime that took this Chill purchase off its price, if any (ADR 0110).
+func (q *Queries) PaidUpgradeOfChill(ctx context.Context, arg PaidUpgradeOfChillParams) (string, error) {
+	row := q.db.QueryRow(ctx, paidUpgradeOfChill, arg.ChillProvider, arg.ChillTransactionID)
+	var paddle_transaction_id string
+	err := row.Scan(&paddle_transaction_id)
+	return paddle_transaction_id, err
+}
+
+const purchaseProviders = `-- name: PurchaseProviders :many
+SELECT provider, (array_agg(paddle_transaction_id ORDER BY created_at DESC))[1]::text AS latest FROM billing_purchase WHERE user_id = $1
+GROUP BY provider ORDER BY max(created_at) DESC
+`
+
+type PurchaseProvidersRow struct {
+	Provider string
+	Latest   string
+}
+
+// The tills an account has paid at, the latest first: where its receipts are.
+func (q *Queries) PurchaseProviders(ctx context.Context, userID pgtype.UUID) ([]PurchaseProvidersRow, error) {
+	rows, err := q.db.Query(ctx, purchaseProviders, userID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []PurchaseProvidersRow
+	for rows.Next() {
+		var i PurchaseProvidersRow
+		if err := rows.Scan(&i.Provider, &i.Latest); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const refundBillingPurchase = `-- name: RefundBillingPurchase :execrows
+UPDATE billing_purchase SET status = 'refunded' WHERE provider = $1 AND paddle_transaction_id = $2 AND status = 'paid'
+`
+
+type RefundBillingPurchaseParams struct {
+	Provider            string
+	PaddleTransactionID string
+}
+
 // A purchase fully refunded or charged back; the ladder's seat returns.
-func (q *Queries) RefundBillingPurchase(ctx context.Context, paddleTransactionID string) (int64, error) {
-	result, err := q.db.Exec(ctx, refundBillingPurchase, paddleTransactionID)
+func (q *Queries) RefundBillingPurchase(ctx context.Context, arg RefundBillingPurchaseParams) (int64, error) {
+	result, err := q.db.Exec(ctx, refundBillingPurchase, arg.Provider, arg.PaddleTransactionID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const refundGuestPurchase = `-- name: RefundGuestPurchase :execrows
+UPDATE billing_guest_purchase SET status = 'refunded', email = NULL, mail_not_before = NULL
+WHERE provider = $1 AND paddle_transaction_id = $2 AND status IN ('open', 'waiting')
+`
+
+type RefundGuestPurchaseParams struct {
+	Provider            string
+	PaddleTransactionID string
+}
+
+func (q *Queries) RefundGuestPurchase(ctx context.Context, arg RefundGuestPurchaseParams) (int64, error) {
+	result, err := q.db.Exec(ctx, refundGuestPurchase, arg.Provider, arg.PaddleTransactionID)
 	if err != nil {
 		return 0, err
 	}
@@ -780,6 +1465,21 @@ type RetryBillingCancelParams struct {
 
 func (q *Queries) RetryBillingCancel(ctx context.Context, arg RetryBillingCancelParams) error {
 	_, err := q.db.Exec(ctx, retryBillingCancel, arg.NotBefore, arg.PaddleSubscriptionID)
+	return err
+}
+
+const retryBillingRefund = `-- name: RetryBillingRefund :exec
+UPDATE billing_refund_outbox SET attempts = attempts + 1, not_before = $1 WHERE provider = $2 AND paddle_transaction_id = $3
+`
+
+type RetryBillingRefundParams struct {
+	NotBefore           pgtype.Timestamptz
+	Provider            string
+	PaddleTransactionID string
+}
+
+func (q *Queries) RetryBillingRefund(ctx context.Context, arg RetryBillingRefundParams) error {
+	_, err := q.db.Exec(ctx, retryBillingRefund, arg.NotBefore, arg.Provider, arg.PaddleTransactionID)
 	return err
 }
 
@@ -820,6 +1520,36 @@ func (q *Queries) SetBillingSubscriptionCancelScheduled(ctx context.Context, pad
 	return err
 }
 
+const setDodoSession = `-- name: SetDodoSession :exec
+UPDATE billing_dodo_checkout SET session_id = $1 WHERE id = $2
+`
+
+type SetDodoSessionParams struct {
+	SessionID pgtype.Text
+	ID        pgtype.UUID
+}
+
+func (q *Queries) SetDodoSession(ctx context.Context, arg SetDodoSessionParams) error {
+	_, err := q.db.Exec(ctx, setDodoSession, arg.SessionID, arg.ID)
+	return err
+}
+
+const setGuestMail = `-- name: SetGuestMail :exec
+UPDATE billing_guest_purchase SET mail_not_before = $1::timestamptz WHERE provider = $2 AND paddle_transaction_id = $3 AND status = 'waiting'
+`
+
+type SetGuestMailParams struct {
+	MailNotBefore       pgtype.Timestamptz
+	Provider            string
+	PaddleTransactionID string
+}
+
+// NULL = sent, or given up.
+func (q *Queries) SetGuestMail(ctx context.Context, arg SetGuestMailParams) error {
+	_, err := q.db.Exec(ctx, setGuestMail, arg.MailNotBefore, arg.Provider, arg.PaddleTransactionID)
+	return err
+}
+
 const setLifecycleMailOff = `-- name: SetLifecycleMailOff :exec
 UPDATE app_user SET lifecycle_mail_off = true WHERE id = $1
 `
@@ -827,6 +1557,22 @@ UPDATE app_user SET lifecycle_mail_off = true WHERE id = $1
 // The one-click opt-out of the personal and activation mail.
 func (q *Queries) SetLifecycleMailOff(ctx context.Context, id pgtype.UUID) error {
 	_, err := q.db.Exec(ctx, setLifecycleMailOff, id)
+	return err
+}
+
+const takeGuestPurchase = `-- name: TakeGuestPurchase :exec
+UPDATE billing_guest_purchase SET status = 'taken', user_id = $1, email = NULL, mail_not_before = NULL
+WHERE provider = $2 AND paddle_transaction_id = $3 AND status IN ('open', 'waiting')
+`
+
+type TakeGuestPurchaseParams struct {
+	UserID              pgtype.UUID
+	Provider            string
+	PaddleTransactionID string
+}
+
+func (q *Queries) TakeGuestPurchase(ctx context.Context, arg TakeGuestPurchaseParams) error {
+	_, err := q.db.Exec(ctx, takeGuestPurchase, arg.UserID, arg.Provider, arg.PaddleTransactionID)
 	return err
 }
 
@@ -862,8 +1608,8 @@ func (q *Queries) UnlimitedEntitlements(ctx context.Context) ([]UnlimitedEntitle
 
 const updateEntitlement = `-- name: UpdateEntitlement :exec
 UPDATE entitlement SET plan = $1, access_until = $2, renews = $3, payment_failed = $4,
-    trial_ends_at = $5, updated_at = $6
-WHERE id = $7
+    trial_ends_at = $5, full_until = $6, updated_at = $7
+WHERE id = $8
 `
 
 type UpdateEntitlementParams struct {
@@ -872,6 +1618,7 @@ type UpdateEntitlementParams struct {
 	Renews        bool
 	PaymentFailed bool
 	TrialEndsAt   pgtype.Timestamptz
+	FullUntil     pgtype.Timestamptz
 	UpdatedAt     pgtype.Timestamptz
 	ID            pgtype.UUID
 }
@@ -883,10 +1630,29 @@ func (q *Queries) UpdateEntitlement(ctx context.Context, arg UpdateEntitlementPa
 		arg.Renews,
 		arg.PaymentFailed,
 		arg.TrialEndsAt,
+		arg.FullUntil,
 		arg.UpdatedAt,
 		arg.ID,
 	)
 	return err
+}
+
+const upgradedChillRefunded = `-- name: UpgradedChillRefunded :one
+SELECT EXISTS (SELECT 1 FROM billing_lifetime_checkout c JOIN billing_purchase p ON p.provider = c.chill_provider AND p.paddle_transaction_id = c.chill_transaction_id
+    WHERE c.provider = $1 AND c.paddle_transaction_id = $2 AND p.status = 'refunded')
+`
+
+type UpgradedChillRefundedParams struct {
+	Provider            string
+	PaddleTransactionID string
+}
+
+// Whether the Chill purchase a Lifetime checkout took off its price is no longer paid.
+func (q *Queries) UpgradedChillRefunded(ctx context.Context, arg UpgradedChillRefundedParams) (bool, error) {
+	row := q.db.QueryRow(ctx, upgradedChillRefunded, arg.Provider, arg.PaddleTransactionID)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
 }
 
 const upsertBillingSubscription = `-- name: UpsertBillingSubscription :execrows

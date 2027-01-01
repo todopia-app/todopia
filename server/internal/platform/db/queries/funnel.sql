@@ -1,8 +1,8 @@
 -- Funnel analytics (growth/funnel, spec 2026-12-04-funnel-analytics-design.md).
 
 -- name: FunnelAccount :one
--- The channel and UTM touch an account signed up with.
-SELECT signup_channel, signup_utm FROM app_user WHERE id = $1;
+-- The channel and UTM touch an account signed up with, and the site it was made on.
+SELECT signup_channel, signup_utm, site FROM app_user WHERE id = $1;
 
 -- name: ActivateOwner :one
 -- Marks the owner of a workspace activated, once: no row when it already was (or the workspace is gone).

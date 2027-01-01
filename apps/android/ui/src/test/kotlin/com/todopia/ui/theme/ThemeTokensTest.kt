@@ -92,7 +92,9 @@ class ThemeTokensTest {
     @Test
     fun theCatalogMatchesTheWebsCatalog() {
         val web = File(System.getProperty("tp.repoRoot"), "web/src/lib/ui/themes/catalog.ts").readText()
-        val themes = Regex("""\{ id: "([a-z0-9-]+)", title: "([^"]+)", scheme: "(light|dark)"""").findAll(web).toList()
+        // A title stands as it is or as the web's words (`tr("Paper")`).
+        val entry = Regex("""\{ id: "([a-z0-9-]+)", title: (?:tr\()?"([^"]+)"\)?, scheme: "(light|dark)"""")
+        val themes = entry.findAll(web).toList()
         // The two defaults name their id by constant; the other fourteen are listed with theirs.
         assertEquals(14, themes.size)
         for (m in themes) {

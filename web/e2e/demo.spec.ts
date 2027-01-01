@@ -322,3 +322,33 @@ for (const [scene, left] of Object.entries({
     expect(server).toEqual([]);
   });
 }
+
+// Today playing by itself on the first screen of chillplanner.com (`src/app/demo/day`): Today alone in a frame, on the same stage.
+for (const [device, size] of Object.entries({ phone: { width: 390, height: 640 }, laptop: { width: 1440, height: 960 } })) {
+  test(`the day in Today plays to its end on a ${device}, with nothing sent to the server and nothing kept`, async ({ page }) => {
+    await page.clock.install();
+    await page.setViewportSize(size);
+    const errors: string[] = [];
+    const server: string[] = [];
+    page.on("pageerror", (e) => errors.push(String(e)));
+    page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
+    page.on("request", (r) => /^\/(api|sync)\b/.test(new URL(r.url()).pathname) && server.push(r.url()));
+    await page.addInitScript(() => {
+      const heard = ((window as unknown as { heard: string[] }).heard = []) as string[];
+      addEventListener("message", (e) => heard.push(...Object.keys((e.data ?? {}) as object)));
+    });
+    const said = (what: string) => page.evaluate((w) => (window as unknown as { heard: string[] }).heard.includes(w), what);
+    await page.goto("/chill/day/#lang=ru&theme=ann");
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "ann");
+    await sped(page, () => said("ready"));
+    await page.evaluate(() => postMessage("play", location.origin));
+    await sped(page, () => said("done"));
+    // The mood is picked, both habits are ticked, and it is evening: the greeting says so in the page's language.
+    await expect(page.getByRole("button", { name: "Хорошо", exact: true })).toHaveAttribute("aria-pressed", "true");
+    for (const habit of ["Тренировка", "Написать близким"]) await expect(page.getByRole("button", { name: habit, exact: true })).toHaveAttribute("aria-pressed", "true");
+    await expect(page.getByRole("heading", { level: 1 })).toContainText("вечера");
+    expect(errors).toEqual([]);
+    expect(server).toEqual([]);
+    expect(await page.evaluate(async () => [localStorage.length, sessionStorage.length, (await indexedDB.databases()).length])).toEqual([0, 0, 0]);
+  });
+}

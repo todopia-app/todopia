@@ -1,0 +1,11 @@
+[
+  {"name":"a new list","known":[null,null,null],"want":[1,2,3]},
+  {"name":"in order already","known":[1,2,7],"want":[1,2,7]},
+  {"name":"one added at the end","known":[1,2,null],"want":[1,2,3]},
+  {"name":"two put first","known":[null,null,1,2],"want":[-1,0,1,2]},
+  {"name":"one put between","known":[1,null,2],"want":[1,1.5,2]},
+  {"name":"the last moved first","known":[3,1,2],"want":[0,1,2]},
+  {"name":"the first moved last","known":[2,3,1],"want":[2,3,4]},
+  {"name":"no room between","known":[1,null,1.0000000001,5],"want":[1,2,3,4]},
+  {"name":"two of one number","known":[1,1,2],"want":[0,1,2]}
+]

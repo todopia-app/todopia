@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t as tr, tn } from "../lib/core/i18n";
   import { isApplePlatform, type CommandId, type Commands, type SubjectSet } from "../lib/commands";
   import { TaskStatus } from "../lib/core/pb/todopia/sync/v1/entities_pb";
   import { isClosed } from "../lib/model/task";
@@ -30,7 +31,7 @@
   };
   const loose = $derived(commands as unknown as Loose);
   const apple = isApplePlatform();
-  const NOT_AVAILABLE = "Not available for these tasks";
+  const NOT_AVAILABLE = tr("Not available for these tasks");
 
   const open = $derived(count >= 2);
   let last = 2;
@@ -131,7 +132,7 @@
   bind:this={root}
   bind:offsetHeight={height}
   role="toolbar"
-  aria-label="Selection"
+  aria-label={tr("Selection")}
   aria-hidden={!open}
   inert={!open}
   data-selection-own
@@ -139,48 +140,48 @@
     if (!root?.contains(e.relatedTarget as Node | null)) returnTo = e.relatedTarget as Element | null;
   }}
 >
-  <span class="count" aria-live="polite">{shown} {(plan?.kind ?? kind) === "lists" ? "lists" : "selected"}</span>
+  <span class="count" aria-live="polite">{(plan?.kind ?? kind) === "lists" ? tn(shown, "{n} list", "{n} lists") : tn(shown, "{n} selected", "{n} selected")}</span>
   {#if plan?.kind === "lists"}
     {@const { move, remove, clear } = plan}
-    <button type="button" class="btn" disabled={!move.enabled} title={move.tip} onclick={() => go(move)}>Move to…</button>
-    <button type="button" class="btn icon" disabled={!remove.enabled} aria-label={remove.title || "Delete"} title={remove.tip} onclick={() => go(remove)}>
+    <button type="button" class="btn" disabled={!move.enabled} title={move.tip} onclick={() => go(move)}>{tr("Move to…")}</button>
+    <button type="button" class="btn icon" disabled={!remove.enabled} aria-label={remove.title || tr("Delete")} title={remove.tip} onclick={() => go(remove)}>
       <Icon name="trash-2" size={16} />
     </button>
-    <button type="button" class="btn icon" disabled={!clear.enabled} aria-label="Clear selection" title={clear.tip} onclick={() => go(clear)}>
+    <button type="button" class="btn icon" disabled={!clear.enabled} aria-label={tr("Clear selection")} title={clear.tip} onclick={() => go(clear)}>
       <Icon name="x" size={16} />
     </button>
   {:else if plan}
     {@const { done, list, remove, clear } = plan}
     <button type="button" class="btn" disabled={!done.enabled} title={done.tip} onclick={() => go(done)}>
-      {plan.completes ? "Complete" : "Reopen"}
+      {plan.completes ? tr("Complete") : tr("Reopen")}
     </button>
     <button
       type="button"
       class="btn"
       disabled={!plan.dateOn}
-      title={plan.dateOn ? "Date" : NOT_AVAILABLE}
+      title={plan.dateOn ? tr("Date") : NOT_AVAILABLE}
       aria-haspopup="menu"
       aria-expanded={menu?.kind === "date"}
       onclick={(e) => toggle("date", e)}
     >
-      Date <Icon name="chevron-down" size={16} />
+      {tr("Date")} <Icon name="chevron-down" size={16} />
     </button>
-    <button type="button" class="btn" disabled={!list.enabled} title={list.tip} onclick={() => go(list)}>List…</button>
+    <button type="button" class="btn" disabled={!list.enabled} title={list.tip} onclick={() => go(list)}>{tr("List…")}</button>
     <button
       type="button"
       class="btn"
       disabled={!plan.priorityOn}
-      title={plan.priorityOn ? "Priority" : NOT_AVAILABLE}
+      title={plan.priorityOn ? tr("Priority") : NOT_AVAILABLE}
       aria-haspopup="menu"
       aria-expanded={menu?.kind === "priority"}
       onclick={(e) => toggle("priority", e)}
     >
-      Priority <Icon name="chevron-down" size={16} />
+      {tr("Priority")} <Icon name="chevron-down" size={16} />
     </button>
-    <button type="button" class="btn icon" disabled={!remove.enabled} aria-label={remove.title || "Delete"} title={remove.tip} onclick={() => go(remove)}>
+    <button type="button" class="btn icon" disabled={!remove.enabled} aria-label={remove.title || tr("Delete")} title={remove.tip} onclick={() => go(remove)}>
       <Icon name="trash-2" size={16} />
     </button>
-    <button type="button" class="btn icon" disabled={!clear.enabled} aria-label="Clear selection" title={clear.tip} onclick={() => go(clear)}>
+    <button type="button" class="btn icon" disabled={!clear.enabled} aria-label={tr("Clear selection")} title={clear.tip} onclick={() => go(clear)}>
       <Icon name="x" size={16} />
     </button>
   {/if}

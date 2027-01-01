@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onDestroy, onMount } from "svelte";
+  import { site } from "../../core/site";
   import type { SeatedMascotHandle } from "../../mascot/index";
 
   // The paywall's one warm touch (owner 2026-12-21): the landing's live 3D mascot, the one you can poke and spin. It
@@ -11,6 +12,7 @@
     size = 128,
     cheer = false,
     load = () => import("../../mascot/index"),
+    mark = site.mark?.icon,
   }: {
     dark?: boolean;
     size?: number;
@@ -18,6 +20,8 @@
     cheer?: boolean;
     /** The engine's lazy module (`mascot-core`); a fake in tests. */
     load?: () => Promise<Pick<typeof import("../../mascot/index"), "isSoftwareWebGL" | "mountMascot3D">>;
+    /** The site's own mark, in the mascot's place (ADR 0111): the mascot is todopia's. */
+    mark?: string;
   } = $props();
 
   /** How long the space may stay empty before the picture stands in (a cold `mascot-core` chunk). */
@@ -58,6 +62,7 @@
   }
 
   onMount(() => {
+    if (mark) return;
     timer = setTimeout(() => !live && (still = true), STILL_AFTER_MS);
     void load().then(
       (m) => {
@@ -86,8 +91,12 @@
 </script>
 
 <div class="mascot" style:--size="{size}px">
+  {#if mark}
+    <img class="mark on" src={mark} alt="" width={size} height={size} />
+  {:else}
   <img class="still" class:on={still && !live} src={dark ? "/app/paywall-mascot-dark.webp" : "/app/paywall-mascot-light.webp"} alt="" width={size} height={size} />
   <div class="stage" class:on={live} bind:this={stage} aria-hidden="true"></div>
+  {/if}
 </div>
 
 <style>
@@ -107,6 +116,11 @@
   }
   .still {
     pointer-events: none;
+  }
+  .mark {
+    width: 72%;
+    height: 72%;
+    margin: 14%;
   }
   .on {
     opacity: 1;

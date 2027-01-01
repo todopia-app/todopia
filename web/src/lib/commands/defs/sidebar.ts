@@ -1,3 +1,4 @@
+import { t, tk } from "../../core/i18n";
 import { areAllGroupsCollapsed, groupKeys } from "../../model/collapse-all";
 import { setHideCompleted, setHideCompletedSubtasks, setHideNotes } from "../../model/settings";
 import { SIDEBAR_DEFAULT_WIDTH, clampSidebarWidth } from "../../model/sidebar-view";
@@ -9,7 +10,7 @@ import { row } from "./settings";
 
 export const groupBy: Command<"sidebar.groupBy"> = {
   id: "sidebar.groupBy",
-  title: (_ctx, a) => (a.by === "priority" ? "Group by priority" : a.by === "tag" ? "Group by tag" : "Group by list"),
+  title: (_ctx, a) => (a.by === "priority" ? t("Group by priority") : a.by === "tag" ? t("Group by tag") : t("Group by list")),
   variants: () => [{ by: "list" }, { by: "priority" }, { by: "tag" }],
   when: (ctx, a) => ctx.view.groupBy !== a.by,
   run: (ctx, a) => {
@@ -22,7 +23,7 @@ export const groupBy: Command<"sidebar.groupBy"> = {
 // the toggle shows them all. Only the lists panel has a filter (the backlog has no dates).
 export const toggleScheduled: Command<"sidebar.toggleScheduled"> = {
   id: "sidebar.toggleScheduled",
-  title: (ctx) => (ctx.view.hideScheduled ? "Show scheduled tasks" : "Hide scheduled tasks"),
+  title: (ctx) => (ctx.view.hideScheduled ? t("Show scheduled tasks") : t("Hide scheduled tasks")),
   when: (ctx) => ctx.ui.panel() === "lists",
   run: (ctx) => {
     ctx.view.setHideScheduled(!ctx.view.hideScheduled);
@@ -35,8 +36,8 @@ export const toggleScheduled: Command<"sidebar.toggleScheduled"> = {
 // unavailable until the settings row has arrived. The backlog has no "Completed" block.
 export const toggleCompleted: Command<"sidebar.toggleCompleted"> = {
   id: "sidebar.toggleCompleted",
-  title: (ctx) => (row(ctx)?.hideCompleted ? "Show completed tasks" : "Hide completed tasks"),
-  keywords: ["done", "finished", "completed", "hide", "show"],
+  title: (ctx) => (row(ctx)?.hideCompleted ? t("Show completed tasks") : t("Hide completed tasks")),
+  keywords: tk("done, finished, completed, hide, show"),
   when: (ctx) => ctx.ui.panel() === "lists" && row(ctx) !== undefined,
   run(ctx) {
     const s = row(ctx)!;
@@ -50,7 +51,7 @@ export const toggleCompleted: Command<"sidebar.toggleCompleted"> = {
 // data result with `undo: false`, unavailable until the settings row has arrived.
 export const toggleNotes: Command<"sidebar.toggleNotes"> = {
   id: "sidebar.toggleNotes",
-  title: (ctx) => (row(ctx)?.hideNotes ? "Show notes" : "Hide notes"),
+  title: (ctx) => (row(ctx)?.hideNotes ? t("Show notes") : t("Hide notes")),
   when: (ctx) => row(ctx) !== undefined,
   run(ctx) {
     const s = row(ctx)!;
@@ -63,7 +64,7 @@ export const toggleNotes: Command<"sidebar.toggleNotes"> = {
 // progress reads in the list; this hides them. A synced preference (`user_settings.hide_completed_subtasks`, ADR 0011).
 export const toggleCompletedSubtasks: Command<"sidebar.toggleCompletedSubtasks"> = {
   id: "sidebar.toggleCompletedSubtasks",
-  title: (ctx) => (row(ctx)?.hideCompletedSubtasks ? "Show completed subtasks" : "Hide completed subtasks"),
+  title: (ctx) => (row(ctx)?.hideCompletedSubtasks ? t("Show completed subtasks") : t("Hide completed subtasks")),
   when: (ctx) => row(ctx) !== undefined,
   run(ctx) {
     const s = row(ctx)!;
@@ -74,7 +75,7 @@ export const toggleCompletedSubtasks: Command<"sidebar.toggleCompletedSubtasks">
 
 export const toggleCollapsed: Command<"sidebar.toggleCollapsed"> = {
   id: "sidebar.toggleCollapsed",
-  title: (ctx, a) => (ctx.view.isCollapsed(a.key) ? "Expand" : "Collapse"),
+  title: (ctx, a) => (ctx.view.isCollapsed(a.key) ? t("Expand") : t("Collapse")),
   // Refuses a call without arguments: the palette offers a command without `variants` when it is
   // available with none (spec M4a §4.1; guarded in defs.test.ts).
   when: (_ctx, a) => a !== undefined,
@@ -89,8 +90,8 @@ export const toggleCollapsed: Command<"sidebar.toggleCollapsed"> = {
 // (ADR 0011: no undo step). Available in the Lists panel only, matching Android and iOS.
 export const toggleCollapseAll: Command<"sidebar.toggleCollapseAll"> = {
   id: "sidebar.toggleCollapseAll",
-  title: (ctx) => (areAllGroupsCollapsed(ctx.engine, ctx.view.groupBy, ctx.view.isCollapsed) ? "Expand all" : "Collapse all"),
-  keywords: ["fold", "unfold", "lists", "subtasks"],
+  title: (ctx) => (areAllGroupsCollapsed(ctx.engine, ctx.view.groupBy, ctx.view.isCollapsed) ? t("Expand all") : t("Collapse all")),
+  keywords: tk("fold, unfold, lists, subtasks"),
   when: (ctx) => ctx.ui.panel() === "lists" && (ctx.view.groupBy !== "list" || ctx.inboxId() !== undefined),
   run(ctx) {
     const keys = groupKeys(ctx.engine, ctx.view.groupBy);
@@ -102,7 +103,7 @@ export const toggleCollapseAll: Command<"sidebar.toggleCollapseAll"> = {
 
 export const toggleDone: Command<"sidebar.toggleDone"> = {
   id: "sidebar.toggleDone",
-  title: (ctx, a) => (ctx.view.isDoneOpen(a.listId) ? "Hide completed" : "Show completed"),
+  title: (ctx, a) => (ctx.view.isDoneOpen(a.listId) ? t("Hide completed") : t("Show completed")),
   // Refuses a call without arguments: the palette offers a command without `variants` when it is
   // available with none (spec M4a §4.1; guarded in defs.test.ts).
   when: (_ctx, a) => a !== undefined,
@@ -127,10 +128,10 @@ export const toggleHidden: Command<"sidebar.toggleHidden"> = {
   id: "sidebar.toggleHidden",
   title: (ctx) => {
     const { narrow, sheet } = ctx.ui.layout();
-    return narrow ? (sheet ? "Close the lists" : "Open the lists under the calendar") : ctx.view.hidden ? "Show sidebar" : "Hide sidebar";
+    return narrow ? (sheet ? t("Close the lists") : t("Open the lists under the calendar")) : ctx.view.hidden ? t("Show sidebar") : t("Hide sidebar");
   },
   shortcut: "]",
-  keywords: ["panel", "lists", "backlog", "trash", "toggle", "collapse", "full width"],
+  keywords: tk("panel, lists, backlog, trash, toggle, collapse, full width"),
   // On a phone the lists are a sheet under the calendar (ADR 0094): the same key, the sheet's half in place of the panel.
   when: (ctx) => ctx.ui.route().name === "home" && (!ctx.ui.layout().narrow || ctx.ui.layout().pane === "calendar"),
   run: (ctx) => {
@@ -145,8 +146,8 @@ export const toggleHidden: Command<"sidebar.toggleHidden"> = {
 // default width: the palette's "Reset sidebar width" (offered while the width differs).
 export const setWidth: Command<"sidebar.setWidth"> = {
   id: "sidebar.setWidth",
-  title: (_ctx, a) => (a.px === SIDEBAR_DEFAULT_WIDTH ? "Reset sidebar width" : "Set sidebar width"),
-  keywords: ["resize", "wider", "narrower", "panel"],
+  title: (_ctx, a) => (a.px === SIDEBAR_DEFAULT_WIDTH ? t("Reset sidebar width") : t("Set sidebar width")),
+  keywords: tk("resize, wider, narrower, panel"),
   variants: () => [{ px: SIDEBAR_DEFAULT_WIDTH }],
   // Refuses a call without arguments (spec M4a §4.1; guarded in defs.test.ts) and a width the panel already has.
   when: (ctx, a) => a !== undefined && slotShown(ctx) && !ctx.view.hidden && clampSidebarWidth(a.px) !== ctx.view.width,

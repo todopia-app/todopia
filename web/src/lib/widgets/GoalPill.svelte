@@ -1,6 +1,7 @@
 <script lang="ts">
+  import { t } from "../core/i18n";
   import type { Commands } from "../commands";
-  import { formatCompact, goalProgress, liveGoal } from "../model/goal";
+  import { goalFigures, goalProgress, liveGoal } from "../model/goal";
   import { hueOf } from "../model/list";
   import type { SyncEngine } from "../sync";
   import GoalRing from "./GoalRing.svelte";
@@ -12,12 +13,13 @@
   const goal = $derived(liveGoal(engine, goalId));
   const now = $derived(goal === undefined ? undefined : goalProgress(engine, goal));
   const locale = typeof navigator === "undefined" ? "en" : navigator.language;
+  const figures = $derived(goal && now && goalFigures(goal, now, locale));
 </script>
 
-{#if goal && now}
-  <button type="button" class="pill" data-drag-handle aria-label="Goal: {goal.title}" data-tip={goal.title} data-goal-id={goal.id} data-progress={Math.round(now.progress * 100)} onclick={() => commands.run("goal.open", { id: goal.id })}>
+{#if goal && now && figures}
+  <button type="button" class="pill" data-drag-handle aria-label={t("Goal: {title}", { title: goal.title })} data-tip={goal.title} data-goal-id={goal.id} data-progress={Math.round(now.progress * 100)} onclick={() => commands.run("goal.open", { id: goal.id })}>
     <GoalRing progress={now.progress} color={hueOf(goal.color)} size={15} />
-    <span class="text"><span class="now">{formatCompact(now.current, goal.prefix, locale)}</span><span class="of">{` / ${formatCompact(goal.targetValue, goal.prefix, locale)}`}</span></span>
+    <span class="text"><span class="now">{figures.at}</span><span class="of">{` / ${figures.of}`}</span></span>
   </button>
 {/if}
 

@@ -23,6 +23,7 @@ import (
 	"todopia/server/internal/growth/funnel"
 	"todopia/server/internal/identity/session"
 	pb "todopia/server/internal/platform/pb/todopia/sync/v1"
+	"todopia/server/internal/sync/engine"
 )
 
 // send sends a request with the session cookie tok ("" = none) and the Origin org ("" = none).
@@ -411,6 +412,11 @@ func (f *failing) Apply(ctx context.Context, ws, user uuid.UUID, muts []*pb.Muta
 		return nil, f.err
 	}
 	return f.e.eng.Apply(ctx, ws, user, muts)
+}
+
+// ApplyFn is the consent page's push: never held.
+func (f *failing) ApplyFn(ctx context.Context, ws, user uuid.UUID, build engine.Build) ([]*pb.MutationResult, error) {
+	return f.e.eng.ApplyFn(ctx, ws, user, build)
 }
 
 func TestUndoPaymentRequiredAndRefused(t *testing.T) {

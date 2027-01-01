@@ -1,6 +1,7 @@
 import { create } from "@bufbuild/protobuf";
-import { AppIcon, CompletionSound, CursorSize, EntityKind, MascotLighting, Op, TemperatureUnit, TimeFormat, UserSettingsSchema, WeatherMode, type UserSettings } from "../core/pb/todopia/sync/v1/entities_pb";
+import { AppIcon, CompletionSound, CursorSize, EntityKind, LifePages, MascotLighting, Op, TemperatureUnit, TimeFormat, UserSettingsSchema, WeatherMode, type UserSettings } from "../core/pb/todopia/sync/v1/entities_pb";
 import { MutationSchema, type Mutation } from "../core/pb/todopia/sync/v1/sync_pb";
+import { languageChoice, type LangChoice, t } from "../core/i18n";
 import { isZoneName, localeWeekStart } from "../core/time";
 import type { AppIconStyle } from "../ui/theme-icon";
 import type { ThemeChoice } from "../ui/themes/catalog";
@@ -12,7 +13,7 @@ import { canonical, remindersOf, sameReminders, toPb, type Reminder, type Remind
 // with the locale defaults filling what it leaves unspecified. Builders mirror
 // `server/internal/planner/settings` (bounds) and `server/internal/sync/entity/user_settings.go`
 // (mask paths `week_start, time_format, default_duration_min, title_case, hide_completed, completion_sound, highlight_weekends, celebrations_off, day_progress_today_only, motto, motto_hidden, hide_notes, hide_completed_subtasks, theme, theme_light, theme_dark, cursor_size, sidebar_covers, app_icon, mascot_off, mascot_sounds_off, mascot_lighting, night_hidden, night_start_min, night_end_min, weather, weather_place, weather_lat, weather_lon, temperature_unit, onboarding_pending, done_keeps_date, delete_needs_mod, weekly_report_off`,
-// then M5c's `timezone, default_reminders_timed, default_reminders_all_day` the goals' `pinned_goal_id` and the grid's `stronger_grid`, `tab_navigation_off` and `lifetime_offer_seen`; the row is created by the server
+// then M5c's `timezone, default_reminders_timed, default_reminders_all_day` the goals' `pinned_goal_id` and the grid's `stronger_grid`, `tab_navigation_off`, `lifetime_offer_seen` and `language`; the row is created by the server
 // and only updated by clients) and leave `clientMutId` empty for the command runner.
 
 export interface Preferences {
@@ -73,6 +74,19 @@ export interface Preferences {
   strongerGrid: boolean;
   /** `Tab` moves the focus around the main screen (owner 2026-12-23); on by default (the row stores `tab_navigation_off`). */
   tabNavigation: boolean;
+  /** The UI's language (ADR 0098): one of the 29; `""` (Auto, the default; also a code this client does not know) this device's. */
+  language: LangChoice;
+  /** The side menu with the life pages is hidden (ADR 0097); shown by default. */
+  navHidden: boolean;
+  /** The pages AI assistants see only once the person opens each (ADR 0101); both closed by default. */
+  assistantsSee: Record<PrivatePage, boolean>;
+}
+
+/** A life page that is closed to AI assistants until the person opens it to them (ADR 0101). */
+export type PrivatePage = "money" | "journal";
+
+export function isPrivatePage(v: unknown): v is PrivatePage {
+  return v === "money" || v === "journal";
 }
 
 /** The row's `delete_needs_mod` as a choice: the bare key, or the key with mod (⌘ on Apple, Ctrl elsewhere). */
@@ -92,9 +106,6 @@ export const DEFAULT_DURATION_MIN = 60;
 const MIN_DURATION = 5;
 const MAX_DURATION = 1440;
 const DURATION_STEP = 5;
-
-/** ISO weekday names, Monday first (`WEEKDAYS[weekStart - 1]`). */
-export const WEEKDAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"] as const;
 
 /** The row's `time_format` as a choice: UNSPECIFIED reads as 24-hour, the default for everyone (owner 2026-12-15). */
 export type TimeFormatChoice = "24h" | "12h";
@@ -245,6 +256,9 @@ export function preferences(engine: Pick<SyncEngine, "settingsOf">, userId: stri
     weeklyReport: !(s?.weeklyReportOff ?? false),
     strongerGrid: s?.strongerGrid ?? false,
     tabNavigation: !(s?.tabNavigationOff ?? false),
+    language: languageChoice(s?.language),
+    navHidden: !lifePagesOn(s),
+    assistantsSee: { money: s?.assistantsMoney ?? false, journal: s?.assistantsJournal ?? false },
   };
 }
 
@@ -268,8 +282,8 @@ export function isDefaultDuration(min: number): boolean {
 export function durationLabel(min: number): string {
   const h = Math.floor(min / 60);
   const m = min % 60;
-  if (h === 0) return `${m} min`;
-  return m === 0 ? `${h} h` : `${h} h ${m} min`;
+  if (h === 0) return t("{m} min", { m });
+  return m === 0 ? t("{h} h", { h }) : t("{h} h {m} min", { h, m });
 }
 
 type SettingsInit = Omit<Partial<UserSettings>, "$typeName" | "$unknown">;
@@ -381,13 +395,33 @@ export function setWeeklyReport(s: UserSettings, on: boolean): Mutation | null {
   return update(s, { weeklyReportOff: !on }, ["weekly_report_off"]);
 }
 
+/** The UI's language, `""` for this device's; nothing when unchanged or not one of ours. */
+export function setLanguage(s: UserSettings, language: LangChoice): Mutation | null {
+  if (languageChoice(language) !== language || s.language === language) return null;
+  return update(s, { language }, ["language"]);
+}
+
 /** `Tab` on the main screen on or off (the row stores `tab_navigation_off`); nothing when unchanged. */
 export function setTabNavigation(s: UserSettings, on: boolean): Mutation | null {
   if (typeof on !== "boolean" || s.tabNavigationOff === !on) return null;
   return update(s, { tabNavigationOff: !on }, ["tab_navigation_off"]);
 }
 
-/** Nothing when unchanged or not a choice. */
+/** Whether the life pages stand beside the calendar: always, unless the person switched them off (owner, 2027-01-01; ADR 0111). */
+const lifePagesOn = (s: UserSettings | undefined): boolean => s?.lifePages !== LifePages.OFF;
+
+/** The life pages and their side menu hidden or shown; nothing when they are already. */
+export function setNavHidden(s: UserSettings, hidden: boolean): Mutation | null {
+  return lifePagesOn(s) !== hidden ? null : update(s, { lifePages: hidden ? LifePages.OFF : LifePages.ON }, ["life_pages"]);
+}
+
+/** Opens a page to AI assistants, or closes it; nothing when unchanged or not such a page. */
+export function setAssistantsSee(s: UserSettings, page: PrivatePage, on: boolean): Mutation | null {
+  if (!isPrivatePage(page) || typeof on !== "boolean") return null;
+  if (page === "money") return s.assistantsMoney === on ? null : update(s, { assistantsMoney: on }, ["assistants_money"]);
+  return s.assistantsJournal === on ? null : update(s, { assistantsJournal: on }, ["assistants_journal"]);
+}
+
 export function setDeleteKey(s: UserSettings, key: DeleteKeyChoice): Mutation | null {
   if (!isDeleteKeyChoice(key) || s.deleteNeedsMod === (key === "mod")) return null;
   return update(s, { deleteNeedsMod: key === "mod" }, ["delete_needs_mod"]);

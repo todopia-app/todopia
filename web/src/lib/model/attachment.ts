@@ -1,4 +1,5 @@
 import type { AttachmentKind, EntityKind, Op, RejectCode, UploadState } from "../core/pb/todopia/sync/v1/entities_pb";
+import { formatNumber, t } from "../core/i18n";
 import type { SyncEngine } from "../sync";
 
 // Attachments (M5d spec §4, §6.1, ADR 0022): the pure part. The references a description holds,
@@ -187,9 +188,14 @@ const KB = 1024;
 const MB = KB * 1024;
 const GB = MB * 1024;
 
-/** A size as text: "0.98 GB", "120 MB", "1.2 MB", "12 KB", "512 B" (binary units; GB from 1000 MB). */
+/**
+ * A size as text: "0.98 GB", "120 MB", "1.2 MB", "12 KB", "512 B" (binary units; GB from 1000 MB; two decimals in GB,
+ * one under 10 in MB and KB). The number and the unit in the UI language ("1,2 МБ", localization spec §6.5).
+ */
 export function formatSize(n: number): string {
-  const [v, unit] = n >= 1000 * MB ? [n / GB, "GB"] : n >= 1000 * KB ? [n / MB, "MB"] : n >= 1000 ? [n / KB, "KB"] : [n, "B"];
-  const digits = unit === "GB" ? 2 : unit !== "B" && v < 10 ? 1 : 0;
-  return `${+v.toFixed(digits)} ${unit}`;
+  const amount = (v: number, digits: number) => formatNumber(+v.toFixed(digits));
+  if (n >= 1000 * MB) return t("{n} GB", { n: amount(n / GB, 2) });
+  if (n >= 1000 * KB) return t("{n} MB", { n: amount(n / MB, n < 10 * MB ? 1 : 0) });
+  if (n >= 1000) return t("{n} KB", { n: amount(n / KB, n < 10 * KB ? 1 : 0) });
+  return t("{n} B", { n: amount(n, 0) });
 }

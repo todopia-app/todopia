@@ -13,9 +13,14 @@
   later write goes through `engine.ApplySystemFn`, and only when the computed row differs from the stored one (no
   empty change, no delta). Expired is derived, never stored: no job flips a row when a trial or a period ends; the
   server's write gate compares `access_until` with its clock. A missing row reads as access, on the server and on the
-  clients. `access` and `ladder` are pure (no I/O, no clock). Logs carry ids and counts, never an e-mail address or a
+  clients. **Levels (ADR 0110):** a paid Chill makes the end of whatever gives the full version `full_until` instead of
+  `access_until`; the level is derived (`engine.HasFull`), never stored. `access` and `ladder` are pure (no I/O, no clock). Logs carry ids and counts, never an e-mail address or a
   Paddle secret.
-- **Packages:** `billing` (the service), `billing/access`, `billing/ladder`, `billing/paddle`, `billing/lifecycle`
+- **Two tills (ADR 0113):** the site decides who is paid. Shared by both: `orderOf` (may it be bought, for how much),
+  `paidEffects` (what a payment gives), `backEffects` (what money back takes), `guest.go`, `process` (one event once).
+  Paddle's own: `Checkout`, `BuyFirst`, `effectsOf`, the subscriptions. Dodo's own: `dodo.go`. Every row names its
+  `provider`; a query without it is a bug. A new rule goes into the shared part, and its test runs at both tills (`eachTill`).
+- **Packages:** `billing` (the service), `billing/access`, `billing/ladder`, `billing/paddle`, `billing/dodo`, `billing/lifecycle`
   (the lifecycle mail, its own `AGENTS.md`). The HTTP routes are `api/billingapi` (in `api`).
 
 ## billing (the service)
@@ -120,8 +125,33 @@
     one bought after the cancel: `access.Compute` shows the old one's longer paid time, `renews` false, and resuming it
     would bill twice). Neither writes anything: Paddle's `subscription.updated`
     brings `scheduled_cancel` and the entitlement's `renews` through `Process`.
+  - **Chill and the upgrade** (ADR 0110): `ProductChill` at `TP_PADDLE_PRICE_CHILL` (empty = `ErrUnknownProduct`, and the
+    offer has no price for it), `ErrHasChill` for an account that owns it. `UpgradeOf(ctx, user)` and the Lifetime's
+    checkout share `upgradeOf`: the ladder's price now less what Chill was paid, at most `chillMinor`, exactly that in
+    another currency than USD; the checkout row keeps the Chill transaction (`chill_transaction_id`). A refund of the
+    upgrade leaves Chill; a Chill refunded under a paid upgrade is logged at Error and takes nothing away. Tests:
+    `chill_integration_test.go`.
+  - **Pay first** (`guest.go`, ADR 0111, spec 2027-01-01 §3): Chill bought before there is an account. `BuyFirst(claim)`
+    opens a transaction without a customer and keeps it in `billing_guest_purchase` (`open` → `waiting` → `taken`, or
+    `refunded`) with the hash of the browser's cookie. Its `transaction.completed` asks Paddle for the customer's address
+    (`CustomerEmail`): an account with it gets Chill, else the purchase waits. `start` (a new account's transaction) takes
+    what waits under its address; `Claim(user, cookie)` what this browser paid for, under whatever address. Nothing here signs
+    anybody in. **`LockBillingEmail`** makes a payment's event and a sign-up with the same address see each other, and
+    `errMoved` makes `Process` look again. `recordChill` is the one place a Chill payment becomes a purchase: one for what
+    the account has (or a second one for a waiting address) goes to `billing_refund_outbox`, which `DrainRefunds` empties at
+    Paddle. `DrainGuestMails` sends the one mail of a purchase that still waits after `guestMailDelay`. Tests, a case each:
+    `guest_integration_test.go`.
+  - **Dodo** (`dodo.go`, `billing/dodo`): `CheckoutDodo`, `BuyFirstDodo` write a `billing_dodo_checkout` and then open the
+    session; `ReceiveDodo` verifies and processes a webhook; `ReadDodoPayment`, `DodoPaidSince` apply a payment whose event
+    never came. A payment gets its id at Dodo only when it is paid, so `billing_guest_purchase` and
+    `billing_lifetime_checkout` hold our checkout's id until `ownDodoPayment` puts the payment's there. Less paid than asked,
+    another currency or product: noted, logged at Error, nothing granted. Money back is stored in the shape of Paddle's
+    adjustments (`adjustment.*`, which the queries read), without anything of the buyer; a payment of another product of
+    the business is not stored. `CheckDodo` (at start) shuts the till when a product there is not what we sell.
+    `Receipts`, `PortalDodo`: the latter only when the payment's address is the account's. Tests: `dodo_integration_test.go`
+    (a fake Dodo, `fakedodo_test.go`).
   - **Paddle permissions of the server key** (`TP_PADDLE_API_KEY`, spec §5.12, `deploy/prod.env.example`):
-    Transactions read+write, Customers read+write, Customer portal sessions write, Subscriptions read+write, Events read, Prices read, Products read (the plan's owner step 3; the same list in HANDOFF, spec §5.12 and `deploy/prod.env.example`).
+    Transactions read+write, Customers read+write, Customer portal sessions write, Subscriptions read+write, Events read, Prices read, Products read, and Adjustments write for the refunds of second payments (the plan's owner step 3; the same list in HANDOFF, spec §5.12 and `deploy/prod.env.example`).
 - **`cmd/server`'s start:** the reconcile runs after every `OnApply` hook is registered, before serving. A failure
   against a live database (a ping answers) is fatal; with the database unreachable the server starts degraded, as it
   does without billing, and retries every 10 s until it succeeds (a missing row reads as access meanwhile), until a
@@ -146,8 +176,9 @@
 
 ## billing/access
 
-- **What:** `Compute(Facts{Enabled, TrialEndsAt, Lifetime, Subs})` → `Result{Plan, AccessUntil, Renews,
-  PaymentFailed}` (spec §5.1). Off → `UNLIMITED`, no end. A lifetime → `LIFETIME`, no end. Else the access that lasts
+- **What:** `Compute(Facts{Enabled, TrialEndsAt, Lifetime, Subs, Passes, Chill})` → `Result{Plan, AccessUntil, FullUntil,
+  Renews, PaymentFailed}` (spec §5.1). With `Chill` an end becomes `FullUntil` and `AccessUntil` is nil; a trial's plan
+  becomes `CHILL`. Off → `UNLIMITED`, no end. A lifetime → `LIFETIME`, no end. Else the access that lasts
   longest of the trial (`TRIAL` until `TrialEndsAt`) and each subscription: `active` / `trialing` / `past_due` last to
   the period's end (+ `PastDueGrace` = 72 h while `past_due`, which also sets `PaymentFailed`) and renew unless a
   cancel is scheduled; `canceled` lasts to `cancel_at` (else the period's end) and does not renew; `paused`, any other

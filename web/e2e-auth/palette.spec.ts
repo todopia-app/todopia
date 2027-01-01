@@ -194,7 +194,7 @@ test("the Russian layout: с (KeyC) starts a new task, and letters typed in a te
   await page.context().close();
 });
 
-test("on a wide screen the top bar's ⌘K button opens the palette and its gear the settings; the one field that says \"Search\" is the sidebar's", async ({ browser }) => {
+test("on a wide screen the top bar's ⌘K button opens the palette and the menu's gear the settings; the one field that says \"Search\" is the sidebar's", async ({ browser }) => {
   const { page } = await signedInPage(browser);
   await expect(page.getByRole("button", { name: "Search or run a command" })).toHaveCount(0);
   await expect(page.getByPlaceholder("Search tasks")).toBeVisible();
@@ -203,8 +203,8 @@ test("on a wide screen the top bar's ⌘K button opens the palette and its gear 
   await expect(field(page)).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(palette(page)).toHaveCount(0);
-  // The gear opens the settings screen (top bar controls 2026-11-30), not the palette; its name carries its key.
-  await page.getByRole("banner").getByRole("button", { name: /^Settings/ }).click();
+  // The gear at the foot of the menu opens the settings screen, not the palette.
+  await page.getByTestId("nav-rail").getByRole("button", { name: "Settings" }).click();
   await expect(page).toHaveURL(/\/app\/settings$/);
   await expect(page.getByRole("dialog", { name: "Settings" })).toBeVisible();
   await expect(palette(page)).toHaveCount(0);

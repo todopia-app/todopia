@@ -117,7 +117,7 @@ test("the top bar is the window's title bar only in the Window Controls Overlay"
   await page.goto("/app/demo");
   await expect(page.getByRole("region", { name: "Calendar" })).toBeVisible();
   const found = await page.evaluate(() => {
-    const bar = document.querySelector<HTMLElement>("[data-testid=shell] > header")!;
+    const bar = document.querySelector<HTMLElement>("[data-testid=shell] header")!;
     const button = bar.querySelector("button")!;
     const style = getComputedStyle(bar).getPropertyValue("-webkit-app-region");
     const rules = [...document.styleSheets].flatMap((sheet) => [...sheet.cssRules]);
@@ -139,7 +139,7 @@ test("nothing of the top bar drawn outside it drags the window in the overlay", 
   await page.goto("/app/demo");
   await expect(page.getByRole("region", { name: "Calendar" })).toBeVisible();
   const draggingOutside = await page.evaluate(() => {
-    const bar = document.querySelector<HTMLElement>("[data-testid=shell] > header")!;
+    const bar = document.querySelector<HTMLElement>("[data-testid=shell] header")!;
     const b = bar.getBoundingClientRect();
     // AppMascot's scrim (a fixed layer over the window) renders only with WebGL, which a headless run lacks: a stand-in
     // in the mascot's slot, where the scrim lives.

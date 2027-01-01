@@ -50,7 +50,7 @@ internal object Masks {
             "id", "workspace_id", "list_id", "parent_task_id", "title", "description_md", "status", "priority",
             "sort_key", "completed_at", "schedule_kind", "start_date", "end_date", "start_at", "end_at", "tz",
             "created_at", "updated_at", "deleted_at", "trash_batch_id", "rrule", "repeat_mode", "exdates",
-            "reminders", "cover", "header_sort_key", "goal_id", "goal_sort_key"
+            "reminders", "cover", "header_sort_key", "goal_id", "goal_sort_key", "pinned"
         )
 
     private fun task(c: Task, p: Task, path: String): Task = when (path) {
@@ -82,6 +82,7 @@ internal object Masks {
         "header_sort_key" -> c.copy(header_sort_key = p.header_sort_key)
         "goal_id" -> c.copy(goal_id = p.goal_id)
         "goal_sort_key" -> c.copy(goal_sort_key = p.goal_sort_key)
+        "pinned" -> c.copy(pinned = p.pinned)
         else -> c
     }
 
@@ -114,7 +115,8 @@ internal object Masks {
             "mascot_lighting", "night_hidden", "night_start_min", "night_end_min", "weather", "weather_place",
             "weather_lat", "weather_lon", "temperature_unit", "onboarding_pending", "done_keeps_date",
             "delete_needs_mod", "weekly_report_off", "pinned_goal_id", "stronger_grid",
-            "pinned_goal_ids", "tab_navigation_off", "lifetime_offer_seen"
+            "pinned_goal_ids", "tab_navigation_off", "lifetime_offer_seen", "nav_hidden", "language",
+            "assistants_money", "assistants_journal", "life_pages"
         )
 
     private fun settings(c: UserSettings, p: UserSettings, path: String): UserSettings = when (path) {
@@ -165,6 +167,11 @@ internal object Masks {
         "pinned_goal_ids" -> c.copy(pinned_goal_ids = p.pinned_goal_ids)
         "tab_navigation_off" -> c.copy(tab_navigation_off = p.tab_navigation_off)
         "lifetime_offer_seen" -> c.copy(lifetime_offer_seen = p.lifetime_offer_seen)
+        "nav_hidden" -> c.copy(nav_hidden = p.nav_hidden)
+        "language" -> c.copy(language = p.language)
+        "assistants_money" -> c.copy(assistants_money = p.assistants_money)
+        "assistants_journal" -> c.copy(assistants_journal = p.assistants_journal)
+        "life_pages" -> c.copy(life_pages = p.life_pages)
         else -> c
     }
 }

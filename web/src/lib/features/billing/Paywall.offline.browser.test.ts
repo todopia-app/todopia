@@ -16,7 +16,7 @@ const trial: Access = { ...accessOf(undefined, 0), plan: Plan.TRIAL, billing: tr
 describe("Paywall without the server", () => {
   it("says the plans need a connection, and retries", async () => {
     const offer = vi.fn<() => Promise<BillingResult<Offer>>>(async () => ({ ok: false, error: "network" }));
-    const api = { offer, checkout: vi.fn() } satisfies BillingApi;
+    const api = { offer, upgrade: vi.fn(async () => ({ ok: true as const, value: { open: true, amount: 39.01 } })), checkout: vi.fn(), receipts: vi.fn(), portal: vi.fn() } satisfies BillingApi;
     await render(Paywall, {
       props: {
         commands: { run: vi.fn() } as unknown as Commands,

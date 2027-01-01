@@ -6,7 +6,7 @@ import { LAYERS, buildForbiddenRules } from "./layers.mjs";
 
 const fixtureDir = fileURLToPath(new URL("../test/fixtures/layering", import.meta.url));
 
-type Rule = { name: string; from: { path?: string }; to: { path?: string; pathNot?: string } };
+type Rule = { name: string; from: { path?: string; pathNot?: string }; to: { path?: string; pathNot?: string } };
 
 describe("buildForbiddenRules", () => {
   it("core-not-upward forbids every higher layer", () => {
@@ -169,6 +169,18 @@ describe("buildForbiddenRules", () => {
     expect(forbidden("src/app/main.ts", "src/sw/sw.ts")).toBe(true);
     expect(forbidden("src/lib/push/worker.ts", "src/sw/click.ts")).toBe(true);
     expect(forbidden("src/sw/sw.ts", "src/sw/click.ts")).toBe(false);
+  });
+
+  it("landing-chill-is-a-root: chillplanner.com's page imports src/lib only, and nothing imports it", () => {
+    const rules = (buildForbiddenRules(LAYERS) as unknown as Rule[]).filter((r) => r.name === "landing-chill-is-a-root");
+    const forbidden = (from: string, to: string) =>
+      rules.some((r) => new RegExp(r.from.path!).test(from) && !(r.from.pathNot && new RegExp(r.from.pathNot).test(from)) && new RegExp(r.to.path!).test(to));
+    expect(forbidden("src/app/main.ts", "src/landing-chill/places.ts")).toBe(true);
+    expect(forbidden("src/landing/stats.ts", "src/landing-chill/links.ts")).toBe(true);
+    expect(forbidden("src/landing-chill/live/index.ts", "src/app/Shell.svelte")).toBe(true);
+    expect(forbidden("src/landing-chill/page.ts", "src/landing/stats.ts")).toBe(true);
+    expect(forbidden("src/landing-chill/live/Care.svelte", "src/lib/features/life/today/Water.svelte")).toBe(false);
+    expect(forbidden("src/landing-chill/page.ts", "src/landing-chill/places.ts")).toBe(false);
   });
 
   it("fixture run reports exactly the expected violations (incl. .svelte)", async () => {

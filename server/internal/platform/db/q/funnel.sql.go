@@ -52,20 +52,21 @@ func (q *Queries) ActivateUser(ctx context.Context, arg ActivateUserParams) (pgt
 
 const funnelAccount = `-- name: FunnelAccount :one
 
-SELECT signup_channel, signup_utm FROM app_user WHERE id = $1
+SELECT signup_channel, signup_utm, site FROM app_user WHERE id = $1
 `
 
 type FunnelAccountRow struct {
 	SignupChannel string
 	SignupUtm     []byte
+	Site          string
 }
 
 // Funnel analytics (growth/funnel, spec 2026-12-04-funnel-analytics-design.md).
-// The channel and UTM touch an account signed up with.
+// The channel and UTM touch an account signed up with, and the site it was made on.
 func (q *Queries) FunnelAccount(ctx context.Context, id pgtype.UUID) (FunnelAccountRow, error) {
 	row := q.db.QueryRow(ctx, funnelAccount, id)
 	var i FunnelAccountRow
-	err := row.Scan(&i.SignupChannel, &i.SignupUtm)
+	err := row.Scan(&i.SignupChannel, &i.SignupUtm, &i.Site)
 	return i, err
 }
 

@@ -49,21 +49,28 @@ foundation spec an ADR in `docs/adr/`; read the spec of the area you touch and t
   and dragged or deleted at once (ADR 0039).
 - **Tasks** — title, markdown description, attachments (screenshots, voice, files), reminders,
   repeat (by due date / by completion), priority (High/Medium/Low/None), tags, subtasks
-  (≤ 10 levels), status `backlog | todo | done | wont_do | note` (won't do: closed without being done — ADR 0035; a note: no checkbox, no date, made by Convert to note — ADR 0030).
-- **Goals** — a number moving from a start to a target (50,000 subscribers, $10k a month), logged by hand, drawn as
-  a road with milestones; pace, plan and forecast; tasks link to a goal as its steps (ADR 0069; web first, the phones
-  later).
+  (≤ 10 levels), status `backlog | todo | done | wont_do | note` (won't do: closed without being done — ADR 0035; a note: no checkbox, no date, made by Convert to note — ADR 0030 — or on the Notes page, which shows every note as a card, pinned ones first — ADR 0102).
+- **Goals** — one kind (ADR 0100): measured by its steps, which are tasks, or by a number moving from a start to a target
+  (50,000 subscribers, $10k a month), logged by hand, drawn as a road with milestones; pace, plan and forecast; a reason
+  and a life area (ADR 0069; web first, the phones later).
 - **AI assistants** — Claude, ChatGPT, Gemini and the coding agents connect from Settings → AI assistants (`/ai` shows
-  the steps); the assistant reads and changes the plan through the sync engine as the person, and every change it
-  makes can be undone from Settings for 30 days ([spec](docs/specs/2026-12-13-ai-assistants-design.md), ADR 0071,
+  the steps); the assistant reads and changes the plan and the life pages through the sync engine as the person, and every
+  change it makes can be undone from Settings for 30 days; what it deletes from Trash on the person's yes is gone; it does what the person can but for
+  what would widen its own access, and whether it sees Money and Journal the person says when connecting or in Settings (ADR 0101, ADR 0103) ([spec](docs/specs/2026-12-13-ai-assistants-design.md), ADR 0071,
   ADR 0072).
 - **Raycast quick add** — a Raycast extension (`integrations/raycast/`): a hotkey adds a task to the Inbox from any app on
   the Mac, kept in Raycast until todopia has it; it signs in and writes as an AI assistant does
   ([spec](docs/specs/2026-12-16-raycast-extension-design.md), ADR 0080).
+- **Life pages** — beside the calendar, behind a side menu that Settings hides: Today (a scene per theme where habits
+  grow, water, sleep, mood, breathing), Goals, Journal, Books (covers, drag and drop between shelves), Money (spending and budgets; accounts in several currencies, ADR 0099), Pinboard,
+  Notes, Weekly check-in, Keepsakes; one planner with the calendar: their tasks are todopia's
+  ([spec](docs/specs/2026-12-31-life-design.md), ADR 0096, ADR 0097; web only).
+- **29 languages** in the web app (ADR 0098).
 - **Backlog** (as in Linear), **Trash** (30 days), **Search** (`⌘F`), **Command palette**
   (`⌘K` — every feature and setting), **Undo/Redo** (`⌘Z` / `⇧⌘Z`), new task (`c`).
 - **Accounts** — email + password, Google, GitHub, LinkedIn. A 14-day trial without a card, then Pro (monthly or yearly)
-  or the Founding Lifetime, through Paddle; an account without access stays readable and exportable, its edits pause
+  or the Founding Lifetime, through Paddle; or Chill, bought once: everything but calendars from other apps, AI assistants
+  and imports (ADR 0110); an account without access stays readable and exportable, its edits pause
   (ADR 0064). Self-host is free: with no Paddle keys (`TP_BILLING=off`) every account is unlimited.
 
 ## Prerequisites
@@ -89,7 +96,7 @@ and persists changes in PostgreSQL; it is the authority.
 ```
 proto/     Protobuf schema — the wire format for every client (TS, Go, Kotlin via Wire, Swift via swift-protobuf)
 server/    Go: cmd/server, cmd/worker, internal/<block>/<pkg>, migrations/
-web/       Svelte 5 SPA: src/lib/<layer>/..., src/app/, src/landing/
+web/       Svelte 5 SPA: src/lib/<layer>/..., src/app/, src/landing/ (todopia.app), src/landing-chill/ (chillplanner.com)
 apps/android/  the Android client (Gradle; its own layering table, apps/android/AGENTS.md)
 apps/ios/      the iOS client (two Swift packages + an Xcode project; its own layering table, apps/ios/AGENTS.md)
 deploy/    Caddy, systemd units, release scripts (Hetzner CX23, no Docker in prod)
@@ -116,7 +123,7 @@ docs/      specs/ (one per milestone/feature), adr/ (decisions after the foundat
 ### Web layers (a layer imports only layers below it; features never import each other)
 
 ```
-7 app · 6 features/* · 5 widgets · 4 commands · 3 model, search · 2 sync, auth, ui, push, blob, imports, assistants, calendars, mascot, weather, billing, stats · 1 core
+7 app · 6 features/* · 5 widgets · 4 commands · 3 model, search, life · 2 sync, auth, ui, push, blob, imports, assistants, calendars, mascot, weather, billing, stats · 1 core
 ```
 
 `src/sw/` (the service worker, built to `/app/sw.js`) is a standalone root: it imports nothing from `src/lib`,
@@ -247,6 +254,8 @@ make deploy NOTE="…"                                      # a release, then th
 
 Dev ports: Postgres `127.0.0.1:5433` (`TP_PG_PORT`), Go server `127.0.0.1:8180`
 (`TP_HTTP_ADDR`), Vite `5173` (proxies `/api`, `/sync`, `/mcp`, `/oauth` and `/.well-known/oauth-*` to the Go server).
+**Two sites** ([ADR 0111](docs/adr/0111-two-sites.md)): one server and one web build are todopia and, with `TP_CHILL_ORIGIN`
+set, Chill Planner; on a stand that is `TP_CHILL_ORIGIN=http://chill.localhost:5173`, opened at that address.
 **One dev account for every stand** ([ADR 0087](docs/adr/0087-dev-account.md)): with `TP_DEV_ACCOUNT_EMAIL`, `_PASSWORD`
 and `_TOKEN` in `server/.env.local`, a dev server starts with that account, an example plan and one session shared by all
 localhost ports (sign in once). Refused in prod and on a non-loopback origin; a stand on a LAN name sets the three empty.

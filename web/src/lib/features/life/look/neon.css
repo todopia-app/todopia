@@ -1,0 +1,848 @@
+/* Neon: every card is a black pane with a tube of light around it, in a colour of its own; what is done is switched on:
+   filled with the colour, black on it, as the calendar's cards are. Geist throughout; dots and days are pixels, like the
+   mascot's. The scene is in ../scenes/neon. */
+:root[data-theme="neon"] :is(.life, .pp) {
+  --card: #07070b;
+  --muted: #17161f;
+  --border: #2b2937;
+  --life-accent: oklch(0.76 0.21 345);
+  --life-on-accent: #0b0208;
+  --life-accent-ink: oklch(0.79 0.18 345);
+  --life-serif: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
+  --life-page: radial-gradient(900px 420px at 72% 0, #14082a, transparent), #000;
+
+  --nav-ground: #000;
+  --nav-radius: 0.75rem;
+  --nav-lit-ink: #08040a;
+  --nav-today: #ff5fc4;
+  --nav-calendar: #4fd8ff;
+  --nav-goals: #3dffa2;
+  --nav-journal: #b48cff;
+  --nav-library: #ff9d4d;
+  --nav-money: #5dff8f;
+  --nav-vision: #ff6b7e;
+  --nav-notes: #ffe45c;
+  --nav-reset: #8c9bff;
+  --nav-areas: #3df0e6;
+  --nav-trophies: #ff5fc4;
+}
+
+:root[data-theme="neon"] .life .rail {
+  box-shadow: inset 0 0 0 1px #2b2937;
+}
+
+:root[data-theme="neon"] .pp {
+  --cell-share: 72%;
+  /* The tube around a card and the light it throws inwards. */
+  --tube: #3a3650;
+  --pane: 12px;
+  --row2: #100f17;
+  --sh: none;
+  --green: oklch(0.88 0.22 152);
+  --cyan: oklch(0.88 0.13 205);
+  --pink: oklch(0.76 0.21 345);
+  --violet: oklch(0.74 0.17 300);
+  --amber: oklch(0.86 0.16 80);
+
+  h1,
+  h2,
+  .lib .now b,
+  .goal h3,
+  .note h3,
+  .plan h3 {
+    font-weight: 600;
+    letter-spacing: -0.035em;
+  }
+
+  .card,
+  .hero {
+    border-radius: var(--pane);
+  }
+
+  .card {
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tube), transparent 25%), inset 0 0 26px -12px var(--tube);
+  }
+
+  .hero {
+    box-shadow: 0 0 0 1px #3a2a66;
+  }
+
+  .hero::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.14);
+  }
+
+  .hi h1 {
+    font-weight: 650;
+  }
+
+  /* On a phone the words reach over the sun. */
+  .hi p {
+    text-shadow: 0 0 10px rgb(16 8 60 / 0.9), 0 0 3px rgb(16 8 60 / 0.8);
+  }
+
+  .scrub {
+    color: #fff;
+    background: rgb(8 4 24 / 0.6);
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.34);
+  }
+
+  .scrub input[type='range']::-webkit-slider-runnable-track {
+    background: linear-gradient(90deg, #4fd8ff, #ffe45c 52%, #ff4fb8 74%, #7a4dff);
+  }
+
+  /* ---------- Controls ---------- */
+
+  .btn {
+    background: var(--accent);
+    font-weight: 600;
+    box-shadow: 0 0 18px -4px var(--accent);
+  }
+
+  .btn.ghost2 {
+    background: none;
+    box-shadow: inset 0 0 0 1px var(--line);
+  }
+
+  .chip {
+    background: none;
+    box-shadow: inset 0 0 0 1px #45415a;
+  }
+
+  .chip.on {
+    color: var(--on-accent);
+    background: var(--accent);
+    box-shadow: 0 0 14px -4px var(--accent);
+  }
+
+  .seg {
+    background: none;
+    box-shadow: inset 0 0 0 1px #35324a;
+  }
+
+  .seg .on {
+    color: #050308;
+    font-weight: 600;
+    background: #fff;
+    box-shadow: 0 0 14px -5px #fff;
+  }
+
+  .rnd {
+    border-color: #45415a;
+  }
+
+  .rnd.w {
+    color: #050308;
+    box-shadow: 0 0 16px -4px #fff;
+  }
+
+  input:not([type='range'], [type='checkbox']),
+  select,
+  textarea {
+    border-radius: 8px;
+    background: #000;
+  }
+
+  input[type='range']::-webkit-slider-thumb {
+    border: 0;
+    box-shadow: 0 0 12px -1px var(--accent-ink);
+  }
+
+  .menu,
+  .menu > button {
+    border-radius: 8px;
+  }
+
+  .menu {
+    background: #0c0b12;
+    box-shadow: 0 0 0 1px #45415a, 0 0 26px -10px var(--violet);
+  }
+
+  .bar {
+    background: #1d1b28;
+  }
+
+  .bar i {
+    box-shadow: 0 0 10px currentColor;
+  }
+
+  .modal {
+    border-radius: 16px;
+    background: #08070d;
+    box-shadow: 0 0 0 1px var(--pink), 0 0 60px -22px var(--pink);
+  }
+
+  .veil {
+    background: rgb(0 0 0 / 0.74);
+  }
+
+  .toast,
+  .qi,
+  .picks button,
+  .pv {
+    border-radius: 10px;
+  }
+
+  .sw button {
+    border-radius: 50%;
+  }
+
+  .toast,
+  .timer {
+    background: #08070d;
+    box-shadow: 0 0 0 1px var(--cyan), 0 0 34px -14px var(--cyan);
+  }
+
+  .pv {
+    background: radial-gradient(80% 60% at 50% 60%, #1d1238, #050409);
+  }
+
+  /* ---------- Habits: dark panes that are switched on ---------- */
+
+  .habits {
+    --tube: #4b4670;
+  }
+
+  .habit {
+    --lit: var(--c);
+    --deep: color-mix(in srgb, var(--c), #000 55%);
+    --fill: var(--deep);
+    border-radius: 8px;
+  }
+
+  @supports (color: oklch(from red l c h)) {
+    .habit {
+      --lit: oklch(from var(--c) 0.82 0.18 h);
+      --deep: color-mix(in oklab, var(--lit) 50%, #050409);
+    }
+  }
+
+  .hbg {
+    background: #050409;
+    box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--lit), transparent 38%), inset 0 0 22px -8px var(--lit);
+  }
+
+  .habit:hover .hbg {
+    box-shadow: inset 0 0 0 1.5px var(--lit), 0 0 22px -6px var(--lit);
+  }
+
+  /* Liquid light: brightest at its surface. */
+  .habit .fill {
+    background: linear-gradient(180deg, var(--deep), color-mix(in srgb, var(--lit) 12%, #050409));
+  }
+
+  .habit.done .fill {
+    background: var(--lit);
+  }
+
+  .habit.done .hbg {
+    box-shadow: 0 0 20px -7px var(--lit);
+  }
+
+  .habit .glow {
+    display: none;
+  }
+
+  .habit .hb span {
+    color: rgb(255 255 255 / 0.82);
+  }
+
+  .habit.done :is(.hb b, .hb span) {
+    color: #060308;
+  }
+
+  .habit .dialring circle {
+    stroke: var(--lit);
+  }
+
+  .habit.done .dialring circle {
+    stroke: #060308;
+  }
+
+  .habit .ic,
+  .habit:not(.done) :is(.ic, .dots),
+  .habit .play {
+    color: var(--lit);
+  }
+
+  .habit .play {
+    background: color-mix(in srgb, var(--lit), transparent 78%);
+  }
+
+  .habit.done .ic {
+    color: var(--lit);
+    background: #060308;
+  }
+
+  .habit.done .dots {
+    color: #060308;
+  }
+
+  .wk i {
+    border-radius: 1.5px;
+    background: color-mix(in srgb, var(--lit), transparent 76%);
+  }
+
+  .wk .y {
+    background: var(--lit);
+  }
+
+  .habit.done .wk i {
+    background: rgb(6 3 8 / 0.24);
+  }
+
+  .habit.done .wk .y {
+    background: #060308;
+  }
+
+  /* On a lit pane the tube stands dark before the light. */
+  .habit.done .mini :is(path, ellipse) {
+    stroke: #060308;
+    stroke-width: 2.6px;
+  }
+
+  .plantnew,
+  .dash > .habits .bed {
+    border-radius: 8px;
+  }
+
+  .plantnew,
+  .task.new,
+  .task.waiting {
+    border-color: #45415a;
+  }
+
+  .dash > .habits .bed {
+    background: none;
+    box-shadow: inset 0 0 0 1px #24222f;
+  }
+
+  /* ---------- Mood and the three tasks ---------- */
+
+  .mood {
+    --tube: var(--amber);
+  }
+
+  .moods button {
+    border-radius: 8px;
+  }
+
+  .moods .on {
+    background: none;
+    box-shadow: inset 0 0 0 1.5px var(--amber);
+  }
+
+  .top3 {
+    --tube: var(--pink);
+  }
+
+  .task {
+    border-radius: 8px;
+    background: #111018;
+    box-shadow: inset 0 0 0 1px #2b2937;
+  }
+
+  .task.new,
+  .task.waiting {
+    background: none;
+    box-shadow: none;
+  }
+
+  .task.first {
+    color: var(--on-accent);
+    background: var(--accent);
+    box-shadow: 0 0 24px -8px var(--accent);
+  }
+
+  .task.done {
+    background: #0b0a10;
+  }
+
+  /* ---------- The day: black at both ends, a sunset between ---------- */
+
+  .sched {
+    --tube: var(--violet);
+    color: #fff;
+    background: radial-gradient(36% 70% at 64% 82%, rgb(255 79 150 / 0.85), rgb(255 60 160 / 0) 72%), linear-gradient(90deg, #101a5e, #1c2f94 24%, #3a2a9c 44%, #5c1f86 62%, #2a0f58 80%, #05030f);
+  }
+
+  .sched .arc path {
+    stroke: var(--cyan);
+    stroke-opacity: 0.8;
+  }
+
+  .sched .hill path {
+    stroke: var(--pink);
+    stroke-width: 2px;
+    vector-effect: non-scaling-stroke;
+  }
+
+  .hill stop {
+    stop-color: #0b0626;
+  }
+
+  .hill stop:nth-child(n + 3) {
+    stop-color: #14062c;
+  }
+
+  .hill stop:last-child {
+    stop-color: #030208;
+  }
+
+  .nowl span {
+    background: #fff27a;
+    box-shadow: 0 0 22px 5px rgb(255 214 80 / 0.75);
+  }
+
+  .nowl .mn {
+    background: #dffaff;
+    box-shadow: 0 0 22px 5px rgb(79 220 255 / 0.7);
+  }
+
+  .ev {
+    --lit: var(--c);
+    color: #060308;
+    background: var(--lit);
+    border-radius: 6px;
+    box-shadow: 0 0 18px -5px var(--lit);
+  }
+
+  @supports (color: oklch(from red l c h)) {
+    .ev {
+      --lit: oklch(from var(--c) 0.84 min(c, 0.18) h);
+    }
+  }
+
+  .ev small {
+    color: rgb(6 3 8 / 0.78);
+  }
+
+  .ev.past {
+    background: color-mix(in srgb, var(--lit), #1a1236 22%);
+  }
+
+  .ev.dn b {
+    opacity: 0.8;
+  }
+
+  .ev > i {
+    background: rgb(6 3 8 / 0.5);
+  }
+
+  .ev .o {
+    border-color: #060308;
+  }
+
+  .ev.dn .o {
+    color: #fff;
+    background: #060308;
+  }
+
+  .sched .clear {
+    color: #fff;
+  }
+
+  /* ---------- Water ---------- */
+
+  .water {
+    --tube: var(--cyan);
+    background: radial-gradient(75% 55% at 50% 62%, #06303f, transparent), #03070c;
+  }
+
+  .water > p,
+  .wset,
+  .wedit {
+    color: #a9d9e6;
+  }
+
+  .glass [id$='-water'] stop:first-child {
+    stop-color: #35e0ff;
+  }
+
+  .glass [id$='-water'] stop:last-child {
+    stop-color: #0a54c8;
+  }
+
+  .glass > svg > path[stroke='#86a6c8'],
+  .glass > svg > ellipse[stroke] {
+    stroke: var(--cyan);
+    stroke-width: 2.4px;
+  }
+
+  .minus {
+    background: none;
+    box-shadow: inset 0 0 0 1.5px var(--cyan);
+  }
+
+  .pour {
+    color: #00141a;
+    font-weight: 600;
+    background: var(--cyan);
+    box-shadow: 0 0 20px -6px var(--cyan);
+  }
+
+  /* ---------- Breathing ---------- */
+
+  .breath {
+    --tube: var(--green);
+    background: radial-gradient(60% 50% at 50% 52%, #06301c, transparent), #030906;
+  }
+
+  .breath .ch > p {
+    color: #a6e8c3;
+  }
+
+  .lamp i {
+    background: color-mix(in srgb, var(--green), transparent 95%);
+    box-shadow: inset 0 0 0 2.5px color-mix(in srgb, var(--green), transparent 30%), 0 0 16px -4px var(--green);
+  }
+
+  .lamp i:last-of-type {
+    background: var(--green);
+    box-shadow: 0 0 34px -6px var(--green);
+  }
+
+  .lamp b {
+    color: #00170b;
+    font-weight: 600;
+  }
+
+  .breath .seg {
+    background: none;
+  }
+
+  .breath .seg button {
+    color: #a6e8c3;
+  }
+
+  .breath .seg .on {
+    color: #00170b;
+    background: var(--green);
+    box-shadow: none;
+  }
+
+  /* ---------- The tree ---------- */
+
+  /* ---------- Sleep ---------- */
+
+  .sleep0 {
+    --tube: var(--violet);
+    background: radial-gradient(80% 60% at 50% 40%, #1c0f46, transparent), #06040f;
+  }
+
+  .nights > button > div {
+    background: #1a1530;
+    border-radius: 5px;
+  }
+
+  .nights i {
+    border-radius: 5px;
+    background: var(--violet);
+    box-shadow: 0 0 12px -3px var(--violet);
+  }
+
+  .nights .t i {
+    background: var(--amber);
+    box-shadow: 0 0 14px -3px var(--amber);
+  }
+
+  .win0 {
+    background: #1a1530;
+  }
+
+  .win0 > i {
+    background: linear-gradient(90deg, var(--violet), var(--amber));
+  }
+
+  /* ---------- Books: a black wall, boards of light ---------- */
+
+  .lib {
+    --tube: var(--cyan);
+    --board-top: #d6fbff;
+    --board: #29dcff;
+    --board-low: #06485c;
+    color: #f2fbff;
+    background: linear-gradient(rgb(79 216 255 / 0.05) 1px, transparent 1px) 0 0/28px 28px, linear-gradient(90deg, rgb(79 216 255 / 0.05) 1px, transparent 1px) 0 0/28px 28px, radial-gradient(70% 70% at 80% 30%, #0c1c3a, transparent), #04060c;
+  }
+
+  .shelf::after {
+    height: 7px;
+    bottom: -6px;
+    box-shadow: 0 0 18px -1px rgb(41 220 255 / 0.65);
+  }
+
+  .lib h2 .chip,
+  .lib.big h4 .chip {
+    color: var(--cyan);
+    background: none;
+    box-shadow: inset 0 0 0 1px var(--cyan);
+  }
+
+  .rnd.d {
+    color: #dffaff;
+    background: none;
+    box-shadow: inset 0 0 0 1px rgb(79 216 255 / 0.6);
+  }
+
+  .lib .plant :is(rect, circle) {
+    fill: #0a0714;
+    stroke: #ff6fc8;
+    stroke-width: 2.4px;
+  }
+
+  .lib .plant path {
+    stroke: #ffc0e6;
+  }
+
+  .lampy path {
+    fill: #0a0714;
+    stroke: #ffd65c;
+    stroke-width: 2.4px;
+    stroke-linejoin: round;
+  }
+
+  .lampy path:nth-of-type(2) {
+    fill: #ffe89a;
+  }
+
+  .lampy ellipse:not(.cglow) {
+    fill: #0a0714;
+    stroke: #ffd65c;
+    stroke-width: 2.4px;
+  }
+
+  .lampy .cglow {
+    opacity: 0.4;
+  }
+
+  /* ---------- The rest of Today ---------- */
+
+  .bal {
+    --tube: #5b6bff;
+  }
+
+  .bal .gd {
+    stroke: #45415a;
+  }
+
+  .petal {
+    opacity: 1;
+  }
+
+  .petal[fill='#cc6f55'] {
+    fill: #ff7a45;
+  }
+
+  .petal[fill='#8a76bd'] {
+    fill: #a97bff;
+  }
+
+  .petal[fill='#5b7fb4'] {
+    fill: #3f9dff;
+  }
+
+  .petal[fill='#5f9c86'] {
+    fill: #35f5a0;
+  }
+
+  .petal[fill='#c79843'] {
+    fill: #ffd23f;
+  }
+
+  .petal[fill='#c96a8d'] {
+    fill: #ff5fb8;
+  }
+
+  .petal[fill='#4a97a8'] {
+    fill: #2fe0f0;
+  }
+
+  .heat {
+    --tube: var(--pink);
+  }
+
+  .hm i {
+    border-radius: 1.5px;
+    background: color-mix(in srgb, var(--pink) var(--v), #14131b);
+  }
+
+  .hm .td {
+    box-shadow: 0 0 0 1.5px var(--card), 0 0 0 3px #fff;
+  }
+
+  .pinn {
+    --tube: var(--amber);
+  }
+
+  .visw {
+    --tube: var(--green);
+  }
+
+  .pol,
+  .vi {
+    background: #0d0c14;
+    border-radius: 6px;
+    box-shadow: 0 0 0 1px #6a6488, 0 14px 26px -12px #000;
+  }
+
+  .pol figcaption,
+  .vi p,
+  .vi.wd p,
+  .vi textarea {
+    color: #f4f1ff;
+    font-style: normal;
+    font-weight: 500;
+  }
+
+  .vi.wd {
+    background: #0b0a12;
+    box-shadow: 0 0 0 1.5px var(--pink), 0 0 26px -12px var(--pink);
+  }
+
+  .vi.wd p {
+    font-weight: 600;
+    letter-spacing: -0.03em;
+  }
+
+  .vx,
+  .vr {
+    color: #050308;
+  }
+
+  .trip {
+    --tube: var(--amber);
+  }
+
+  /* The picture keeps its shapes; its sky is the bay's. */
+  .trip {
+    background: radial-gradient(60% 90% at 84% 62%, #ff5f9a, transparent), linear-gradient(120deg, #0d0630, #3a1280 48%, #8a1f8e);
+  }
+
+  .trip::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    background: linear-gradient(100deg, rgb(20 4 60 / 0.6), rgb(48 6 110 / 0.3) 60%);
+    box-shadow: inset 0 0 0 1.5px var(--amber);
+  }
+
+  .trip > :is(h2, p, strong) {
+    color: #fff;
+  }
+
+  .trip strong,
+  .tot strong {
+    font-weight: 600;
+    letter-spacing: -0.04em;
+  }
+
+  .trip strong small {
+    letter-spacing: 0;
+  }
+
+  /* ---------- The other pages ---------- */
+
+  .goal {
+    background: radial-gradient(320px 220px at 100% 0, color-mix(in srgb, var(--lit), transparent 76%), transparent), #07070b;
+  }
+
+  .goal,
+  .note,
+  .gboard .card {
+    --lit: var(--c);
+    --tube: var(--lit);
+  }
+
+  @supports (color: oklch(from red l c h)) {
+    .goal,
+    .note,
+    .gboard .card {
+      --lit: oklch(from var(--c) 0.8 0.17 h);
+    }
+  }
+
+  .goal .bar i,
+  .goal .ms .done i,
+  .note small i {
+    background: var(--lit);
+  }
+
+  .goal .ms .done i {
+    color: #060308;
+    border-color: var(--lit);
+  }
+
+  .goal .dialring circle,
+  .gboard .dialring circle {
+    stroke: var(--lit);
+  }
+
+  .stand > div:not(.cover) > b {
+    font-weight: 600;
+  }
+
+  .goal .gi,
+  .goal small em {
+    color: color-mix(in srgb, var(--c), #fff 45%);
+  }
+
+  .gi,
+  .bud > i,
+  .txs i,
+  .mcg button,
+  .mcg span,
+  .frz,
+  .frz i,
+  .rec button {
+    border-radius: 8px;
+  }
+
+  .nsg i,
+  .bars i {
+    border-radius: 3px;
+  }
+
+  .nsg .y {
+    color: #00170b;
+    background: var(--green);
+  }
+
+  .spark i {
+    border-radius: 1.5px;
+  }
+
+  .pw > div {
+    border-radius: 8px;
+    box-shadow: inset 0 0 0 1px #2b2937;
+  }
+
+  .pw span,
+  .pw button {
+    border-radius: 6px;
+  }
+
+  .nf .on {
+    color: #050308;
+    background: #fff;
+  }
+
+  .note .opener::after {
+    border-radius: var(--pane);
+  }
+
+  .frz i {
+    color: #00141a;
+    background: var(--cyan);
+  }
+
+  .vb {
+    background: linear-gradient(rgb(180 140 255 / 0.07) 1px, transparent 1px) 0 0/28px 28px, linear-gradient(90deg, rgb(180 140 255 / 0.07) 1px, transparent 1px) 0 0/28px 28px, #050409;
+  }
+}

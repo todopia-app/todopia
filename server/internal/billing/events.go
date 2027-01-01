@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -13,6 +14,7 @@ import (
 
 	"todopia/server/internal/billing/paddle"
 	"todopia/server/internal/platform/db/q"
+	"todopia/server/internal/platform/site"
 )
 
 // errDuplicate rolls back the processing of an event already stored.
@@ -25,6 +27,8 @@ const (
 	ProductProYearly  = "pro-yearly"
 	// ProductYearPass is the one-time year pass (pay once, ADR 0088).
 	ProductYearPass = "year-pass"
+	// ProductChill is Chill, bought once (ADR 0110).
+	ProductChill = "chill"
 )
 
 // effects is what one event changes: the facts written in the event's transaction, and what follows its commit.
@@ -35,6 +39,8 @@ type effects struct {
 	user uuid.UUID
 	// note is stored as the event's error when it changes nothing it should have (no account, an unknown product).
 	note string
+	// guest writes what an event changes of a purchase no account has (guest.go); user is uuid.Nil then.
+	guest func(ctx context.Context, qs *q.Queries) error
 	// apply writes the facts (nil = nothing to write).
 	apply func(ctx context.Context, qs *q.Queries, out *outcome) error
 }
@@ -42,6 +48,9 @@ type effects struct {
 // outcome is what apply did, for after the commit.
 type outcome struct {
 	lifetimeChanged bool
+	// halves is set when a Lifetime bought as an upgrade and the Chill it took off its price are no longer both paid: the
+	// transaction of the other one, logged after the commit (a person decides; nothing paid is taken away).
+	halves string
 	// quantity is a newly recorded purchase's units when more than one (0 otherwise), logged after the commit.
 	quantity int
 	funnel   []func(ctx context.Context) error
@@ -53,29 +62,65 @@ type outcome struct {
 // custom_data's. transaction.completed records a purchase (a Lifetime grants it, only when Checkout opened that
 // transaction for the account, billing_lifetime_checkout; one whose full refund arrived first
 // is recorded refunded), subscription.* upserts the subscription unless the stored row comes from a later event, and
-// an approved refund or chargeback of a whole Lifetime purchase revokes it; everything else is stored and ignored.
+// an approved refund or chargeback of a whole Lifetime, year pass or Chill purchase revokes it (a refunded upgrade leaves
+// the Chill it stood on); everything else is stored and ignored.
 // An event never binds a Paddle customer to an account. An event for no known account or of an unknown product is
 // stored, logged as an error and acknowledged (nil). After the commit the funnel hears of a payment (once per
 // transaction) or an approved refund; a purchase of more than one unit still grants one entitlement and is logged at
 // Warn; an account with a paid Lifetime then has its running subscriptions cancelled at their period's end (again on a
 // redelivery, so Paddle's retry of a failed cancel completes it).
 func (s *Service) Process(ctx context.Context, e paddle.Event) error {
+	payload, err := json.Marshal(e)
+	if err != nil {
+		return fmt.Errorf("billing: encode event %s: %w", e.ID, err)
+	}
+	return s.process(ctx, happening{till: site.Paddle, ID: e.ID, Type: e.Type, at: e.OccurredAt, payload: payload,
+		effects: func(ctx context.Context) (effects, error) { return s.effectsOf(ctx, e) }})
+}
+
+// happening is one event of either till: what is stored of it, and what it changes.
+type happening struct {
+	till     site.Till
+	ID, Type string
+	at       time.Time
+	payload  []byte
+	effects  func(ctx context.Context) (effects, error)
+	// foreign is an event that may be about what this server never sold (Dodo's business has other products): no account for
+	// it is no error.
+	foreign bool
+}
+
+func (s *Service) process(ctx context.Context, e happening) error {
+	err := s.processOnce(ctx, e)
+	for range 2 { // a purchase without an account met its account in between: look again
+		if !errors.Is(err, errMoved) {
+			break
+		}
+		err = s.processOnce(ctx, e)
+	}
+	return err
+}
+
+func (s *Service) processOnce(ctx context.Context, e happening) error {
 	if !s.Enabled() {
 		return ErrBillingOff
 	}
-	eff, err := s.effectsOf(ctx, e)
+	eff, err := e.effects(ctx)
 	if err != nil {
 		return err
 	}
+	if eff.user == uuid.Nil && eff.guest != nil {
+		return s.processGuest(ctx, e, eff.guest)
+	}
 	if eff.user == uuid.Nil {
-		if eff.handled && eff.note == "" {
+		if eff.handled && eff.note == "" && !e.foreign {
 			eff.note = "no known account"
 		}
 		n, err := s.storeEvent(ctx, q.New(s.d.Pool), e, eff.note)
 		if err != nil {
 			return err
 		}
-		if n == 1 && eff.handled {
+		if n == 1 && eff.handled && eff.note != "" {
 			s.d.Log.ErrorContext(ctx, "billing: event not applied", "event", e.ID, "type", e.Type, "reason", eff.note)
 		}
 		return nil
@@ -112,6 +157,10 @@ func (s *Service) Process(ctx context.Context, e paddle.Event) error {
 			s.d.Log.WarnContext(ctx, "billing: a purchase of more than one unit grants one entitlement", "event", e.ID,
 				"user", eff.user, "quantity", out.quantity)
 		}
+		if out.halves != "" {
+			s.d.Log.ErrorContext(ctx, "billing: an upgrade stands on a refunded Chill: refund both or neither", "event", e.ID,
+				"user", eff.user, "transaction", out.halves)
+		}
 		if out.lifetimeChanged {
 			s.dropOffer()
 		}
@@ -126,14 +175,10 @@ func (s *Service) Process(ctx context.Context, e paddle.Event) error {
 
 // storeEvent inserts the event into billing_event (processed now, with note as its error when set); 0 = already
 // stored.
-func (s *Service) storeEvent(ctx context.Context, qs *q.Queries, e paddle.Event, note string) (int64, error) {
-	payload, err := json.Marshal(e)
-	if err != nil {
-		return 0, fmt.Errorf("billing: encode event %s: %w", e.ID, err)
-	}
+func (s *Service) storeEvent(ctx context.Context, qs *q.Queries, e happening, note string) (int64, error) {
 	now := s.now()
 	n, err := qs.InsertBillingEvent(ctx, q.InsertBillingEventParams{
-		EventID: e.ID, Type: e.Type, OccurredAt: pgTS(e.OccurredAt), ReceivedAt: pgTS(now), Payload: payload,
+		Provider: string(e.till), EventID: e.ID, Type: e.Type, OccurredAt: pgTS(e.at), ReceivedAt: pgTS(now), Payload: e.payload,
 		ProcessedAt: pgTS(now), Error: pgtype.Text{String: note, Valid: note != ""},
 	})
 	if err != nil {
@@ -165,21 +210,66 @@ func (s *Service) transactionEffects(ctx context.Context, e paddle.Event) (effec
 	if err != nil {
 		return effects{}, err
 	}
-	eff := effects{handled: true, user: user}
 	product, units := s.productOf(tx.Items)
 	total, err := tx.Details.Totals.TotalMinor()
+	note := ""
 	switch {
 	case product == "":
-		eff.note = "unknown product"
-		return eff, nil
+		note = "unknown product"
 	case err != nil:
-		eff.note = "unreadable total"
+		note = "unreadable total"
+	}
+	currency := tx.CurrencyCode
+	if currency == "" {
+		currency = tx.Details.Totals.CurrencyCode
+	}
+	return s.paidEffects(ctx, sale{payment: payment{till: site.Paddle, txn: tx.ID, amount: total, currency: currency, origin: tx.Origin, at: pgTS(e.OccurredAt),
+		status: "paid"}, product: product, units: units, user: user, note: note,
+		payer: func(ctx context.Context) (string, error) {
+			if tx.CustomerID == "" || s.d.Paddle == nil {
+				return "", nil
+			}
+			email, err := s.d.Paddle.CustomerEmail(ctx, tx.CustomerID)
+			if err != nil && !refused(err) {
+				return "", err
+			}
+			return email, nil
+		}})
+}
+
+// sale is a completed payment as either till tells it.
+type sale struct {
+	payment
+	// product is one of ours, by the till's catalog alone.
+	product string
+	units   int
+	// user is the account it is for; uuid.Nil = none known.
+	user uuid.UUID
+	// payer is the address of who paid, asked only when no account is known; "" = the till cannot say.
+	payer func(ctx context.Context) (string, error)
+	// note is why it changes nothing; "" = it does.
+	note string
+}
+
+// paidEffects is what a completed payment changes, whichever till it came from.
+func (s *Service) paidEffects(ctx context.Context, b sale) (effects, error) {
+	user := b.user
+	// A checkout opened without an account whose browser has signed in since (guest.go).
+	switch g, err := q.New(s.d.Pool).GetGuestPurchase(ctx, q.GetGuestPurchaseParams{Provider: string(b.till), PaddleTransactionID: b.txn}); {
+	case err == nil && g.UserID.Valid:
+		user = uuid.UUID(g.UserID.Bytes)
+	case err != nil && !errors.Is(err, pgx.ErrNoRows):
+		return effects{}, fmt.Errorf("billing: guest purchase: %w", err)
+	}
+	eff := effects{handled: true, user: user, note: b.note}
+	if b.note != "" {
 		return eff, nil
-	case product == ProductLifetime && user != uuid.Nil:
+	}
+	if b.product == ProductLifetime && user != uuid.Nil {
 		// Only a transaction Checkout opened for the account grants the Lifetime: Paddle.js opened by hand on a catalog
 		// price of the Lifetime product (the client token is public) must not buy it at that price.
 		opened, err := q.New(s.d.Pool).LifetimeCheckoutOpened(ctx, q.LifetimeCheckoutOpenedParams{
-			PaddleTransactionID: tx.ID, UserID: pgUUID(user),
+			Provider: string(b.till), PaddleTransactionID: b.txn, UserID: pgUUID(user),
 		})
 		if err != nil {
 			return effects{}, fmt.Errorf("billing: lifetime checkout: %w", err)
@@ -189,41 +279,59 @@ func (s *Service) transactionEffects(ctx context.Context, e paddle.Event) (effec
 			return eff, nil
 		}
 	}
-	currency := tx.CurrencyCode
-	if currency == "" {
-		currency = tx.Details.Totals.CurrencyCode
+	if b.product == ProductChill && user == uuid.Nil {
+		var err error
+		eff, err = s.guestPayment(ctx, b)
+		if err != nil || eff.user == uuid.Nil {
+			return eff, err
+		}
+		user = eff.user
 	}
 	eff.apply = func(ctx context.Context, qs *q.Queries, out *outcome) error {
-		// A full refund or chargeback stored before this event (Paddle does not deliver in order): the purchase is
+		p := b.payment
+		// A full refund or chargeback stored before this event (the tills do not deliver in order): the purchase is
 		// recorded refunded and grants nothing.
-		early, err := qs.BillingTransactionRefundsBefore(ctx, tx.ID)
+		early, err := qs.BillingTransactionRefundsBefore(ctx, q.BillingTransactionRefundsBeforeParams{Provider: string(p.till), TransactionID: p.txn})
 		if err != nil {
 			return fmt.Errorf("billing: earlier refunds: %w", err)
 		}
-		status := "paid"
-		if early.Full || early.Largest >= total {
-			status = "refunded"
+		if early.Full || early.Largest >= p.amount {
+			p.status = "refunded"
 		}
-		n, err := qs.InsertBillingPurchase(ctx, q.InsertBillingPurchaseParams{
-			PaddleTransactionID: tx.ID, UserID: pgUUID(user), Product: product, AmountMinor: total, Currency: currency,
-			Origin: tx.Origin, Status: status, CreatedAt: pgTS(e.OccurredAt),
-		})
-		if err != nil {
-			return fmt.Errorf("billing: insert purchase: %w", err)
+		recorded := false
+		if b.product == ProductChill {
+			if recorded, err = s.recordChill(ctx, qs, user, p); err != nil {
+				return err
+			}
+		} else {
+			n, err := qs.InsertBillingPurchase(ctx, p.row(user, b.product))
+			if err != nil {
+				return fmt.Errorf("billing: insert purchase: %w", err)
+			}
+			recorded = n == 1
 		}
-		if n == 0 {
+		if !recorded {
 			return nil // the transaction is recorded already
 		}
-		out.lifetimeChanged = product == ProductLifetime && status == "paid"
-		if units > 1 {
-			out.quantity = units
+		out.lifetimeChanged = b.product == ProductLifetime && p.status == "paid"
+		if out.lifetimeChanged {
+			// The upgrade's checkout stayed open while its Chill was refunded: it is paid, so it grants, and a person looks.
+			switch refunded, err := qs.UpgradedChillRefunded(ctx, q.UpgradedChillRefundedParams{Provider: string(p.till), PaddleTransactionID: p.txn}); {
+			case err != nil:
+				return fmt.Errorf("billing: upgraded Chill: %w", err)
+			case refunded:
+				out.halves = p.txn
+			}
 		}
-		paid := product
-		if tx.Origin == "subscription_recurring" {
+		if b.units > 1 {
+			out.quantity = b.units
+		}
+		paid := b.product
+		if p.origin == "subscription_recurring" {
 			paid += "-renewal"
 		}
 		out.funnel = append(out.funnel, func(ctx context.Context) error {
-			return s.d.Funnel.Paid(ctx, user, total, currency, paid)
+			return s.d.Funnel.Paid(ctx, user, p.amount, p.currency, paid)
 		})
 		return nil
 	}
@@ -274,7 +382,35 @@ func (s *Service) adjustmentEffects(ctx context.Context, e paddle.Event) (effect
 	if adj.Status != "approved" || (adj.Action != "refund" && adj.Action != "chargeback") {
 		return effects{}, nil // stored and ignored
 	}
-	purchase, err := q.New(s.d.Pool).GetBillingPurchase(ctx, adj.TransactionID)
+	amount, err := adj.Totals.TotalMinor()
+	note := ""
+	if err != nil {
+		note = "unreadable total"
+	}
+	currency := adj.CurrencyCode
+	if currency == "" {
+		currency = adj.Totals.CurrencyCode
+	}
+	return s.backEffects(ctx, moneyBack{till: site.Paddle, event: e.ID, id: adj.ID, txn: adj.TransactionID, customer: adj.CustomerID, full: adj.Type == "full", amount: amount,
+		currency: currency, note: note})
+}
+
+// moneyBack is an approved refund or a lost chargeback as either till tells it.
+type moneyBack struct {
+	till site.Till
+	// event is the event's id, id the refund's or the dispute's own, txn the payment's.
+	event, id, txn string
+	// customer is Paddle's; "" at Dodo.
+	customer string
+	full     bool
+	amount   int64
+	currency string
+	note     string
+}
+
+// backEffects takes back exactly what the payment gave: a whole Lifetime, year or Chill; a part of the money changes nothing.
+func (s *Service) backEffects(ctx context.Context, b moneyBack) (effects, error) {
+	purchase, err := q.New(s.d.Pool).GetBillingPurchase(ctx, q.GetBillingPurchaseParams{Provider: string(b.till), PaddleTransactionID: b.txn})
 	known := err == nil
 	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 		return effects{}, fmt.Errorf("billing: purchase: %w", err)
@@ -283,37 +419,48 @@ func (s *Service) adjustmentEffects(ctx context.Context, e paddle.Event) (effect
 	if known && purchase.UserID.Valid {
 		purchaseUser = uuid.UUID(purchase.UserID.Bytes).String()
 	}
-	user, err := s.userOf(ctx, purchaseUser, adj.CustomerID)
+	user, err := s.userOf(ctx, purchaseUser, b.customer)
 	if err != nil {
 		return effects{}, err
 	}
-	eff := effects{handled: true, user: user}
-	amount, err := adj.Totals.TotalMinor()
-	if err != nil {
-		eff.note = "unreadable total"
+	eff := effects{handled: true, user: user, note: b.note}
+	if b.note != "" {
 		return eff, nil
 	}
-	currency := adj.CurrencyCode
-	if currency == "" {
-		currency = adj.Totals.CurrencyCode
+	if !known {
+		guest, err := s.guestRefund(ctx, b)
+		if err != nil {
+			return effects{}, err
+		}
+		if guest != nil {
+			return effects{handled: true, guest: guest}, nil
+		}
 	}
 	eff.apply = func(ctx context.Context, qs *q.Queries, out *outcome) error {
-		if known && (purchase.Product == ProductLifetime || purchase.Product == ProductYearPass) &&
-			(adj.Type == "full" || amount >= purchase.AmountMinor) {
-			n, err := qs.RefundBillingPurchase(ctx, adj.TransactionID)
+		if known && (purchase.Product == ProductLifetime || purchase.Product == ProductYearPass || purchase.Product == ProductChill) &&
+			(b.full || b.amount >= purchase.AmountMinor) {
+			n, err := qs.RefundBillingPurchase(ctx, q.RefundBillingPurchaseParams{Provider: string(b.till), PaddleTransactionID: b.txn})
 			if err != nil {
 				return fmt.Errorf("billing: refund purchase: %w", err)
 			}
 			out.lifetimeChanged = n > 0 && purchase.Product == ProductLifetime
+			if n > 0 && purchase.Product == ProductChill {
+				switch up, err := qs.PaidUpgradeOfChill(ctx, q.PaidUpgradeOfChillParams{ChillProvider: string(b.till), ChillTransactionID: b.txn}); {
+				case err == nil:
+					out.halves = up
+				case !errors.Is(err, pgx.ErrNoRows):
+					return fmt.Errorf("billing: upgrade of a refunded Chill: %w", err)
+				}
+			}
 		}
-		seen, err := qs.BillingAdjustmentApprovedBefore(ctx, q.BillingAdjustmentApprovedBeforeParams{EventID: e.ID, AdjustmentID: adj.ID})
+		seen, err := qs.BillingAdjustmentApprovedBefore(ctx, q.BillingAdjustmentApprovedBeforeParams{Provider: string(b.till), EventID: b.event, AdjustmentID: b.id})
 		if err != nil {
 			return fmt.Errorf("billing: earlier approval: %w", err)
 		}
 		if !seen {
 			product := purchase.Product // "" for a transaction we never recorded
 			out.funnel = append(out.funnel, func(ctx context.Context) error {
-				return s.d.Funnel.Refunded(ctx, user, amount, currency, product)
+				return s.d.Funnel.Refunded(ctx, user, b.amount, b.currency, product)
 			})
 		}
 		return nil
@@ -347,7 +494,7 @@ func (s *Service) userOf(ctx context.Context, userID, customer string) (uuid.UUI
 	}
 }
 
-// productOf is the product of an item list by the configured catalog alone: a Pro or year pass price id, or a price of the
+// productOf is the product of an item list by the configured catalog alone: a Pro, year pass or Chill price id, or a price of the
 // Lifetime product; "" when no item matches. custom_data never decides it: a client-side Paddle.js checkout may set
 // it to anything over any price of the account. The units are the matched item's (a missing quantity counts as one),
 // never another item's.
@@ -362,6 +509,8 @@ func (s *Service) productOf(items []paddle.Item) (string, int) {
 			return ProductProYearly, units
 		case it.Price.ID != "" && it.Price.ID == c.PriceYearPass:
 			return ProductYearPass, units
+		case it.Price.ID != "" && it.Price.ID == c.PriceChill:
+			return ProductChill, units
 		case it.Price.ProductID != "" && it.Price.ProductID == c.LifetimeProduct:
 			return ProductLifetime, units
 		}

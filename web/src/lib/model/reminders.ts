@@ -1,4 +1,5 @@
 import { create } from "@bufbuild/protobuf";
+import { t as tr, tn } from "../core/i18n";
 import {
   DayReminderSchema,
   ReminderSchema,
@@ -91,20 +92,18 @@ export function canonical(list: readonly Reminder[]): Reminder[] | null {
   return sorted;
 }
 
-const plural = (n: number, unit: string) => `${n} ${unit}${n === 1 ? "" : "s"}`;
-
 /** R22: `At start`, `1 h 30 min before`, `2 days 3 h before`; `On the day · 09:00`, `The day before · 09:00`, `2 weeks before · 5:00 PM`. */
 export function reminderLabel(r: Reminder, hour12: boolean): string {
   if (r.kind === "timed") {
-    if (r.beforeMin === 0) return "At start";
+    if (r.beforeMin === 0) return tr("At start");
     const days = Math.floor(r.beforeMin / 1440);
     const hours = Math.floor((r.beforeMin % 1440) / 60);
     const minutes = r.beforeMin % 60;
-    const parts = [days > 0 ? plural(days, "day") : "", hours > 0 ? `${hours} h` : "", minutes > 0 ? `${minutes} min` : ""];
-    return `${parts.filter(Boolean).join(" ")} before`;
+    const parts = [days > 0 ? tn(days, "{n} day", "{n} days") : "", hours > 0 ? tr("{h} h", { h: hours }) : "", minutes > 0 ? tr("{m} min", { m: minutes }) : ""];
+    return tr("{duration} before", { duration: parts.filter(Boolean).join(" ") });
   }
   const n = r.daysBefore;
-  const day = n === 0 ? "On the day" : n === 1 ? "The day before" : n % 7 === 0 ? `${plural(n / 7, "week")} before` : `${n} days before`;
+  const day = n === 0 ? tr("On the day") : n === 1 ? tr("The day before") : n % 7 === 0 ? tn(n / 7, "{n} week before", "{n} weeks before") : tn(n, "{n} day before", "{n} days before");
   return `${day} · ${formatTime(r.minute, hour12)}`;
 }
 

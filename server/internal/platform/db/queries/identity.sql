@@ -2,7 +2,7 @@
 SELECT * FROM app_user WHERE id = $1;
 
 -- name: CreateUserWithPassword :one
-INSERT INTO app_user (id, email, password_hash, signup_channel, signup_utm, signup_source) VALUES ($1, $2, $3, $4, $5, $6)
+INSERT INTO app_user (id, email, password_hash, signup_channel, signup_utm, signup_source, site) VALUES ($1, $2, $3, $4, $5, $6, $7)
 RETURNING *;
 
 -- name: SetUserPassword :exec
@@ -126,6 +126,13 @@ DELETE FROM goal_checkin WHERE workspace_id = $1;
 
 -- name: DeleteWorkspaceGoals :exec
 DELETE FROM goal WHERE workspace_id = $1;
+
+-- name: DeleteWorkspaceLifeRecords :exec
+DELETE FROM life_record WHERE workspace_id = $1;
+
+-- name: DeleteWorkspaceLifePhotos :exec
+-- Their objects go with the workspace's prefix (EnqueueWorkspaceBlobDeletion).
+DELETE FROM life_photo WHERE workspace_id = $1;
 
 -- name: DeleteWorkspaceTags :exec
 DELETE FROM tag WHERE workspace_id = $1;

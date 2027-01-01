@@ -2,11 +2,11 @@ import { describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
 import "../../ui/tokens.css";
-import { errorText, type AssistantResult, type AssistantsClient, type ClientInfo, type ConsentRequest, type Decision } from "../../assistants";
+import { errorText, type AssistantResult, type AssistantsClient, type ClientInfo, type ConsentRequest, type Decision, type Sees } from "../../assistants";
 import ConsentPage from "./ConsentPage.svelte";
 
 // The consent page (AI assistants spec §1.2): who asks (a known assistant's name and host, an unknown one's own name with
-// its host and a caution line, an app on this computer), what it will see, the write switch (on), Allow and Cancel,
+// its host and a caution line, an app on this computer), what it will see, Money and Journal (two checkboxes, ADR 0103), the write switch (on), Allow and Cancel,
 // the answer's redirect assigned, "Done — go back to …"; an expired request says so. A fake client and a fake
 // `assign`: the page awaits the server for the request and the answer, nothing else. Roles, names and copy, never geometry.
 
@@ -24,8 +24,11 @@ const SWITCH = "Create and edit tasks";
 const CAUTION = "Only allow apps you trust.";
 const EXPIRED = "This request has expired. Start again from your assistant.";
 
-function setup(o: { client?: ClientInfo; scopes?: string[]; request?: AssistantsClient["request"]; decide?: AssistantsClient["decide"] } = {}) {
-  const request = vi.fn(o.request ?? (async () => ok<ConsentRequest>({ client: o.client ?? CLAUDE, scopes: o.scopes ?? ["tasks:read", "tasks:write"] })));
+/** How a first assistant is offered Money and Journal: both ticked. */
+const FIRST = { money: true, journal: true, shared: false };
+
+function setup(o: { client?: ClientInfo; scopes?: string[]; sees?: Sees & { shared: boolean }; request?: AssistantsClient["request"]; decide?: AssistantsClient["decide"] } = {}) {
+  const request = vi.fn(o.request ?? (async () => ok<ConsentRequest>({ client: o.client ?? CLAUDE, scopes: o.scopes ?? ["tasks:read", "tasks:write"], sees: o.sees ?? FIRST })));
   const decide = vi.fn(o.decide ?? (async (_id: string, _d: Decision) => ok({ redirect: REDIRECT })));
   const client = { request, decide } as unknown as AssistantsClient;
   const assign = vi.fn((_url: string) => {});
@@ -78,7 +81,7 @@ describe("ConsentPage", () => {
   it("Allow sends the switch and the browser's time zone, then sends the browser back and says so", async () => {
     const { decide, assign } = setup();
     await allow().click();
-    expect(decide).toHaveBeenCalledWith(REQUEST, { allow: true, write: true, zone: Intl.DateTimeFormat().resolvedOptions().timeZone });
+    expect(decide).toHaveBeenCalledWith(REQUEST, { allow: true, write: true, sees: { money: true, journal: true }, zone: Intl.DateTimeFormat().resolvedOptions().timeZone });
     await expect.element(page.getByText("Done — go back to Claude.")).toBeVisible();
     expect(assign).toHaveBeenCalledWith(REDIRECT);
     expect(allow().elements()).toHaveLength(0);
@@ -90,6 +93,41 @@ describe("ConsentPage", () => {
     await expect.element(page.getByRole("switch", { name: SWITCH })).not.toBeChecked();
     await allow().click();
     expect(decide).toHaveBeenCalledWith(REQUEST, expect.objectContaining({ allow: true, write: false }));
+  });
+
+  const tick = (name: string) => page.getByRole("checkbox", { name, exact: true });
+  const SHARED = "Money and Journal are the same for every assistant you connect.";
+
+  it("Money and Journal are ticked for a first assistant, and Allow sends what is ticked", async () => {
+    const { decide } = setup();
+    await expect.element(tick("Money")).toBeChecked();
+    await expect.element(tick("Journal")).toBeChecked();
+    await expect.element(tick("Money")).toHaveAccessibleDescription("Your accounts and everything you spend and earn");
+    expect(page.getByText(SHARED).elements()).toHaveLength(0);
+    await page.getByText("Money", { exact: true }).click(); // its words are its label
+    await expect.element(tick("Money")).not.toBeChecked();
+    await allow().click();
+    expect(decide).toHaveBeenCalledWith(REQUEST, expect.objectContaining({ allow: true, sees: { money: false, journal: true } }));
+  });
+
+  it("the two are reached and unticked from the keyboard", async () => {
+    const { decide } = setup();
+    await expect.element(tick("Money")).toBeVisible();
+    (tick("Money").element() as HTMLElement).focus();
+    await userEvent.keyboard(" {Tab}");
+    await expect.element(tick("Journal")).toHaveFocus();
+    await userEvent.keyboard(" ");
+    await allow().click();
+    expect(decide).toHaveBeenCalledWith(REQUEST, expect.objectContaining({ sees: { money: false, journal: false } }));
+  });
+
+  it("with an assistant connected already they start as they are, and the page says they are for every one", async () => {
+    const { decide } = setup({ sees: { money: false, journal: true, shared: true } });
+    await expect.element(page.getByText(SHARED)).toBeVisible();
+    await expect.element(tick("Money")).not.toBeChecked();
+    await expect.element(tick("Journal")).toBeChecked();
+    await allow().click();
+    expect(decide).toHaveBeenCalledWith(REQUEST, expect.objectContaining({ sees: { money: false, journal: true } }));
   });
 
   it("a request that asks only to read offers no switch and allows viewing only", async () => {
@@ -175,7 +213,7 @@ describe("ConsentPage", () => {
 
   it("a request that could not load says why, and Try again asks again; focus stays in the dialog and Esc closes it", async () => {
     let calls = 0;
-    const { onclose } = setup({ request: async () => (++calls === 1 ? { ok: false, code: "offline" } : ok({ client: CLAUDE, scopes: ["tasks:read", "tasks:write"] })) });
+    const { onclose } = setup({ request: async () => (++calls === 1 ? { ok: false, code: "offline" } : ok({ client: CLAUDE, scopes: ["tasks:read", "tasks:write"], sees: FIRST })) });
     await expect.element(page.getByRole("alert")).toHaveTextContent(errorText("offline"));
     await page.getByRole("button", { name: "Try again" }).click();
     await expect.element(heading("Claude")).toHaveFocus();

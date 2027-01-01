@@ -30,6 +30,7 @@ a tunnel whose connector is the only way in sets `TP_TRUSTED_PROXIES=private_ran
 
 ## Files
 
+- `Caddyfile` — **two sites (ADR 0111):** the snippet `(planner)` is what both have; the second site, the snippet `(chill)`, is imported only when Caddy's environment (`/etc/caddy/environment`) says `TP_SECOND_SITE=chill`, and without it the adapted configuration is what it was with one site. Its address is `TP_CHILL_SITE` (and `TP_CHILL_WWW_SITE`), the host in its CSP and redirect `TP_CHILL_HOST`, all `chillplanner.com` by default; the server needs `TP_CHILL_ORIGIN` and `TP_CHILL_MAIL_FROM` with it. `Host` must reach the server as the browser sent it. `test-caddy.sh` tests both states.
 - `Caddyfile` — site address is `{$TP_SITE:todopia.app}`; `test-caddy.sh` uses an `http://` address. `/assets` go out as the build's own Brotli copies (`precompressed br`; `web/scripts/precompress.mjs`, part of `pnpm build`), about 17 % fewer bytes than `encode`, which still serves everything else and a client without Brotli. The CSP's `img-src 'self' https://images.unsplash.com blob: data: {$TP_BLOB_ORIGIN}` lets task covers hotlink Unsplash's renditions (spec task cover F5, F8; Unsplash requires the hotlinked URLs) and the R2 origin serve images; `media-src 'self' blob: {$TP_BLOB_ORIGIN}` and `connect-src 'self' wss://todopia.app {$TP_BLOB_ORIGIN}` let voice notes play and the uploads (XHR PUT to the presigned URL) go to R2 (M5d spec §13). `TP_BLOB_ORIGIN` is Caddy's own environment variable (scheme and host of `TP_BLOB_ENDPOINT`, no path; empty = no extra origin, still a valid CSP): the packaged `caddy.service` loads no environment file, so `bootstrap.sh` adds the drop-in `/etc/systemd/system/caddy.service.d/todopia.conf` (`EnvironmentFile=-/etc/caddy/environment`) and creates that file with an empty `TP_BLOB_ORIGIN=` (never overwritten); set it by hand and `sudo systemctl restart caddy` (`prod.env` is not Caddy's: it is `0640 root:todopia`). `test-caddy.sh` runs Caddy with a sample `TP_BLOB_ORIGIN` (`https://acct.eu.r2.cloudflarestorage.com`) and asserts the three directives. `script-src 'self' 'sha256-…'` (themes spec, Boot) allows the app's one inline script, the theme boot in `web/app/index.html`; the hash covers the script's text between the tags, and `web/src/app/theme-boot.test.ts` fails when the two drift apart (change the script → paste the hash the test prints; it appears twice, see below). **Paddle in the CSP (billing spec §5.5, ADR 0065):** Paddle.js from `https://cdn.paddle.com` (`script-src`; its stylesheets and images under `/paddle/v2/assets/`: `style-src`, `img-src`), the checkout's frame from `https://buy.paddle.com` (inline in our dialog since the billing UI polish) and its error page from `https://cdn.paddle.com` (`frame-src`), and Paddle.js's price and transaction previews from `https://api.paddle.com` (`connect-src`). Sources: Paddle's docs name the script and require the CDN ("Always load Paddle.js directly from `https://cdn.paddle.com/`", https://developer.paddle.com/paddle-js/about/include-paddlejs) but publish no CSP list (neither that page, the overlay checkout guide https://developer.paddle.com/build/checkout/build-overlay-checkout nor the go-live checklist https://developer.paddle.com/build/go-live-checklist/ names one); the other hosts are the production ones the Paddle.js v2 script itself names (`https://cdn.paddle.com/paddle/v2/paddle.js`, read 2026-12-05: `buy.paddle.com` checkout frame, `api.paddle.com` fetch, `cdn.paddle.com/paddle/v2/assets/{css,images}` and `error.html`). **ProfitWell is refused on purpose:** in production `Paddle.Initialize` appends `https://public.profitwell.com/js/profitwell.js` (Retain's tracking script) to `<head>`; the CSP blocks it and the console shows that refusal — do not allow the host: we use no Retain, and it would load third-party tracking into the app. **The checkout's frame is sized by our sheet, not Paddle's inline styles:** since the billing UI polish
 (`docs/specs/2026-12-05-billing-ui-polish.md`) the checkout is Paddle.js's **inline** mode inside our own dialog (the
 same `buy.paddle.com` frame, no new host); Paddle.js v2 gives the inline iframe (`iframe.paddle-frame-inline`) its
@@ -66,7 +67,7 @@ loader (`.paddle-loader`), so their rules are gone. The class name is Paddle.js'
   todopia server over loopback (`TP_UMAMI_URL=http://127.0.0.1:3000` and `TP_UMAMI_WEBSITE_ID` in `prod.env`).
 - `todopia-prune.service` / `.timer` — daily 03:30 (+15m random, `Persistent=true`) `worker prune` (oneshot, `User=todopia`; keeps `changes` 30 days, `applied_mutation` 365 days, drops expired sessions and expired email tokens); installed and enabled by `bootstrap.sh`.
 - `todopia-trash-purge.service` / `.timer` — daily 04:00 (+15m random, `Persistent=true`) `worker trash-purge` (oneshot, same hardening as prune; purges trash batches deleted more than 30 days ago through the sync engine, one transaction per workspace, ADR 0016); installed and enabled by `bootstrap.sh`. `prune` stays its own job. A host bootstrapped before this unit existed gets the timer only by re-running `bootstrap.sh`, which is idempotent and safe to repeat.
-- `todopia-attachment-gc.service` / `.timer` — daily 04:30 (+15m random, `Persistent=true`) `worker attachment-gc` (oneshot, same hardening; purges the attachments unreferenced, or never uploaded, for more than 30 days through the sync engine, which enqueues their objects for the server's deletion loop, M5d ADR 0022); installed and enabled by `bootstrap.sh`, re-run it on a host that predates the unit. The objects themselves are deleted by the server's loop (`sync/attachments`), or by `worker blob-sweep` while the server is down.
+- `todopia-attachment-gc.service` / `.timer` — daily 04:30 (+15m random, `Persistent=true`) `worker attachment-gc` (oneshot, same hardening; purges the attachments unreferenced, or never uploaded, for more than 30 days through the sync engine, and the life pages' photos no record has mentioned for as long, ADR 0096, which enqueues their objects for the server's deletion loop, M5d ADR 0022); installed and enabled by `bootstrap.sh`, re-run it on a host that predates the unit. The objects themselves are deleted by the server's loop (`sync/attachments`), or by `worker blob-sweep` while the server is down.
 - `todopia-backup.service` / `.timer` — daily 03:00 (+15m random, `Persistent=true`), before prune at 03:30; oneshot as root (it runs `sudo -u postgres pg_dump` and reads the 0600 env file) running `/usr/local/lib/todopia/backup.sh`: `pg_dump -Fc todopia` to a temp file, `rclone copyto` to `r2:$BACKUP_BUCKET/db/todopia-YYYYMMDDTHHMMSSZ.dump`, `rclone delete --min-age 30d`, then a Better Stack heartbeat (`BETTERSTACK_HEARTBEAT_URL`, empty = skipped) only after all three succeeded. Installed and enabled by `bootstrap.sh`.
 - `backup.sh`, `restore-drill.sh` — installed by `bootstrap.sh` to `/usr/local/lib/todopia/` (root, 0755). `backup.sh` also dumps Umami's database, when it exists, to `r2:$BACKUP_BUCKET/umami/` (30 days); the heartbeat follows both dumps. `restore-drill.sh` fetches the newest dump, restores it into `todopia_restore_check`, prints `count(*)` of `app_user` and the newest `workspace.last_sync_id`, and drops the database (also on failure). Run it by hand: `sudo /usr/local/lib/todopia/restore-drill.sh`.
 - `backup.env.example` — placeholders only; `bootstrap.sh` creates `/etc/todopia/backup.env` (0600 root) from it once and never overwrites it. rclone has no config file: the `r2` remote comes from the `RCLONE_CONFIG_R2_*` variables (Cloudflare R2 S3 endpoint and a key scoped to the backup bucket), `BACKUP_BUCKET` names the bucket. `RCLONE_CONFIG_R2_NO_HEAD=true` is required with rclone 1.60: after an upload it HEADs the object with `?versionId=`, which R2 answers 501, so every copy failed once and passed only on a retry (R2 already verifies the upload's `Content-MD5`).
@@ -182,4 +183,44 @@ raise `B` accordingly. (A workspace epoch would make this automatic; see
 ## Prerequisite
 
 DNS: A records for `todopia.app` and `www.todopia.app` must point at the server before
-Caddy can obtain certificates. 
+Caddy can obtain certificates.
+
+## Dodo Payments
+
+The till of the second site (ADR 0113). Nothing of it is done by a script: the steps are the owner's, in Dodo's dashboard.
+
+1. **Products**, in live mode, under Chill Planner's brand, each a one-time payment in USD with "tax inclusive" on, no
+   discount and no purchasing power parity:
+
+   | Product | Price | Setting |
+   |---|---|---|
+   | Chill | $9.99 | `TP_DODO_PRODUCT_CHILL` |
+   | The full version, 1 year | $29 | `TP_DODO_PRODUCT_YEAR` |
+   | The full version, for good | "Pay what you want", minimum $10 | `TP_DODO_PRODUCT_FULL` |
+
+   The server sets the third one's price for each checkout. It compares all three with its own prices when it starts; a
+   difference is logged at Error ("Dodo's till stays shut") and Chill Planner sells nothing until it is right and the
+   server was restarted.
+2. **The website** chillplanner.com has to be approved for live payments (Dodo → the brand's website).
+3. **An API key** of live mode with the right to write: `TP_DODO_API_KEY`.
+4. **A webhook**, a new one beside any other: `https://todopia.app/api/billing/dodo/webhook` with the events
+   `payment.succeeded`, `refund.succeeded`, `dispute.lost`, `dispute.accepted`. The address is todopia's on purpose: both
+   sites are one server, and it works before chillplanner.com's DNS leads here. Its secret: `TP_DODO_WEBHOOK_SECRET`.
+5. `TP_DODO_MODE=live`, then a restart. `curl -s https://chillplanner.com/api/billing/offer` answers with `"chill"` when the
+   till is open, `404` when it is not.
+
+**Missed events:** Dodo retries a webhook that failed. For one that never came: `worker dodo-payments --id pay_…`, or
+`--days 3` for every payment of the brand; what is known already changes nothing. A missed refund shows in its payment.
+
+**The old Chill Planner server** keeps its own products, key and webhook until the switch. Dodo sends every event of the
+business to every webhook: this server acknowledges the old products' events and keeps nothing of their payments; the old one
+does the same with these. At the switch (DNS of chillplanner.com) only new sales move. Keep the old server, or at least its
+database, until its buyers have accounts here: a refund or a dispute of an old payment is known to it alone.
+
+**The CSP** of Chill Planner's host allows Dodo and not Paddle, todopia's the reverse (the last arguments of `import planner` in
+the Caddyfile; `test-caddy.sh`): the form's frame and the wallet script come from `*.dodopayments.com`, the wallet buttons
+need `pay.google.com` and `applepay.cdn-apple.com`. Dodo publishes no list; these are the hosts its library names
+(`dodopayments-checkout` 2.3.0) and the ones the earlier site used.
+
+**On a stand:** `TP_DODO_MODE=test` with a test key and test products. No webhook reaches a laptop: `worker dodo-payments --id`
+reads the payment instead.

@@ -3,7 +3,8 @@ import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
 import "../../ui/tokens.css";
 import type { Commands } from "../../commands";
-import { TOUR_SCENES } from "./scenes";
+import TourPiece from "../../../../test/TourPiece.svelte";
+import { CHILL_SCENES, TOUR_SCENES, type Piece } from "./scenes";
 import WelcomeTour from "./WelcomeTour.svelte";
 
 // The welcome tour (onboarding spec §3): tabs over the live demo playing one scene after another, and every way of closing it
@@ -11,12 +12,12 @@ import WelcomeTour from "./WelcomeTour.svelte";
 
 afterEach(() => vi.unstubAllGlobals());
 
-async function setup({ width = 1280, available = () => true, theme = "dark" }: { width?: number; available?: (id: string) => boolean; theme?: string } = {}) {
+async function setup({ width = 1280, available = () => true, theme = "dark", chill = false, money = async () => ({ component: TourPiece as unknown as Piece["component"], props: { sum: "$214 left" } }) }: { width?: number; available?: (id: string) => boolean; theme?: string; chill?: boolean; money?: () => Promise<Piece> } = {}) {
   await page.viewport(width, 800);
   const runs: string[] = [];
   const onclose = vi.fn(() => runs.push("close"));
-  const commands = { run: vi.fn((id: string) => (runs.push(id), "ran")), available } as unknown as Commands;
-  render(WelcomeTour, { props: { commands, theme, onclose } });
+  const commands = { run: vi.fn((id: string, args?: object) => (runs.push(args ? `${id} ${JSON.stringify(args)}` : id), "ran")), available } as unknown as Commands;
+  render(WelcomeTour, { props: { commands, theme, onclose, ...(chill && { tour: CHILL_SCENES, money }) } });
   await expect.element(page.getByRole("dialog", { name: "Welcome to todopia" })).toBeVisible();
   return { runs };
 }
@@ -25,6 +26,7 @@ const tabs = () => [...document.querySelectorAll<HTMLElement>("[data-tour-tab]")
 const current = () => document.querySelector<HTMLElement>('[data-tour-tab][aria-selected="true"]')!.dataset.tourTab;
 const frame = (id: string) => document.querySelector<HTMLIFrameElement>(`[data-tour-frame="${id}"]`);
 const onStage = () => document.querySelector<HTMLIFrameElement>("[data-tour-frame].on")?.dataset.tourFrame;
+const onStageAny = () => document.querySelector<HTMLElement>("[data-tour-frame].on")?.dataset.tourFrame;
 const playing = () => document.querySelector(".tour.playing") !== null;
 const button = (name: string) => page.getByRole("button", { name, exact: true });
 const step = () => document.querySelector(".steps .now")!.textContent!.trim();
@@ -153,5 +155,56 @@ describe("WelcomeTour", () => {
     await new Promise((r) => setTimeout(r, 200));
     expect(playing()).toBe(false);
     expect(document.querySelector(".steps.calm")).not.toBeNull();
+  });
+
+  // On Chill Planner (ADR 0111): its own four scenes, led by the tour where a scene does not say where it is.
+  const fast = (run: () => Promise<void>) => async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    try {
+      await run();
+    } finally {
+      vi.useRealTimers();
+    }
+  };
+
+  it("on Chill Planner: Today, a theme, money and the calendar, and no picture of todopia's first scene", async () => {
+    await setup({ chill: true, theme: "light" });
+    expect(tabs().map((t) => t.dataset.tourTab)).toEqual(["today", "themes", "money", "plan"]);
+    expect(frame("today")!.getAttribute("src")).toBe("/chill/day/#lang=en&theme=light");
+    expect(document.querySelector(".poster")).toBeNull();
+    for (const name of ["Connect Google Calendar", "Import from TickTick", "Import from Todoist"]) expect(button(name).query()).toBeNull();
+  });
+
+  it(
+    "the themes are tried on one with each step, then the month's money stands there, and the tour goes on",
+    fast(async () => {
+      await setup({ chill: true });
+      tabs().find((t) => t.dataset.tourTab === "themes")!.click();
+      await vi.advanceTimersByTimeAsync(0);
+      const told: unknown[] = [];
+      frame("themes")!.contentWindow!.postMessage = ((data: unknown) => void told.push(data)) as Window["postMessage"];
+      say("themes", { ready: true });
+      await vi.advanceTimersByTimeAsync(3200);
+      expect(step()).toBe("The whole planner wears it.");
+      await vi.advanceTimersByTimeAsync(3000);
+      expect(told).toEqual([{ theme: "blossom" }, { theme: "lavender" }, { theme: "nordic" }]); // and never "play"
+      await vi.advanceTimersByTimeAsync(3000);
+      filled();
+      await vi.advanceTimersByTimeAsync(200);
+      expect(current()).toBe("money");
+      expect(document.querySelector('[data-tour-frame="money"].on')!.textContent).toContain("$214 left");
+      expect(document.querySelector<HTMLElement>('[data-tour-frame="money"]')!.inert).toBe(true);
+    }),
+  );
+
+  it("a theme is chosen for real in Settings; a piece that does not load stops nothing", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const f = await setup({ chill: true, money: () => Promise.reject(new Error("offline")) });
+    tabs().find((t) => t.dataset.tourTab === "money")!.click();
+    await expect.poll(onStageAny).toBe("money");
+    error.mockRestore();
+    tabs().find((t) => t.dataset.tourTab === "themes")!.click();
+    await button("Choose a theme").click();
+    expect(f.runs).toEqual(["onboarding.done", "close", 'nav.settingsSection {"section":"appearance"}']);
   });
 });

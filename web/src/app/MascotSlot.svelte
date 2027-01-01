@@ -4,6 +4,7 @@
   // (owner 2026-12-23). Mascot off, or no 3D on this device: the logo, and the chunk is never loaded or is unmounted (its
   // engine is disposed). `play()` (the `mascot.play` command) loads it first if needed.
   import { tick } from "svelte";
+  import { site } from "../lib/core/site";
   import type { MascotLightingChoice } from "../lib/model/settings";
   import type { AppIconStyle } from "../lib/ui/theme-icon";
   import { themeMascotIconUrl } from "../lib/ui/themes/catalog";
@@ -38,7 +39,7 @@
   let fallback = $state(false);
   let reported = false;
   const is3d = $derived(on && (still || !fallback));
-  const logoSrc = $derived(is3d ? `/landing/bar-${theme}.webp` : themeMascotIconUrl(theme, iconStyle));
+  const logoSrc = $derived(site.mark ? site.mark.icon : is3d ? `/landing/bar-${theme}.webp` : themeMascotIconUrl(theme, iconStyle));
 
   function ensure(): Promise<void> {
     return load().then(

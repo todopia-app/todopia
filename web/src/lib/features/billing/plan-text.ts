@@ -1,3 +1,5 @@
+import { t, tn } from "../../core/i18n";
+import { site, type Site } from "../../core/site";
 import type { CheckoutPlan } from "../../commands";
 import { Plan, type Access } from "../../sync";
 
@@ -10,9 +12,9 @@ export function chipOf(a: Access): { label: string; days: string; tip: string; c
   if (!a.billing || a.plan !== Plan.TRIAL || a.trialDaysLeft === null) return null;
   const n = a.trialDaysLeft;
   return {
-    label: `Keep Pro · ${n}d`,
-    days: `${n}d`,
-    tip: `${n} ${n === 1 ? "day" : "days"} left in your trial`,
+    label: t("Keep Pro · {n}d", { n }),
+    days: t("{n}d", { n }),
+    tip: tn(n, "{n} day left in your trial", "{n} days left in your trial"),
     command: "billing.open",
   };
 }
@@ -21,9 +23,11 @@ export function chipOf(a: Access): { label: string; days: string; tip: string; c
  * The banner's sentence (billing spec §5.4): an ended trial or year says so; any other plan whose access has ended (a
  * refunded Lifetime) says "Your access has ended."; the rest is the same.
  */
-export function endedLine(a: Access): string {
-  const head = a.plan === Plan.TRIAL ? "Your trial has ended." : a.plan === Plan.YEAR_PASS ? "Your year has ended." : "Your access has ended.";
-  return `${head} Your data is safe — everything stays readable and exportable. Choose a plan to keep editing.`;
+export function endedLine(a: Access, s: Pick<Site, "codeOnly"> = site): string {
+  // Where one pays first there was no trial (ADR 0111).
+  if (s.codeOnly && a.plan === Plan.TRIAL) return t("Look around. To start writing, choose a plan.");
+  const head = a.plan === Plan.TRIAL ? t("Your trial has ended.") : a.plan === Plan.YEAR_PASS ? t("Your year has ended.") : t("Your access has ended.");
+  return `${head} ${t("Your data is safe — everything stays readable and exportable. Choose a plan to keep editing.")}`;
 }
 
 /** The banner shows while billing is on and editing is paused. */
@@ -32,9 +36,11 @@ export const showsBanner = (a: Access): boolean => a.billing && !a.canEdit;
 /** The banner's line for edits held on this device (the engine's `held`), or none. */
 export function heldLine(held: number): string | null {
   if (held <= 0) return null;
-  return held === 1
-    ? "1 change on this device is waiting and will sync when you choose a plan."
-    : `${held} changes on this device are waiting and will sync when you choose a plan.`;
+  return tn(
+    held,
+    "{n} change on this device is waiting and will sync when you choose a plan.",
+    "{n} changes on this device are waiting and will sync when you choose a plan.",
+  );
 }
 
 // The account menu's plan row's icons, one per state (owner 2026-12-22): here in the bar's chunk, not in the shell's
@@ -51,11 +57,12 @@ const INFINITY = '<path d="M6 16c5 0 7-8 12-8a4 4 0 0 1 0 8c-5 0-7-8-12-8a4 4 0 
  */
 export function accountPlan(a: Access): { label: string; mark?: string; icon: string } | undefined {
   if (!a.billing) return undefined;
-  if (!a.canEdit) return { label: "Plan ended", icon: PAUSE };
-  if (a.plan === Plan.LIFETIME) return { label: "Lifetime", mark: "PRO", icon: INFINITY };
-  if (a.plan === Plan.YEAR_PASS) return { label: "Year pass", mark: "PRO", icon: AWARD };
+  if (!a.canEdit) return { label: t("Plan ended"), icon: PAUSE };
+  if (a.plan === Plan.LIFETIME) return { label: t("Lifetime"), mark: "PRO", icon: INFINITY };
+  if (a.level === "chill" || a.plan === Plan.CHILL) return { label: "Chill", icon: INFINITY };
+  if (a.plan === Plan.YEAR_PASS) return { label: t("Year pass"), mark: "PRO", icon: AWARD };
   const n = a.trialDaysLeft;
-  return a.plan === Plan.TRIAL && n !== null ? { label: `Trial · ${n} ${n === 1 ? "day" : "days"} left`, icon: CLOCK } : undefined;
+  return a.plan === Plan.TRIAL && n !== null ? { label: `${t("Trial")} · ${tn(n, "{n} day left", "{n} days left")}`, icon: CLOCK } : undefined;
 }
 
 /**
@@ -66,5 +73,5 @@ export function accountPlan(a: Access): { label: string; mark?: string; icon: st
  */
 export function planOf(raw: string | null | undefined): CheckoutPlan | undefined {
   if (raw === "pro" || raw === "pro-yearly" || raw === "pro-monthly") return "year-pass";
-  return raw === "lifetime" || raw === "year-pass" ? raw : undefined;
+  return raw === "lifetime" || raw === "year-pass" || raw === "chill" ? raw : undefined;
 }

@@ -1,7 +1,8 @@
 <script lang="ts">
+  import { t } from "../lib/core/i18n";
   import type { AuthClient } from "../lib/auth";
   import type { CalendarView, Commands, SettingsSection, SidebarView } from "../lib/commands";
-  import type { MascotLightingChoice } from "../lib/model/settings";
+  import { preferences, type MascotLightingChoice } from "../lib/model/settings";
   import type { ThemeChoice } from "../lib/ui";
   import type { AppIconStyle } from "../lib/ui/theme-icon";
   import type { Account } from "../lib/model/account.svelte";
@@ -74,22 +75,22 @@
      each other), loaded when it shows. -->
 {#snippet plan()}
   {#await loadBillingUi()}
-    <p class="note" role="status">Loading…</p>
+    <p class="note" role="status">{t("Loading…")}</p>
   {:then { PlanSection }}
     <PlanSection {access} {commands} />
   {:catch}
-    <p class="note" role="alert">Plan could not load.</p>
+    <p class="note" role="alert">{t("Plan could not load.")}</p>
   {/await}
 {/snippet}
 
 <!-- Settings → AI assistants (AI assistants spec §1.1, §6): `features/assistants`' section, handed in the same way. -->
 {#snippet assistants()}
   {#await loadAssistantsUi()}
-    <p class="note" role="status">Loading…</p>
+    <p class="note" role="status">{t("Loading…")}</p>
   {:then { AssistantsSection }}
-    <AssistantsSection {commands} />
+    <AssistantsSection {commands} sees={preferences(account.engine!, account.account?.userId).assistantsSee} />
   {:catch}
-    <p class="note" role="alert">AI assistants could not load.</p>
+    <p class="note" role="alert">{t("AI assistants could not load.")}</p>
   {/await}
 {/snippet}
 
@@ -103,11 +104,11 @@
 {#if settings}
   <settings.SettingsScreen {account} {auth} {commands} {notifications} {calendar} {view} {section} {onsection} {themeChoice} {systemDark} {onpreviewtheme} {dialog} {onclosedialog} billing={access.current.billing} {plan} {assistants} {mascotPreview} />
 {:else}
-  <Dialog title="Settings" size="xl" height="40rem" sheet dataAttrs={{ "data-settings": "" }} onclose={() => commands.run("nav.home")}>
+  <Dialog title={t("Settings")} size="xl" height="40rem" sheet dataAttrs={{ "data-settings": "" }} onclose={() => commands.run("nav.home")}>
     {#if failed}
-      <p role="alert" class="note">Settings could not load.</p>
+      <p role="alert" class="note">{t("Settings could not load.")}</p>
     {:else}
-      <p role="status" class="note">Loading…</p>
+      <p role="status" class="note">{t("Loading…")}</p>
     {/if}
   </Dialog>
 {/if}

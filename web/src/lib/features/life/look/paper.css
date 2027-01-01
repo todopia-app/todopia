@@ -1,0 +1,833 @@
+/*
+ * Paper: a naturalist's notebook. Ruled ivory pages, hairlines of ink where other themes have shadows, square corners,
+ * washi tape, watercolour washes, and red ochre as the second ink of an old printed book.
+ */
+:root[data-theme="paper"] .life,
+:root[data-theme="paper"] .pp {
+  --pen: #2b231b;
+  --hair: rgb(43 35 27 / 0.62);
+  --faint: rgb(43 35 27 / 0.24);
+  --leaf: #fcf6e8;
+  --ochre: #9a4128;
+  --tape-rose: #ecc1b4;
+  --tape-sage: #c6d3ae;
+  --tape-sky: #b6d0d6;
+  --tape-straw: #eed699;
+  --life-accent: #2b231b;
+  --life-on-accent: #fcf6e8;
+  --life-accent-ink: #9a4128;
+  --life-serif: "Literata Variable", Georgia, serif;
+}
+
+:root[data-theme="paper"] .life {
+  --life-page: repeating-linear-gradient(180deg, transparent 0 31px, rgb(92 120 140 / 0.13) 31px 32px), linear-gradient(180deg, #f6eedc, #f1e7d1);
+  --nav-ground: #fbf4e4;
+  --nav-lit-ink: #fcf6e8;
+  --nav-today: #9a4128;
+  --nav-calendar: #41607f;
+  --nav-goals: #55703a;
+  --nav-journal: #6c5389;
+  --nav-library: #875628;
+  --nav-money: #3d7063;
+  --nav-vision: #b04f33;
+  --nav-notes: #8c6812;
+  --nav-reset: #4d5c94;
+  --nav-trophies: #9a4128;
+  --nav-areas: #33707c;
+}
+
+:root[data-theme="paper"] .life .rail {
+  border: 1px solid var(--hair);
+  border-radius: 0;
+}
+
+:root[data-theme="paper"] .life .rail .jot i,
+:root[data-theme="paper"] .life nav.bar .jot,
+:root[data-theme="paper"] .life :is(.rail, .bar) .place i,
+:root[data-theme="paper"] .life nav.bar button i {
+  border-radius: 1px;
+}
+
+:root[data-theme="paper"] .life :is(.rail, .bar) .on:not(.sub) i {
+  box-shadow: 2px 2px 0 rgb(43 35 27 / 0.22);
+}
+
+:root[data-theme="paper"] .life nav.bar {
+  box-shadow: 0 -1px 0 var(--hair);
+}
+
+/* ---------- Pieces ---------- */
+
+:root[data-theme="paper"] .pp.pp {
+  --card: var(--leaf);
+  --row: #f0e5cd;
+  --row2: #f6eedb;
+  --line: rgb(43 35 27 / 0.22);
+  --mut: #655646;
+  --good: #55703a;
+  --sh: 0 0 0 1px var(--hair);
+
+  h1,
+  h2,
+  .lib .now b,
+  .goal h3,
+  .note h3,
+  .plan h3 {
+    font-weight: 480;
+    letter-spacing: -0.02em;
+  }
+
+  .phead h1 {
+    font-weight: 440;
+  }
+
+  .phead small {
+    font-style: italic;
+    color: var(--ochre);
+  }
+
+  .card,
+  .hero,
+  .menu,
+  .modal,
+  .toast,
+  .timer,
+  .btn,
+  .pour,
+  .chip,
+  .chip.lg,
+  .pill,
+  .seg,
+  .seg button,
+  .scrub,
+  .rnd,
+  .ib,
+  .x,
+  .tm,
+  .minus,
+  .stp button,
+  .gprog span button,
+  .menu > button,
+  .picks:not(.sw) button,
+  .scs button,
+  .pv,
+  .nf button,
+  .toast button,
+  .sched .open,
+  .lath span,
+  .hov,
+  .habit,
+  .task,
+  .plantnew,
+  .bed,
+  .frz,
+  .frz i,
+  .qi,
+  .pw > div,
+  .pw span,
+  .pw button,
+  .moods button,
+  .rec button,
+  .mcg button,
+  .mcg span,
+  .nsg i,
+  .bars i,
+  .gi,
+  .lvi,
+  .txs i,
+  .bud > i,
+  .ev,
+  .hm i,
+  .bar,
+  .bar i,
+  .pol,
+  .vi,
+  .ck,
+  .o,
+  .ms li i,
+  .spark i,
+  .steps i,
+  .ph {
+    border-radius: 1px;
+  }
+
+  .hero {
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  /* Strips of tape hold some of the pages. */
+  .habits::before,
+  .top3::before,
+  .bal::before,
+  .heat::before,
+  .visw::before,
+  .jm::before,
+  .mc::before,
+  .spent::before,
+  .m6::before,
+  .note:nth-child(3n + 1)::before,
+  .goal::before,
+  .rs.card::before,
+  .tsh::before {
+    content: "";
+    position: absolute;
+    z-index: 3;
+    top: -9px;
+    left: calc(50% - 42px);
+    width: 84px;
+    height: 19px;
+    pointer-events: none;
+    rotate: -1.6deg;
+    background: repeating-linear-gradient(115deg, rgb(255 255 255 / 0.34) 0 4px, transparent 4px 10px), var(--tape, var(--tape-sage));
+    clip-path: polygon(0 0, 100% 0, 98.5% 25%, 100% 50%, 98.5% 75%, 100% 100%, 0 100%, 1.5% 75%, 0 50%, 1.5% 25%);
+    opacity: 0.94;
+  }
+
+  .top3,
+  .m6,
+  .mc {
+    --tape: var(--tape-sky);
+  }
+
+  .bal,
+  .visw,
+  .spent {
+    --tape: var(--tape-rose);
+  }
+
+  .heat,
+  .jm,
+  .tsh {
+    --tape: var(--tape-straw);
+  }
+
+  .goal,
+  .note {
+    --tape: color-mix(in srgb, var(--c), var(--leaf) 55%);
+  }
+
+  /* In columns nothing may stick out at the top: it would land under the card before. */
+  .note:nth-child(3n + 1)::before {
+    top: 0;
+    height: 11px;
+    rotate: none;
+  }
+
+  .goal::before {
+    left: 26px;
+    rotate: 1.4deg;
+  }
+
+  .btn {
+    background: var(--pen);
+    color: var(--leaf);
+    box-shadow: 2px 2px 0 rgb(43 35 27 / 0.2);
+  }
+
+  .btn.ghost2 {
+    color: var(--pen);
+    background: var(--leaf);
+    box-shadow: 0 0 0 1px var(--hair);
+  }
+
+  .chip {
+    box-shadow: 0 0 0 1px var(--hair);
+  }
+
+  .seg {
+    padding: 0;
+    background: none;
+    box-shadow: 0 0 0 1px var(--hair);
+  }
+
+  .seg .on {
+    color: var(--leaf);
+    background: var(--pen);
+    box-shadow: none;
+  }
+
+  .rnd {
+    border-color: var(--hair);
+  }
+
+  .rnd:hover {
+    transform: none;
+    background: var(--row);
+  }
+
+  .rnd.w,
+  .rnd.d {
+    color: var(--pen);
+    background: var(--leaf);
+    border: 1px solid var(--hair);
+    box-shadow: none;
+  }
+
+  input:not([type="range"], [type="checkbox"]),
+  select,
+  textarea {
+    border-radius: 0;
+    border-color: transparent transparent var(--hair);
+    background: #f7efdc;
+  }
+
+  input:not([type="range"]):focus,
+  select:focus,
+  textarea:focus {
+    border-color: var(--ochre);
+    box-shadow: 0 1px 0 var(--ochre);
+  }
+
+  :is(.quick, .ned, .vi) :is(input, textarea),
+  .wedit input {
+    background: none;
+  }
+
+  .nf label input {
+    border-radius: 0 !important;
+  }
+
+  .nf .on {
+    color: var(--leaf);
+    background: var(--pen);
+  }
+
+  input[type="range"]::-webkit-slider-runnable-track {
+    height: 3px;
+    border-radius: 0;
+    background: linear-gradient(90deg, var(--pen) var(--p), rgb(43 35 27 / 0.25) var(--p));
+  }
+
+  input[type="range"]::-webkit-slider-thumb {
+    width: 12px;
+    height: 20px;
+    margin-top: -9px;
+    border: 1px solid var(--pen);
+    border-radius: 1px;
+    background: var(--leaf);
+    box-shadow: none;
+  }
+
+  .bar {
+    background: rgb(43 35 27 / 0.1);
+  }
+
+  .menu,
+  .modal,
+  .toast,
+  .timer {
+    background: var(--leaf);
+    backdrop-filter: none;
+    box-shadow: 0 0 0 1px var(--pen), inset 0 0 0 4px var(--leaf), inset 0 0 0 5px var(--faint), 6px 7px 0 rgb(43 35 27 / 0.16);
+  }
+
+  .veil {
+    background: rgb(236 226 204 / 0.72);
+  }
+
+  .lvi {
+    color: var(--leaf);
+    background: var(--ochre);
+    box-shadow: 4px 4px 0 rgb(43 35 27 / 0.2);
+  }
+
+  .timer button {
+    border-radius: 1px;
+  }
+
+  /* ---------- Drawn with a pen: every small picture gets an outline ---------- */
+
+  .petal,
+  .trip > svg :is(path, circle, ellipse, rect):not([stroke]),
+  .scs svg :is(path, circle, ellipse, rect):not([stroke]) {
+    stroke: var(--pen);
+    stroke-width: 1.5;
+    stroke-linejoin: round;
+  }
+
+  .lib :is(.plant, .lampy) :is(path, circle, ellipse, rect):not([stroke], .cglow) {
+    stroke: var(--pen);
+    stroke-width: 1.3;
+    stroke-linejoin: round;
+  }
+
+  .trip > svg :is(path, circle, ellipse, rect):not([stroke]),
+  .scs svg :is(path, circle, ellipse, rect):not([stroke]) {
+    stroke-width: 0.75;
+  }
+
+  /* ---------- Today ---------- */
+
+  .scrub {
+    color: var(--pen);
+    background: rgb(252 246 232 / 0.86);
+    backdrop-filter: none;
+    box-shadow: 0 0 0 1px var(--hair);
+  }
+
+  .scrub input[type="range"]::-webkit-slider-runnable-track {
+    height: 7px;
+    background: linear-gradient(90deg, #e6b3ab, #9cc6d2 28%, #efcf7c 58%, #d98a6a 74%, #3f4a80);
+    box-shadow: 0 0 0 1px var(--hair);
+  }
+
+  .scrub input[type="range"]::-webkit-slider-thumb {
+    margin-top: -7px;
+    border: 1px solid var(--pen);
+    background: var(--leaf);
+    box-shadow: none;
+  }
+
+  .pill {
+    color: var(--pen);
+    background: rgb(252 246 232 / 0.9);
+    backdrop-filter: none;
+    box-shadow: 0 0 0 1px var(--hair);
+  }
+
+  /* Habits: plates with a wash that rises. */
+  .habit {
+    --fill: color-mix(in srgb, var(--c), #fdf6e6 58%);
+  }
+
+  .hbg {
+    background: #fdf8ec;
+    box-shadow: inset 0 0 0 1px var(--hair);
+  }
+
+  /* The wash lies over the frame of the plate. */
+  .hbg::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border: 1px solid var(--hair);
+  }
+
+  .habit:hover .hbg {
+    box-shadow: inset 0 0 0 1px var(--pen), 3px 3px 0 color-mix(in srgb, var(--c), transparent 55%);
+  }
+
+  .fill {
+    background: linear-gradient(180deg, color-mix(in srgb, var(--c), #fdf6e6 46%), var(--fill) 14%, color-mix(in srgb, var(--c), #fdf6e6 66%));
+  }
+
+  .glow {
+    display: none;
+  }
+
+  .hb span {
+    color: #57483a;
+  }
+
+  .wk i {
+    border-radius: 0;
+    background: none;
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c), var(--pen) 40%);
+  }
+
+  .wk .y {
+    background: color-mix(in srgb, var(--c), var(--pen) 26%);
+  }
+
+  .done .ic {
+    background: color-mix(in srgb, var(--c), var(--pen) 48%);
+  }
+
+  .bed {
+    background: repeating-linear-gradient(135deg, transparent 0 7px, rgb(43 35 27 / 0.06) 7px 8px);
+    box-shadow: inset 0 0 0 1px var(--faint);
+  }
+
+  .plantnew,
+  .task.new,
+  .task.waiting {
+    border: 1px dashed var(--hair);
+  }
+
+  .task,
+  .task.done {
+    background: none;
+    border-bottom: 1px solid var(--faint);
+  }
+
+  .task.first:not(.done) {
+    color: var(--pen);
+    background: linear-gradient(100deg, transparent 1%, #f3dc93 3% 97%, transparent 99%);
+    box-shadow: none;
+  }
+
+  .moods .on {
+    background: none;
+    box-shadow: inset 0 0 0 1px var(--hair);
+  }
+
+  /* The painted cards are plates with a white margin. */
+  .trip::before,
+  .sched::before,
+  .sleep0::before {
+    content: "";
+    position: absolute;
+    z-index: 1;
+    inset: 0;
+    pointer-events: none;
+    border: 7px solid var(--leaf);
+    outline: 1px solid var(--faint);
+    outline-offset: -8px;
+  }
+
+  /* The day as one long wash. */
+  .sched {
+    color: var(--pen);
+    background:
+      radial-gradient(26% 52% at 65% 72%, rgb(244 190 110 / 0.9), rgb(244 190 110 / 0) 74%),
+      linear-gradient(180deg, transparent 40%, rgb(253 246 230 / 0.6) 82%),
+      linear-gradient(90deg, #f3cfc4, #d5dfd8 14%, #a9cdd6 34%, #d9dcc0 50%, #ecc79a 60%, #c793a0 72%, #6e6b9c 84%, #38427a 96%);
+  }
+
+  .hill {
+    overflow: visible;
+  }
+
+  .hill path {
+    stroke: var(--pen);
+    stroke-width: 1.5;
+    vector-effect: non-scaling-stroke;
+  }
+
+  .hill stop:nth-child(1) {
+    stop-color: #c3cf97;
+  }
+
+  .hill stop:nth-child(2) {
+    stop-color: #b2c485;
+  }
+
+  .hill stop:nth-child(3) {
+    stop-color: #cdb577;
+  }
+
+  .hill stop:nth-child(4) {
+    stop-color: #7a7c8c;
+  }
+
+  .hill stop:nth-child(5) {
+    stop-color: #414b6e;
+  }
+
+  .arc path {
+    stroke: var(--pen);
+    stroke-opacity: 0.6;
+  }
+
+  .tix span {
+    bottom: 13px;
+    color: var(--pen);
+    padding: 0 4px;
+    background: rgb(252 246 232 / 0.86);
+    text-shadow: none;
+  }
+
+  .tix span::before {
+    background: var(--pen);
+  }
+
+  .sched .open {
+    color: var(--pen);
+    background: var(--leaf);
+    box-shadow: 0 0 0 1px var(--hair);
+  }
+
+  .sched .open:hover {
+    background: var(--row);
+  }
+
+  .ev,
+  .ev.past {
+    color: var(--pen);
+    background: var(--leaf);
+    box-shadow: 0 0 0 1px var(--hair), 3px 3px 0 rgb(43 35 27 / 0.14);
+  }
+
+  .ev small {
+    color: #655646;
+  }
+
+  .o {
+    border: 1px solid var(--pen);
+  }
+
+  .sched .clear {
+    color: var(--pen);
+  }
+
+  .hov {
+    color: var(--leaf);
+    background: var(--pen);
+    backdrop-filter: none;
+  }
+
+  .hov.on {
+    color: var(--pen);
+    background: var(--leaf);
+    box-shadow: 0 0 0 1px var(--pen);
+  }
+
+  /* Water: a study of a glass. */
+  .water {
+    color: var(--pen);
+    background: radial-gradient(74% 46% at 52% 66%, rgb(142 189 209 / 0.55), rgb(142 189 209 / 0.28) 62%, transparent 74%), var(--leaf);
+  }
+
+  .water > p,
+  .wset,
+  .wedit {
+    color: #57483a;
+  }
+
+  .water > p b,
+  .wedit input {
+    color: var(--pen);
+  }
+
+  .glass :is(path, ellipse)[fill="none"]:not([stroke="#fff"]) {
+    stroke: var(--pen);
+    stroke-width: 1.9;
+  }
+
+  .minus {
+    background: var(--leaf);
+    box-shadow: 0 0 0 1px var(--hair);
+  }
+
+  .pour {
+    color: var(--leaf);
+    background: #2f5269;
+    box-shadow: 2px 2px 0 rgb(43 35 27 / 0.2);
+  }
+
+  /* Breathing: rings of a wash that dries. */
+  .breath {
+    color: var(--pen);
+    background: radial-gradient(78% 58% at 50% 50%, rgb(168 190 136 / 0.5), rgb(168 190 136 / 0.26) 64%, transparent 76%), var(--leaf);
+  }
+
+  .breath .ch > p {
+    color: #57483a;
+  }
+
+  .lamp i {
+    background: rgb(134 168 92 / 0.24);
+    box-shadow: 0 0 0 1px rgb(43 35 27 / 0.34);
+  }
+
+  .lamp i:last-of-type {
+    background: #fdf8ec;
+    box-shadow: 0 0 0 1.4px var(--pen);
+  }
+
+  .breath .seg {
+    background: var(--leaf);
+  }
+
+  .breath .seg button {
+    color: #57483a;
+  }
+
+  .breath .seg .on {
+    color: var(--leaf);
+    background: var(--pen);
+  }
+
+  /* Sleep: the indigo pan. */
+  .sleep0 {
+    color: #fdf5e4;
+    background: linear-gradient(180deg, #333c6e, #4d5487 58%, #6e6590);
+  }
+
+  .sleep0 p,
+  .sleep0 .ch > p,
+  .nights > button {
+    color: #f1e9dc;
+  }
+
+  .nights > button > div,
+  .nights i,
+  .win0,
+  .win0 > i,
+  .win0 button {
+    border-radius: 1px;
+  }
+
+  .nights > button > div {
+    background: none;
+    box-shadow: 0 0 0 1px rgb(253 245 228 / 0.34);
+  }
+
+  .nights i {
+    background: #b9b3d6;
+  }
+
+  .nights .t i {
+    background: #f2cd74;
+  }
+
+  .win0 {
+    background: none;
+    box-shadow: 0 0 0 1px rgb(253 245 228 / 0.4);
+  }
+
+  .win0 > i {
+    background: linear-gradient(90deg, #b9b3d6, #f2cd74);
+  }
+
+  .win0 button {
+    color: #333c6e;
+    background: var(--leaf);
+    box-shadow: 0 0 0 1px var(--pen);
+  }
+
+  .win0 button + button {
+    color: var(--ochre);
+  }
+
+  /* Books: an open case drawn on the page. */
+  .lib {
+    --board-top: #dcb27a;
+    --board: #c4935a;
+    --board-low: #a4743f;
+    color: var(--pen);
+    background: linear-gradient(180deg, transparent, rgb(196 147 90 / 0.2)), repeating-linear-gradient(90deg, transparent 0 63px, rgb(43 35 27 / 0.08) 63px 64px), #f3e4c4;
+  }
+
+  .shelf::after {
+    border-radius: 0;
+    box-shadow: 0 0 0 1px var(--pen), 0 5px 0 rgb(43 35 27 / 0.13);
+  }
+
+  .front,
+  .sp {
+    border-radius: 0;
+    box-shadow: 0 0 0 1px var(--pen);
+  }
+
+  .lib h2 small {
+    opacity: 1;
+    color: #57483a;
+  }
+
+  .lib :is(.big h4 .chip, h2 .chip) {
+    color: var(--pen);
+    background: var(--leaf);
+  }
+
+  .hm i {
+    background: color-mix(in srgb, #66843f var(--v), #fdf8ec);
+    box-shadow: inset 0 0 0 1px rgb(43 35 27 / 0.24);
+  }
+
+  .hm .td {
+    box-shadow: 0 0 0 1px var(--leaf), 0 0 0 2.4px var(--ochre);
+  }
+
+  /* Wishes: prints under tape. */
+  .pol,
+  .vi {
+    background: #fffaf0;
+    box-shadow: 0 0 0 1px var(--hair), 3px 4px 0 rgb(43 35 27 / 0.12);
+  }
+
+  .pol {
+    position: relative;
+  }
+
+  .pol::before,
+  .vi::before {
+    content: "";
+    position: absolute;
+    z-index: 2;
+    top: -8px;
+    left: calc(50% - 24px);
+    width: 48px;
+    height: 15px;
+    pointer-events: none;
+    rotate: -3deg;
+    background: repeating-linear-gradient(115deg, rgb(255 255 255 / 0.36) 0 3px, transparent 3px 8px), var(--tape-straw);
+    opacity: 0.94;
+  }
+
+  .pol:nth-child(2)::before,
+  .vi:nth-child(3n + 2)::before {
+    background-color: var(--tape-sky);
+    rotate: 2deg;
+  }
+
+  .pol:nth-child(3)::before,
+  .vi:nth-child(3n)::before {
+    background-color: var(--tape-rose);
+  }
+
+  .visw .ch {
+    margin-bottom: 4px;
+  }
+
+  .pol figcaption,
+  .vi p,
+  .vi textarea {
+    color: var(--pen);
+  }
+
+  .vb {
+    background:
+      linear-gradient(rgb(92 120 140 / 0.12) 1px, transparent 1px) 0 0 / 24px 24px,
+      linear-gradient(90deg, rgb(92 120 140 / 0.12) 1px, transparent 1px) 0 0 / 24px 24px,
+      var(--leaf);
+  }
+
+  .goal,
+  .gboard .card {
+    background: radial-gradient(300px 200px at 100% 0, color-mix(in srgb, var(--c), transparent 74%), transparent 78%), var(--leaf);
+  }
+
+  .goal small em,
+  .note small em {
+    color: color-mix(in srgb, var(--c), var(--pen) 45%);
+  }
+
+  .gi,
+  .frz i {
+    color: color-mix(in srgb, var(--c, #41607f), var(--pen) 45%);
+    background: color-mix(in srgb, var(--c, #8dbdd1), #fdf8ec 66%);
+    box-shadow: inset 0 0 0 1px var(--hair);
+  }
+
+  .bars i,
+  .spark i {
+    background: #e9dcc0;
+    box-shadow: inset 0 0 0 1px var(--faint);
+  }
+
+  .spark i,
+  .bars .on i {
+    background: repeating-linear-gradient(135deg, var(--ochre) 0 3px, #b96a4e 3px 5px);
+  }
+
+  .nsg i {
+    background: none;
+    box-shadow: inset 0 0 0 1px var(--faint);
+  }
+
+  .nsg .y {
+    color: var(--leaf);
+    background: #55703a;
+  }
+
+  .pw > div {
+    background: none;
+    box-shadow: inset 0 0 0 1px var(--faint);
+  }
+
+  .medal {
+    box-shadow: 0 0 0 1px var(--pen), inset 0 0 0 3px rgb(255 255 255 / 0.35);
+  }
+}

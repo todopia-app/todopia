@@ -13,6 +13,7 @@ import (
 	"todopia/server/internal/api/calendarapi"
 	"todopia/server/internal/api/coverapi"
 	"todopia/server/internal/api/importapi"
+	"todopia/server/internal/api/lifeapi"
 	"todopia/server/internal/api/mailapi"
 	"todopia/server/internal/api/mcpapi"
 	"todopia/server/internal/api/pushapi"
@@ -50,6 +51,9 @@ type Deps struct {
 	// Attachments mounts the /api/attachments endpoints when non-nil (without a store they answer
 	// 503 attachments_off).
 	Attachments *attachmentapi.Deps
+	// Life mounts the /api/life/photos endpoints (the life pages' pictures) when non-nil (without a store they answer
+	// 503 attachments_off).
+	Life *lifeapi.Deps
 	// AndroidApps are served as /.well-known/assetlinks.json (TP_ANDROID_APP_LINKS, ADR 0044: the
 	// Android App Link of the native OAuth redirect); none = the path is not served (404).
 	AndroidApps []config.AndroidApp
@@ -101,6 +105,9 @@ func New(d Deps) http.Handler {
 	}
 	if d.Attachments != nil {
 		attachmentapi.Register(mux, *d.Attachments)
+	}
+	if d.Life != nil {
+		lifeapi.Register(mux, *d.Life)
 	}
 	if d.Imports != nil {
 		importapi.Register(mux, *d.Imports)

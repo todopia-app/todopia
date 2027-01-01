@@ -204,6 +204,16 @@ func (a *api) writable(w http.ResponseWriter, r *http.Request, ws uuid.UUID, cod
 	return true
 }
 
+// full answers 402 without the full version, whose imports are (ADR 0110): payment_required without access, full_version
+// at the Chill level; or logs a failing read and answers 500 with code. Undoing an import needs access only (writable).
+func (a *api) full(w http.ResponseWriter, r *http.Request, ws uuid.UUID, code string) bool {
+	ok, err := billingapi.Full(r.Context(), w, q.New(a.d.DB), ws, a.d.Now())
+	if err != nil {
+		a.fail(w, r, ws, code, err)
+	}
+	return ok
+}
+
 // upload is a request body that remembers the first error its reader failed with, so the 20 MB cap
 // is told from any other failure however the multipart reader or the file reader wrap it.
 type upload struct {
@@ -336,7 +346,7 @@ func (a *api) previewed(w http.ResponseWriter, r *http.Request, ws uuid.UUID, su
 // without access.
 func (a *api) importFile(w http.ResponseWriter, r *http.Request) {
 	user, ws, ok := a.member(w, r, "import_failed")
-	if !ok || !a.writable(w, r, ws, "import_failed") {
+	if !ok || !a.full(w, r, ws, "import_failed") {
 		return
 	}
 	file, body, ok := a.openFile(w, r)
@@ -350,7 +360,7 @@ func (a *api) importFile(w http.ResponseWriter, r *http.Request) {
 // importFiles is importFile for Todoist's files.
 func (a *api) importFiles(w http.ResponseWriter, r *http.Request) {
 	user, ws, ok := a.member(w, r, "import_failed")
-	if !ok || !a.writable(w, r, ws, "import_failed") {
+	if !ok || !a.full(w, r, ws, "import_failed") {
 		return
 	}
 	files, body, ok := a.openFiles(w, r)

@@ -6,6 +6,7 @@ import { defineConfig } from "vite";
 import { svelte } from "@sveltejs/vite-plugin-svelte";
 import tailwindcss from "@tailwindcss/vite";
 import { packDescriptors } from "./scripts/pack-descriptors.mjs";
+import { siteOf } from "./src/lib/core/site";
 
 // Deep links under /app/ (no file extension, HTML navigation) must serve the SPA shell, not the
 // landing page; Caddy does the same in production (deploy/Caddyfile).
@@ -34,14 +35,30 @@ const pageIndex =
     next();
   };
 
+// Each site's own pages (ADR 0111): at Chill Planner's host (`http://chill.localhost:<port>` on a stand) `/` is
+// `chill/index.html`, and a page it has under `chill/` comes before todopia's of the same name, as in deploy/Caddyfile.
+const siteIndex =
+  (root: string): Connect.NextHandleFunction =>
+  (req, _res, next) => {
+    const path = (req.url ?? "").split("?")[0] ?? "";
+    const host = (req.headers.host ?? "").replace(/:\d+$/, "");
+    if (req.method === "GET" && /^\/([a-z0-9/-]*[a-z0-9])?$/.test(path) && !path.startsWith("/app") && siteOf(host).key === "chill") {
+      const page = `/chill${path === "/" ? "" : path}/index.html`;
+      if (existsSync(resolve(root, `.${page}`))) req.url = page + (req.url ?? "").slice(path.length);
+    }
+    next();
+  };
+
 const appSpaFallback = (): Plugin => ({
   name: "app-spa-fallback",
   configureServer(server) {
     server.middlewares.use(appFallback);
+    server.middlewares.use(siteIndex(import.meta.dirname));
     server.middlewares.use(pageIndex(import.meta.dirname));
   },
   configurePreviewServer(server) {
     server.middlewares.use(appFallback);
+    server.middlewares.use(siteIndex(resolve(import.meta.dirname, "dist")));
     server.middlewares.use(pageIndex(resolve(import.meta.dirname, "dist")));
   },
 });
@@ -117,6 +134,12 @@ const wireDescriptors = (): Plugin => ({
 
 // The Go server the dev and preview servers proxy to; the auth e2e suite points it at its own instance.
 const apiTarget = process.env.TP_API_TARGET ?? "http://127.0.0.1:8180";
+// The browser's Host goes on to the server as it came, as Caddy passes it: the server tells its sites apart by it
+// (ADR 0111). Vite's short form of a proxy would put the target's host in its place.
+const api = { target: apiTarget, changeOrigin: false };
+
+/** The chunk prefix of each directory of the life pages. */
+const LIFE_CHUNK: Record<string, string> = { today: "page", pages: "page", scenes: "scene", art: "scene", look: "look" };
 
 export default defineConfig({
   base: "/",
@@ -124,14 +147,14 @@ export default defineConfig({
   server: {
     port: 5173,
     proxy: {
-      "/api": apiTarget,
-      "/sync": { target: apiTarget, ws: true },
+      "/api": api,
+      "/sync": { ...api, ws: true },
       // The AI assistants' tools, their authorization server and its discovery documents (spec
       // 2026-12-13-ai-assistants-design.md §3.1); the consent page `/app/connect/<request>` is the app's.
-      "/mcp": apiTarget,
-      "/oauth": apiTarget,
-      "/.well-known/oauth-authorization-server": apiTarget,
-      "/.well-known/oauth-protected-resource": apiTarget,
+      "/mcp": api,
+      "/oauth": api,
+      "/.well-known/oauth-authorization-server": api,
+      "/.well-known/oauth-protected-resource": api,
     },
   },
   // The workers, ES module format, one file each for size-limit: the search index worker
@@ -244,6 +267,15 @@ export default defineConfig({
             { name: "tracker", test: /\/src\/lib\/stats\//, priority: 2 },
             { name: "floating", test: /\/node_modules\/@floating-ui\//, priority: 1 },
             { name: "ui", tags: ["$initial"], minShareCount: 2 },
+            // The life pages (ADR 0097): what two of them share (the kit of small pieces, the domain, the icons) is one chunk,
+            // not one per icon: a start on Today asked for 90 files of a few hundred bytes. A page, a scene, a look and a
+            // language stay chunks of their own.
+            // The forms of Money, also opened from ⌘K (`LifeOverlays`), stay out of it: Today has no use for them. Without what they import, or the planner would go along.
+            { name: "life-money", test: /\/src\/lib\/features\/life\/pages\/money\//, minShareCount: 2, priority: 1, includeDependenciesRecursively: false },
+            // The life areas' signs are on a goal too (`features/goals/GoalIcon.svelte`), whose chunk every start of the calendar
+            // preloads: with lucide's own base a chunk of their own, or the whole kit would come with them.
+            { name: "area-signs", test: /\/@lucide\/svelte\/dist\/(?!icons\/|aliases\/)|\/@lucide\/svelte\/dist\/icons\/(?:flag|footprints|heart|house|leaf|eighth-notes|piggy-bank|rocket)\.svelte/, priority: 1, includeDependenciesRecursively: false },
+            { name: "life-kit", test: /\/node_modules\/@lucide\/svelte\/|\/src\/lib\/(?:features\/)?life\/(?!words\/|scenes\/|look\/|art\/(?:[Ll]ake|photos))/, minShareCount: 2 },
             // The menu (`widgets/command-menu-chunk.ts`): `ui/Menu`, its filling from commands and the actions' icons, shared with the
             // task editor (the flag), its repeat and reminder menus and the goal's history: one chunk, not one per module.
             // `.size-limit.json` "menu".
@@ -264,7 +296,7 @@ export default defineConfig({
             // the hosts of the paywall and the Lifetime offer and the words both they and the paywall use, `plan-text.ts`), loaded whenever billing is on,
             // its own. `.size-limit.json` "billing" counts the paywall with the client, "billing export" the step, "billing bar"
             // the bar.
-            { name: "billing-api", test: /\/src\/lib\/(?:billing\/api|features\/billing\/purchase)\.ts$/ },
+            { name: "billing-api", test: /\/src\/lib\/(?:billing\/(?:api|session)|features\/billing\/purchase)\.ts$/ },
             { name: "billing-bar", test: /\/src\/lib\/features\/billing\/(?:bar\.ts|TrialChip\.svelte|ExpiredBanner\.svelte|PaywallHost\.svelte|OfferHost\.svelte|plan-text\.ts)/ },
             // AI assistants (AI assistants spec §6): the client (`lib/assistants/client.ts`), shared by Settings → AI assistants'
             // chunk and the commands' step (`commands/assistants-step.ts`), one chunk with a name of ours (a default name,
@@ -285,8 +317,23 @@ export default defineConfig({
             },
           ],
         },
+        // A sheet of the life pages wears its directory's prefix as its chunk does: `Halloween-*.css` and the theme's own
+        // `halloween-*.css` are one name on a Mac's disk.
+        assetFileNames: (asset) => {
+          const life = asset.originalFileNames.map((file) => /src\/lib\/features\/life\/(today|pages|scenes|art|look)\//.exec(file)?.[1]).find(Boolean);
+          return life !== undefined && asset.names[0]?.endsWith(".css") ? `assets/life-${LIFE_CHUNK[life]}-[name]-[hash][extname]` : "assets/[name]-[hash][extname]";
+        },
         chunkFileNames: (chunk) => {
           const facade = chunk.facadeModuleId ?? "";
+          // A language's catalogue (`core/i18n/catalogs/<code>.ts`, ADR 0098), loaded at start for that language only.
+          const language = /\/src\/lib\/core\/i18n\/catalogs\/([a-z]+)\.ts$/.exec(facade)?.[1];
+          if (language !== undefined) return `assets/i18n-${language}-[hash].js`;
+          // The pages beside the calendar (`features/life/`, ADR 0097): a page, a theme's picture and its dress each have a
+          // prefix of their own, so that no glob of `.size-limit.json` takes `goals-*`, `paper-*` or `moments-*` for another's.
+          const life = /\/src\/lib\/features\/life\/(today|pages|scenes|art|look)\//.exec(facade)?.[1];
+          if (life !== undefined) return `assets/life-${LIFE_CHUNK[life]}-[name]-[hash].js`;
+          const words = /\/src\/lib\/life\/words\/([a-z]{2})\//.exec(facade)?.[1];
+          if (words !== undefined) return `assets/life-words-${words}-[name]-[hash].js`;
           const mascotThemeMatch = /\/src\/lib\/mascot\/themes\/([a-z0-9-]+)\.ts$/.exec(facade);
           if (mascotThemeMatch && mascotThemeMatch[1] !== "default" && mascotThemeMatch[1] !== "index") {
             return `assets/mascot-theme-${mascotThemeMatch[1]}-[hash].js`;

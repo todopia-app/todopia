@@ -1,3 +1,4 @@
+import { t } from "../../core/i18n";
 import type { CommandId, Commands } from "../../commands";
 import { formatShortcut } from "../../widgets";
 
@@ -6,6 +7,11 @@ import { formatShortcut } from "../../widgets";
 
 export const GROUPS = ["General", "Navigation", "Calendar", "Tasks"] as const;
 export type Group = (typeof GROUPS)[number];
+
+const GROUP_LABELS: Record<Group, string> = { General: t("General"), Navigation: t("Navigation"), Calendar: t("Calendar"), Tasks: t("Tasks") };
+
+/** A group's name in the UI language (its key is the English one). */
+export const sheetGroupLabel = (g: Group): string => GROUP_LABELS[g];
 
 /** `nav.*` Navigation, `calendar.*` Calendar, `task.*` / `list.*` / `tag.*` Tasks, anything else General. */
 export function groupOf(id: string): Group {
