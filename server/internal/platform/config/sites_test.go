@@ -52,6 +52,8 @@ func TestTheSecondSite(t *testing.T) {
 		{"another scheme", "scheme", []string{"TP_CHILL_ORIGIN", "http://chillplanner.com"}},
 		{"a bad sender", "TP_CHILL_MAIL_FROM", []string{"TP_CHILL_ORIGIN", "https://chillplanner.com", "TP_CHILL_MAIL_FROM", "nobody"}},
 		{"a sender alone", "TP_CHILL_ORIGIN is required", []string{"TP_CHILL_MAIL_FROM", "a@b.example"}},
+		{"a mail key alone", "TP_CHILL_ORIGIN is required", []string{"TP_CHILL_RESEND_API_KEY", "re_x"}},
+		{"a mail key without a sender", "TP_CHILL_MAIL_FROM is required", []string{"TP_CHILL_ORIGIN", "https://chillplanner.com", "TP_CHILL_RESEND_API_KEY", "re_x"}},
 		{"no sender in production", "TP_CHILL_MAIL_FROM is required", []string{"TP_CHILL_ORIGIN", "https://chillplanner.com", "TP_ENV", "prod"}},
 	} {
 		if _, err := load(tc.kv...); err == nil || !strings.Contains(err.Error(), tc.want) {

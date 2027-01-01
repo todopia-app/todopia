@@ -31,6 +31,9 @@ type Config struct {
 	// ChillOrigin is the address of the second site, Chill Planner (TP_CHILL_ORIGIN, ADR 0111); "" = this server is one
 	// site, TP_PUBLIC_ORIGIN's. ChillMailFrom is its mail's From (TP_CHILL_MAIL_FROM, required with it in prod).
 	ChillOrigin, ChillMailFrom string
+	// ChillResendAPIKey is the Resend account that holds the second site's domain (TP_CHILL_RESEND_API_KEY); "" = its mail goes
+	// the way of all mail.
+	ChillResendAPIKey string
 
 	// MailFrom is the sender address of every email. Required in prod (except with TP_MAIL_LOG alone).
 	MailFrom string
@@ -546,9 +549,10 @@ func (c Config) Sites() []site.Site {
 // rule for the cookies of every site), and a sender, without which its codes would come from todopia.
 func loadChillSite(cfg *Config, getenv func(string) string) []error {
 	cfg.ChillOrigin, cfg.ChillMailFrom = getenv("TP_CHILL_ORIGIN"), getenv("TP_CHILL_MAIL_FROM")
+	cfg.ChillResendAPIKey = getenv("TP_CHILL_RESEND_API_KEY")
 	if cfg.ChillOrigin == "" {
-		if cfg.ChillMailFrom != "" {
-			return []error{errors.New("TP_CHILL_ORIGIN is required when TP_CHILL_MAIL_FROM is set")}
+		if cfg.ChillMailFrom != "" || cfg.ChillResendAPIKey != "" {
+			return []error{errors.New("TP_CHILL_ORIGIN is required when TP_CHILL_MAIL_FROM or TP_CHILL_RESEND_API_KEY is set")}
 		}
 		return nil
 	}
@@ -566,6 +570,9 @@ func loadChillSite(cfg *Config, getenv func(string) string) []error {
 		errs = append(errs, errors.New("TP_CHILL_ORIGIN: must be https when TP_ENV=prod"))
 	}
 	if cfg.ChillMailFrom == "" {
+		if cfg.ChillResendAPIKey != "" {
+			errs = append(errs, errors.New("TP_CHILL_MAIL_FROM is required with TP_CHILL_RESEND_API_KEY"))
+		}
 		if cfg.Env == "prod" {
 			errs = append(errs, errors.New("TP_CHILL_MAIL_FROM is required with TP_CHILL_ORIGIN when TP_ENV=prod"))
 		}

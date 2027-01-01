@@ -2,6 +2,7 @@ package mail
 
 import (
 	"bytes"
+	"context"
 	"io"
 	"log/slog"
 	"reflect"
@@ -112,5 +113,40 @@ func TestDelivers(t *testing.T) {
 		if got := Delivers(tc.cfg); got != tc.want {
 			t.Errorf("%s: Delivers = %v, want %v", name, got, tc.want)
 		}
+	}
+}
+
+type noted struct{ to *[]string }
+
+func (n noted) Send(_ context.Context, m Message) error { *n.to = append(*n.to, m.To); return nil }
+
+// A domain is verified in one Resend account: the second site's codes must not go out through the first one's.
+func TestTheSecondSitesMailHasItsOwnAccount(t *testing.T) {
+	log := slog.New(slog.NewTextHandler(io.Discard, nil))
+	cfg := config.Config{Env: "prod", ResendAPIKey: "re_fake_a", MailFrom: "todopia <a@example.com>", ChillMailFrom: "Chill Planner <hi@example.org>"}
+	if s, err := FromConfig(cfg, log); err != nil || reflect.TypeOf(s) != reflect.TypeOf(NewResend("k", "f", nil, "https://x")) {
+		t.Fatalf("without a key of its own: %T %v", s, err)
+	}
+	cfg.ChillResendAPIKey = "re_fake_b"
+	s, err := FromConfig(cfg, log)
+	by, ok := s.(bySender)
+	if err != nil || !ok {
+		t.Fatalf("%T %v", s, err)
+	}
+	if k := by.own.(*resendSender).apiKey; k != "re_fake_b" {
+		t.Fatalf("the second site sends with %q", k)
+	}
+	if k := by.rest.(*resendSender).apiKey; k != "re_fake_a" {
+		t.Fatalf("todopia sends with %q", k)
+	}
+	var own, rest []string
+	by.own, by.rest = noted{&own}, noted{&rest}
+	for from, to := range map[string]string{cfg.ChillMailFrom: "chill", cfg.MailFrom: "todopia", "": "default"} {
+		if err := by.Send(t.Context(), Message{From: from, To: to}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if len(own) != 1 || own[0] != "chill" || len(rest) != 2 {
+		t.Fatalf("own %v, rest %v", own, rest)
 	}
 }

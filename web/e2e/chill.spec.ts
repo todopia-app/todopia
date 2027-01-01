@@ -11,8 +11,8 @@ const headline = (page: Page) => page.getByRole("heading", { level: 2, name: /^T
 const picture = (page: Page) => page.locator(".lp-view picture img");
 
 test.beforeEach(async ({ page }) => {
-  // Only buying asks the server for something.
-  page.on("request", (r) => expect(new URL(r.url()).pathname, "the page asks no server").not.toMatch(/^\/(api(?!\/billing\/buy$)|sync)\//));
+  // Only buying asks the server for something, and a person's visit is counted (`/api/e`; never an automated browser's).
+  page.on("request", (r) => expect(new URL(r.url()).pathname, "the page asks no server").not.toMatch(/^\/(api(?!\/billing\/buy$|\/e$)|sync)\//));
 });
 
 test("a round window takes Today to another place, and the address names it", async ({ page }) => {
@@ -95,9 +95,16 @@ test.describe("a first visit", () => {
   test.use({ userAgent: "Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 Chrome/140.0.0.0 Mobile Safari/537.36 Instagram 400" });
 
   test("goes to the visitor's language with what its address carries, and an address that names a language stays", async ({ page }) => {
+    const visits: string[] = [];
+    await page.route("**/api/e", (route) => {
+      visits.push((route.request().postDataJSON() as { url: string }).url);
+      return route.fulfill({ status: 204 });
+    });
     await page.goto("/chill/?utm_source=ig&theme=neon");
     await expect(page).toHaveURL(/\/chill\/de\/?\?utm_source=ig&theme=neon$/);
     await expect(page.getByRole("heading", { level: 2, name: /^Heute/ })).toHaveText("Heute in der Neonstadt.");
+    // Counted once, where the visitor ended up, with the tag of the post that brought them.
+    expect(visits).toEqual(["/de?utm_source=ig"]);
     await page.goto("/chill/fr/");
     await expect(page.getByRole("heading", { level: 1 })).toContainText("Pour toi");
   });

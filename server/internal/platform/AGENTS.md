@@ -3,7 +3,7 @@
 - **platform/site (ADR 0111):** the sites one server answers as: `NewTodopia(origin)`, `NewChill(origin, mailFrom)`, and
   `Handler(sites, trees)`, which gives a request to its site's handler tree by `Host` (whole hosts, an unknown one is 421
   but for `/healthz`; one site answers every host). A security boundary: read the package comment before changing it.
-  `config.Config.Sites()` is the list (`TP_PUBLIC_ORIGIN`, then `TP_CHILL_ORIGIN` with `TP_CHILL_MAIL_FROM`).
+  `config.Config.Sites()` is the list (`TP_PUBLIC_ORIGIN`, then `TP_CHILL_ORIGIN` with `TP_CHILL_MAIL_FROM` and, when its domain is in a Resend account of its own, `TP_CHILL_RESEND_API_KEY`).
 - **What:** Cross-cutting infrastructure for the server (config, logging, database access).
 - **Layer:** 1 (lowest).
 - **May import:** standard library and third-party modules only.

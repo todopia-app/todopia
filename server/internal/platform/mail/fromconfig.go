@@ -1,6 +1,7 @@
 package mail
 
 import (
+	"context"
 	"errors"
 	"log/slog"
 
@@ -15,7 +16,31 @@ const ResendEndpoint = "https://api.resend.com"
 // TP_ENV=prod without one of the real senders or an explicit TP_MAIL_LOG=true; the check here makes
 // it visible that the log sender never runs in production by accident, and that it says so when it
 // runs there on purpose.
+//
+// The second site's mail goes through its own Resend account when TP_CHILL_RESEND_API_KEY is set: a domain is verified in one
+// account alone.
 func FromConfig(cfg config.Config, logger *slog.Logger) (Sender, error) {
+	s, err := mainSender(cfg, logger)
+	if err != nil || cfg.ChillResendAPIKey == "" {
+		return s, err
+	}
+	return bySender{from: cfg.ChillMailFrom, own: NewResend(cfg.ChillResendAPIKey, cfg.ChillMailFrom, nil, ResendEndpoint), rest: s}, nil
+}
+
+// bySender sends the messages from one address through an account of its own, all others through rest.
+type bySender struct {
+	from      string
+	own, rest Sender
+}
+
+func (b bySender) Send(ctx context.Context, m Message) error {
+	if m.From == b.from {
+		return b.own.Send(ctx, m)
+	}
+	return b.rest.Send(ctx, m)
+}
+
+func mainSender(cfg config.Config, logger *slog.Logger) (Sender, error) {
 	if cfg.SESOn() {
 		return NewSES(cfg.SESRegion, cfg.SESAccessKeyID, cfg.SESSecretAccessKey, cfg.MailFrom, nil,
 			"https://email."+cfg.SESRegion+".amazonaws.com", nil), nil
