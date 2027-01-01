@@ -2,6 +2,10 @@
 # Serves web/dist through the repo's Caddyfile in Docker and asserts routing and cache headers.
 set -euo pipefail
 
+# seen PATTERN…: grep -q at the end of a pipe that reads to the end: under pipefail a writer whose reader left early fails the line
+# now and then ("Broken pipe"). Not `>/dev/null`: GNU grep leaves early for that, too.
+seen() { grep "$@" | cat >/dev/null; }
+
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 port="${TP_CADDY_TEST_PORT:-8088}"
 name="tp-caddy-test-$$"
@@ -57,8 +61,8 @@ has /app/ 'id="app"' || fail '/app/ body lacks id="app"'
 
 asset="$(find "$root/web/dist/assets" -name 'app-*.js' | head -n1)"
 asset="/assets/$(basename "$asset")"
-header "$asset" cache-control | grep -qi immutable || fail "$asset Cache-Control lacks immutable"
-header /app/calendar cache-control | grep -qi no-cache || fail "/app/calendar Cache-Control lacks no-cache"
+header "$asset" cache-control | seen -i immutable || fail "$asset Cache-Control lacks immutable"
+header /app/calendar cache-control | seen -i no-cache || fail "/app/calendar Cache-Control lacks no-cache"
 
 # The build's Brotli copy (web/scripts/precompress.mjs) goes out as it is, with the script's own type and headers; a client
 # without Brotli still gets the same script.
@@ -73,24 +77,24 @@ grep -qi '^content-encoding: gzip$' <<<"$(packed gzip)" || fail "$asset is not g
 curl -s --compressed "$base$asset" | cmp -s - "$root/web/dist$asset" || fail "$asset does not unpack to the build's file"
 
 [ "$(status /assets/nope-123.js)" = 404 ] || fail "missing asset expected 404"
-if header /assets/nope-123.js cache-control | grep -qi immutable; then fail "404 asset response must not be immutable"; fi
+if header /assets/nope-123.js cache-control | seen -i immutable; then fail "404 asset response must not be immutable"; fi
 
-header / content-security-policy | grep -q "frame-ancestors 'none'" || fail "CSP header lacks frame-ancestors 'none'"
-header /app/ content-security-policy | grep -q "frame-ancestors 'none'" || fail "/app/ CSP lacks frame-ancestors 'none'"
+header / content-security-policy | seen "frame-ancestors 'none'" || fail "CSP header lacks frame-ancestors 'none'"
+header /app/ content-security-policy | seen "frame-ancestors 'none'" || fail "/app/ CSP lacks frame-ancestors 'none'"
 # The live demo (ADR 0042): the landing frames /app/demo, and only it; one CSP header there, the app's otherwise.
 [ "$(status /app/demo)" = 200 ] || fail "/app/demo expected 200"
-header /app/demo content-security-policy | grep -q "frame-ancestors 'self'" || fail "/app/demo CSP lacks frame-ancestors 'self'"
+header /app/demo content-security-policy | seen "frame-ancestors 'self'" || fail "/app/demo CSP lacks frame-ancestors 'self'"
 [ "$(header /app/demo content-security-policy | wc -l | tr -d ' ')" = 1 ] || fail "/app/demo must send one CSP header"
-header /app/demo content-security-policy | grep -q "connect-src 'self' wss://todopia.app ${blob_origin} https://api.paddle.com *;" \
+header /app/demo content-security-policy | seen "connect-src 'self' wss://todopia.app ${blob_origin} https://api.paddle.com *;" \
   || fail "/app/demo CSP lacks the app's connect-src"
-header /app/demox content-security-policy | grep -q "frame-ancestors 'none'" || fail "/app/demox CSP lacks frame-ancestors 'none'"
+header /app/demox content-security-policy | seen "frame-ancestors 'none'" || fail "/app/demox CSP lacks frame-ancestors 'none'"
 # Task covers hotlink Unsplash's renditions (spec task cover F5, F8); blob: and data: for local previews.
-header /app/ content-security-policy | grep -q "img-src 'self' https://images.unsplash.com blob: data: ${blob_origin} https://cdn.paddle.com *;" \
+header /app/ content-security-policy | seen "img-src 'self' https://images.unsplash.com blob: data: ${blob_origin} https://cdn.paddle.com *;" \
   || fail "CSP header lacks img-src 'self' https://images.unsplash.com blob: data: ${blob_origin}"
 # Attachments (M5d spec §13): the R2 origin takes the uploads (connect-src) and the voice notes (media-src).
-header /app/ content-security-policy | grep -q "media-src 'self' blob: ${blob_origin};" \
+header /app/ content-security-policy | seen "media-src 'self' blob: ${blob_origin};" \
   || fail "CSP header lacks media-src 'self' blob: ${blob_origin}"
-header /app/ content-security-policy | grep -q "connect-src 'self' wss://todopia.app ${blob_origin} https://api.paddle.com *;" \
+header /app/ content-security-policy | seen "connect-src 'self' wss://todopia.app ${blob_origin} https://api.paddle.com *;" \
   || fail "CSP header lacks connect-src 'self' wss://todopia.app ${blob_origin} https://api.paddle.com"
 # Paddle (billing spec §5.5): Paddle.js from its CDN, the checkout overlay's frame, their styles and images.
 csp_app="$(header /app/ content-security-policy)"
@@ -109,41 +113,41 @@ csp_demo="$(header /app/demo content-security-policy)"
 # The web app manifest (ADR 0079): served with its type, revalidated, under a CSP whose `default-src 'self'` lets the
 # page load it (no `manifest-src` narrows it); the same file for the demo, whose start_url is the app's.
 [ "$(status /app/manifest.webmanifest)" = 200 ] || fail "/app/manifest.webmanifest expected 200"
-header /app/manifest.webmanifest content-type | grep -qi 'application/manifest+json' \
+header /app/manifest.webmanifest content-type | seen -i 'application/manifest+json' \
   || fail "/app/manifest.webmanifest is not application/manifest+json"
-header /app/manifest.webmanifest cache-control | grep -qi no-cache || fail "/app/manifest.webmanifest Cache-Control lacks no-cache"
+header /app/manifest.webmanifest cache-control | seen -i no-cache || fail "/app/manifest.webmanifest Cache-Control lacks no-cache"
 has /app/manifest.webmanifest '"start_url": "/app/"' || fail "/app/manifest.webmanifest lacks start_url /app/"
 has /app/ '<link rel="manifest" href="/app/manifest.webmanifest"' || fail "/app/ does not link the manifest"
 grep -q "default-src 'self';" <<<"$(header /app/ content-security-policy)" || fail "/app/ CSP lacks default-src 'self'"
 if grep -q "manifest-src" <<<"$(header /app/ content-security-policy)"; then fail "/app/ CSP narrows manifest-src"; fi
 # One manifest per app icon (ADR 0079): the same type and revalidation; a name that does not exist is a 404, never the SPA.
 [ "$(status /app/manifest-plastic-sakura.webmanifest)" = 200 ] || fail "/app/manifest-plastic-sakura.webmanifest expected 200"
-header /app/manifest-plastic-sakura.webmanifest content-type | grep -qi 'application/manifest+json' \
+header /app/manifest-plastic-sakura.webmanifest content-type | seen -i 'application/manifest+json' \
   || fail "/app/manifest-plastic-sakura.webmanifest is not application/manifest+json"
-header /app/manifest-plastic-sakura.webmanifest cache-control | grep -qi no-cache || fail "a per-icon manifest lacks no-cache"
+header /app/manifest-plastic-sakura.webmanifest cache-control | seen -i no-cache || fail "a per-icon manifest lacks no-cache"
 has /app/manifest-plastic-sakura.webmanifest '"id": "/app/"' || fail "a per-icon manifest is not the same app"
 [ "$(status /app/manifest-nope.webmanifest)" = 404 ] || fail "/app/manifest-nope.webmanifest expected 404"
 sakura_icon="$(curl -s "$base/app/manifest-plastic-sakura.webmanifest" | grep -o '/app-icons/plastic-sakura-pwa-maskable-512.png?v=[0-9a-f]*')"
 [ -n "$sakura_icon" ] || fail "the Sakura manifest lacks its versioned maskable icon"
-header "$sakura_icon" content-type | grep -qi 'image/png' || fail "$sakura_icon is not image/png"
+header "$sakura_icon" content-type | seen -i 'image/png' || fail "$sakura_icon is not image/png"
 for icon in standard-192 standard-512 standard-maskable-192 standard-maskable-512; do
-  header "/app-icons/$icon.png" content-type | grep -qi 'image/png' || fail "/app-icons/$icon.png is not image/png"
+  header "/app-icons/$icon.png" content-type | seen -i 'image/png' || fail "/app-icons/$icon.png is not image/png"
 done
 
 # The legal pages (Paddle, Google's OAuth review and the Play listing link to them): 200 at once, with and without the
 # slash, as HTML under the CSP.
 for page in /privacy /privacy/ /terms /terms/ /refund /refund/; do
   [ "$(status "$page")" = 200 ] || fail "$page expected 200 (no redirect)"
-  header "$page" content-type | grep -qi 'text/html' || fail "$page is not text/html"
-  header "$page" content-security-policy | grep -q "frame-ancestors 'none'" || fail "$page lacks the CSP header"
+  header "$page" content-type | seen -i 'text/html' || fail "$page is not text/html"
+  header "$page" content-security-policy | seen "frame-ancestors 'none'" || fail "$page lacks the CSP header"
 done
 has /privacy 'Privacy Policy' || fail "/privacy body lacks its title"
 
 # The help pages (the Calendars window's "Can't connect a work account?"): static, revalidated, no slash redirect.
 for page in /help/google-workspace /help/google-workspace/ /help/calendars /help/calendars/; do
   [ "$(status "$page")" = 200 ] || fail "$page expected 200 (no redirect)"
-  header "$page" content-type | grep -qi 'text/html' || fail "$page is not text/html"
-  header "$page" cache-control | grep -qi 'no-cache' || fail "$page Cache-Control lacks no-cache"
+  header "$page" content-type | seen -i 'text/html' || fail "$page is not text/html"
+  header "$page" cache-control | seen -i 'no-cache' || fail "$page Cache-Control lacks no-cache"
 done
 has /help/calendars 'Connect Outlook or another calendar' || fail "/help/calendars body lacks its title"
 has /help/google-workspace 'Connect a work Google Calendar' || fail "/help/google-workspace body lacks its title"
@@ -152,9 +156,9 @@ has /help/google-workspace 'Connect a work Google Calendar' || fail "/help/googl
 # (their facts change with the competitors' prices), and an unknown comparison is a 404, never the landing.
 for page in /alternatives /alternatives/ /ai /ai/ /vs/ticktick /vs/ticktick/ /vs/todoist /vs/microsoft-to-do /vs/sunsama /vs/akiflow /vs/motion /vs/morgen /guides/ticktick-pricing /guides/ticktick-pricing/ /guides/planner-apps-without-subscription; do
   [ "$(status "$page")" = 200 ] || fail "$page expected 200 (no redirect)"
-  header "$page" content-type | grep -qi 'text/html' || fail "$page is not text/html"
-  header "$page" cache-control | grep -qi 'no-cache' || fail "$page Cache-Control lacks no-cache"
-  header "$page" content-security-policy | grep -q "frame-ancestors 'none'" || fail "$page lacks the CSP header"
+  header "$page" content-type | seen -i 'text/html' || fail "$page is not text/html"
+  header "$page" cache-control | seen -i 'no-cache' || fail "$page Cache-Control lacks no-cache"
+  header "$page" content-security-policy | seen "frame-ancestors 'none'" || fail "$page lacks the CSP header"
 done
 has /vs/ticktick 'TickTick alternative' || fail "/vs/ticktick body lacks its title"
 [ "$(status /vs/nothing)" = 404 ] || fail "/vs/nothing expected 404"
@@ -164,19 +168,19 @@ has /vs/ticktick 'TickTick alternative' || fail "/vs/ticktick body lacks its tit
 # every visit, and every address the sitemap lists answers 200 here (the build's own files, so a page written but not built,
 # or listed but not written, fails). The live demo is a frame of the landing: crawlable, but noindex; no page carries it.
 [ "$(status /robots.txt)" = 200 ] || fail "/robots.txt expected 200"
-header /robots.txt content-type | grep -qi 'text/plain' || fail "/robots.txt is not text/plain"
-header /robots.txt cache-control | grep -qi 'no-cache' || fail "/robots.txt Cache-Control lacks no-cache"
+header /robots.txt content-type | seen -i 'text/plain' || fail "/robots.txt is not text/plain"
+header /robots.txt cache-control | seen -i 'no-cache' || fail "/robots.txt Cache-Control lacks no-cache"
 has /robots.txt '^Sitemap: https://todopia.app/sitemap.xml$' || fail "/robots.txt does not point at the sitemap"
 [ "$(status /sitemap.xml)" = 200 ] || fail "/sitemap.xml expected 200"
-header /sitemap.xml content-type | grep -qi 'xml' || fail "/sitemap.xml is not XML"
-header /sitemap.xml cache-control | grep -qi 'no-cache' || fail "/sitemap.xml Cache-Control lacks no-cache"
+header /sitemap.xml content-type | seen -i 'xml' || fail "/sitemap.xml is not XML"
+header /sitemap.xml cache-control | seen -i 'no-cache' || fail "/sitemap.xml Cache-Control lacks no-cache"
 sitemap_urls="$(curl -s "$base/sitemap.xml" | grep -o '<loc>[^<]*</loc>' | sed -e 's#<loc>https://todopia.app##' -e 's#</loc>##')"
 [ "$(wc -l <<<"$sitemap_urls" | tr -d ' ')" -ge 9 ] || fail "/sitemap.xml lists fewer than the landing and the compare pages"
 while read -r path; do
   [ "$(status "$path")" = 200 ] || fail "the sitemap lists $path, which answers $(status "$path")"
   [ -z "$(header "$path" x-robots-tag)" ] || fail "$path is in the sitemap but sends X-Robots-Tag"
 done <<<"$sitemap_urls"
-header /app/demo x-robots-tag | grep -qi 'noindex' || fail "/app/demo lacks X-Robots-Tag: noindex"
+header /app/demo x-robots-tag | seen -i 'noindex' || fail "/app/demo lacks X-Robots-Tag: noindex"
 
 [ "$(status /healthz)" = 502 ] || fail "/healthz expected 502 (proxy, no upstream)"
 # release.sh's billing health check asks the server for the offer (billing spec §5.10): proxied, never the SPA.
@@ -218,7 +222,7 @@ stub() { # $1 = the container whose network namespace the stub joins
   docker run -d --rm --name "$1-stub" --network "container:$1" caddy:2 sh -c \
     'printf "{\n admin off\n}\nhttp://:8080 {\n respond \"xff=[{header.X-Forwarded-For}]\"\n}\n" >/tmp/Caddyfile && exec caddy run --config /tmp/Caddyfile --adapter caddyfile' >/dev/null
   for _ in $(seq 1 50); do
-    curl -s "$base/api/x" | grep -q '^xff=' && return 0
+    curl -s "$base/api/x" | seen '^xff=' && return 0
     sleep 0.2
   done
   fail "the stub upstream did not answer"
@@ -264,10 +268,11 @@ docker run -d --rm --name "$name-two" \
   caddy:2 >/dev/null
 stub "$name-two"
 at() { curl -s --resolve "chill.localhost:${port}:127.0.0.1" "$@"; }
+for _ in $(seq 1 50); do at -o /dev/null "$chill/" && break; sleep 0.2; done # it starts in its own time
 grep -q '<title>Chill Planner' <<<"$(at "$chill/")" || fail "Chill Planner's / is not its own page"
 has / '<title>todopia' || fail "todopia's / changed beside a second site"
 for path in / /de /chill/first-visit.js; do
-  at -D - -o /dev/null "$chill$path" | tr -d '\r' | grep -qi '^cache-control: no-cache$' || fail "Chill Planner's $path must be asked for anew on every visit"
+  at -D - -o /dev/null "$chill$path" | tr -d '\r' | seen -i '^cache-control: no-cache$' || fail "Chill Planner's $path must be asked for anew on every visit"
 done
 [ "$(at "$chill/app/today")" = "$(curl -s "$base/app/")" ] || fail "the app at Chill Planner is not the same build"
 [ "$(at -o /dev/null -w '%{http_code} %{redirect_url}' "$chill/vs/ticktick")" = "302 https://todopia.app/vs/ticktick" ] || fail "todopia's pages must lead to todopia"

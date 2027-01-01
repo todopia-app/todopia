@@ -64,15 +64,15 @@ test.describe("two sites", () => {
     await context.close();
   });
 
-  test("an account of todopia has no life pages until they are switched on", async ({ browser }) => {
+  test("an account of todopia has the life pages, too, until they are switched off", async ({ browser }) => {
     const a = stack.account();
     const page = await stack.open(browser, a);
-    await expect(page.getByTestId("nav-rail")).toHaveCount(0);
+    await expect(page.getByTestId("nav-rail")).toBeVisible();
     await page.goto(`${TODOPIA}/app/settings`);
     await page.getByRole("dialog", { name: "Settings" }).getByRole("button", { name: "Pages", exact: true }).click();
     await page.getByRole("switch", { name: /^Side menu/ }).click();
     await page.keyboard.press("Escape");
-    await expect(page.getByTestId("nav-rail")).toBeVisible();
+    await expect(page.getByTestId("nav-rail")).toHaveCount(0);
     await page.context().close();
   });
 
