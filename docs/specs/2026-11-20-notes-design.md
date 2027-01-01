@@ -1,5 +1,7 @@
 # Notes — a task without a checkbox
 
+Extended by [one kind of note](2027-01-01-one-note-design.md) (ADR 0102): a way to make notes, a pin, a page of cards.
+
 Brainstormed with the owner in chat on 2026-11-20. This is the full design (a project: proto, server, client).
 Decisions marked **(owner)** are the owner's; **[agent]** marks calls made while writing, for the owner to check.
 

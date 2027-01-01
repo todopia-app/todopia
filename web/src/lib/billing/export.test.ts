@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { create, toBinary } from "@bufbuild/protobuf";
 import { TaskStatus, type Task, type TaskTag } from "../core/pb/todopia/sync/v1/entities_pb";
 import { ArchivePageSchema } from "../core/pb/todopia/sync/v1/sync_pb";
-import { attachment, goal, goalCheckin, list, settings, tag, task, taskTag, ts } from "../../../test/sync-fixtures";
+import { attachment, goal, goalCheckin, lifeRecord, list, settings, tag, task, taskTag, ts } from "../../../test/sync-fixtures";
 import { archivePages, buildExport, download, exportFileName, EXPORT_SCHEMA, REVOKE_AFTER_MS, YIELD_EVERY, type ArchivePageLike, type ExportSource } from "./export";
 
 // The JSON export (billing spec §5.4): the store, the device archive and the server's archive pages, one file.
@@ -21,6 +21,10 @@ function source(o: { tasks?: Task[]; archived?: { tasks: Task[]; links: TaskTag[
     checkins: new Map([
       ["c1", goalCheckin("c1", "goal-1", { value: 120 })],
       ["c2", goalCheckin("c2", "goal-old", { value: 3, deletedAt: ts(5), trashBatchId: "b1" })],
+    ]),
+    lifeRecords: new Map([
+      ["r1", lifeRecord("r1", "habits", "read", { name: "Read", goal: 10 })],
+      ["r2", lifeRecord("r2", "notes", "odd", "{no JSON")],
     ]),
     trashBatches: () => ["b1"],
     inBatch: (b: string) => ({ goals: b === "b1" ? [trashed] : [] }),
@@ -45,7 +49,7 @@ describe("buildExport", () => {
     expect(data.schema).toBe(EXPORT_SCHEMA);
     expect(data.exportedAt).toBe(now.toISOString());
     expect(data.complete).toBe(true);
-    expect(Object.keys(data)).toEqual(["schema", "exportedAt", "complete", "lists", "tasks", "tags", "taskTags", "settings", "goals", "goalCheckins", "attachments"]);
+    expect(Object.keys(data)).toEqual(["schema", "exportedAt", "complete", "lists", "tasks", "tags", "taskTags", "settings", "goals", "goalCheckins", "lifeRecords", "attachments"]);
     expect(data.tasks).toEqual([expect.objectContaining({ id: "t1", title: "Buy milk", listId: "l1" })]);
     expect(data.lists).toEqual([expect.objectContaining({ id: "l1", name: "Inbox" })]);
     expect(data.tags).toEqual([expect.objectContaining({ id: "g1", name: "home" })]);
@@ -54,6 +58,11 @@ describe("buildExport", () => {
     // Goals and their check-ins, the trash included (ADR 0064: an account without access stays exportable).
     expect(data.goals).toEqual([expect.objectContaining({ id: "goal-1", title: "50k subscribers" }), expect.objectContaining({ id: "goal-old", title: "Old goal", trashBatchId: "b1" })]);
     expect(data.goalCheckins).toEqual([expect.objectContaining({ id: "c1", goalId: "goal-1", value: 120 }), expect.objectContaining({ id: "c2", goalId: "goal-old", value: 3 })]);
+    // The life pages' records, their words as JSON; one that cannot be read keeps its text.
+    expect(data.lifeRecords).toEqual([
+      expect.objectContaining({ collection: "habits", key: "read", data: { name: "Read", goal: 10 } }),
+      expect.objectContaining({ collection: "notes", key: "odd", data: "{no JSON" }),
+    ]);
     // Metadata only: the name, type, size and ids; no bytes and no waveform.
     expect(data.attachments).toEqual([expect.objectContaining({ id: "a1", taskId: "t1", name: "photo.png", mime: "image/png", sizeBytes: "1234" })]);
     expect((data.attachments as Record<string, unknown>[])[0]).not.toHaveProperty("waveform");
@@ -95,7 +104,7 @@ describe("buildExport, large and failing", () => {
     const many = Array.from({ length: YIELD_EVERY * 3 + 7 }, (_, i) => task(`t${i}`, { listId: "l1", title: `Task ${i}` }));
     const pause = vi.fn(async () => {});
     const r = await buildExport(source({ tasks: many }), noArchive, new Date(), pause);
-    // Rows: 1 list + 1507 tasks + 1 tag + 1 link + 1 setting + 1 attachment = 1512 → 3 pauses.
+    // Rows: 1 list + 1507 tasks + 1 tag + 1 link + 1 setting + 2 records + 1 attachment = 1514 → 3 pauses.
     expect(pause).toHaveBeenCalledTimes(3);
     const text = await r.blob.text();
     expect(text).not.toContain("\n");

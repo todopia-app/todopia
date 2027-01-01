@@ -13,6 +13,7 @@
   // showing the interactive 3D mascot when Mascot is on (following theme try-ons, lighting and sounds)
   // and the static 2D theme icon when off (without loading Three.js).
   import { onDestroy, onMount, untrack } from "svelte";
+  import { t } from "../lib/core/i18n";
   import type { MascotHandle } from "../lib/mascot/index";
   import type { MascotLightingChoice } from "../lib/model/settings";
   import type { AppIconStyle } from "../lib/ui/theme-icon";
@@ -133,7 +134,7 @@
       <img class="icon" class:muted={!on} src={logoSrc} alt="" width="44" height="44" />
     {/if}
   </div>
-  <span class="hint">{on ? "Drag to spin" : "2D icon"}</span>
+  <span class="hint">{on ? t("Drag to spin") : t("2D icon")}</span>
 </div>
 
 <style>

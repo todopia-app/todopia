@@ -2,8 +2,8 @@
 
 - **What:** the attachment object store (spec §5.7, A29, A32): an S3-compatible bucket — Cloudflare R2 in production, the
   SeaweedFS stand-in in dev (docker compose `s3`) and the integration tests (`blobtest`). `New(ctx, Config)` →
-  `*Store` with `PresignPut` / `PresignGet` (the browser moves the bytes), `Head`, `Get`, `DeletePrefix` (the server
-  checks, reads and deletes) and `EnsureBucket` / `PutCORS` (`worker blob-setup`).
+  `*Store` with `PresignPut` / `PresignGet` (the browser moves the bytes), `Put` (the server's own
+  write: the life pages' photos), `Head`, `Get`, `DeletePrefix` (the server checks, reads and deletes) and `EnsureBucket` / `PutCORS` (`worker blob-setup`).
 - **Layer:** 1 (platform).
 - **May import:** the standard library, `aws-sdk-go-v2` (`aws`, `credentials`, `service/s3`) and, in `blobtest` only,
   `testcontainers-go`.

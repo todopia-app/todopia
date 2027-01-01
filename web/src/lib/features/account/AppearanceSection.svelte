@@ -1,4 +1,6 @@
 <script module lang="ts">
+  import { site } from "../../core/site";
+
   let previewsPromise: Promise<typeof import("./AppearancePreviews.svelte")> | undefined;
   const loadPreviews = () =>
     (previewsPromise ??= import("./AppearancePreviews.svelte").catch((e: unknown) => {
@@ -10,12 +12,15 @@
   // Each theme's mascot as a picture (`scripts/theme-stills.mjs`), asked for as this chunk loads: there when the tiles are.
   const files = import.meta.glob<string>("../../widgets/theme-stills/*.webp", { query: "?no-inline", import: "default", eager: true });
   const pictures = Object.fromEntries(Object.entries(files).map(([path, url]) => [path.slice(path.lastIndexOf("/") + 1, -5), url]));
-  for (const url of Object.values(pictures)) new Image().src = url;
+  // The mascot is todopia's: another site's tiles are discs in the themes' own colours (ADR 0111).
+  const hasMascot = !site.mark;
+  if (hasMascot) for (const url of Object.values(pictures)) new Image().src = url;
 </script>
 
 <script lang="ts">
   import type { Snippet } from "svelte";
   import type { Commands } from "../../commands";
+  import { t, tc } from "../../core/i18n";
   import { preferences, type CursorSizeChoice, type MascotLightingChoice } from "../../model/settings";
   import type { SyncEngine } from "../../sync";
   import { Segmented, type ThemeChoice } from "../../ui";
@@ -24,6 +29,7 @@
   import ThemePicker from "../../widgets/ThemePicker.svelte";
   import AppIconPicker from "./AppIconPicker.svelte";
   import Group from "./Group.svelte";
+  import LanguageRow from "./LanguageRow.svelte";
   import Row from "./Row.svelte";
   import Switch from "./Switch.svelte";
 
@@ -52,16 +58,16 @@
   const loaded = $derived(userId !== undefined && engine.settingsOf(userId) !== undefined);
   const size = $derived(preferences(engine, userId).cursorSize);
   const SIZES: { value: CursorSizeChoice; label: string }[] = [
-    { value: "off", label: "Off" },
-    { value: "small", label: "Small" },
-    { value: "medium", label: "Medium" },
-    { value: "big", label: "Big" },
+    { value: "off", label: t("Off") },
+    { value: "small", label: t("Small") },
+    { value: "medium", label: tc("size", "Medium") },
+    { value: "big", label: t("Big") },
   ];
   const appIcon = $derived(preferences(engine, userId).appIcon);
   const ICONS: { value: AppIconStyle; label: string }[] = [
-    { value: "plastic", label: "Minimal" },
-    { value: "realistic", label: "Realistic" },
-    { value: "standard", label: "Standard" },
+    { value: "plastic", label: t("Minimal") },
+    { value: "realistic", label: t("Realistic") },
+    { value: "standard", label: t("Standard") },
   ];
   // On Light and Dark themes, Minimal (`plastic-default`) and Standard (`standard`) are the exact same
   // green icon, so only show Standard when a theme with its own icon is selected.
@@ -73,14 +79,14 @@
   const mascotSounds = $derived(preferences(engine, userId).mascotSounds);
   const lighting = $derived(preferences(engine, userId).mascotLighting);
   const LIGHTINGS: { value: MascotLightingChoice; label: string }[] = [
-    { value: "classic", label: "Classic" },
-    { value: "soft", label: "Soft" },
+    { value: "classic", label: t("Classic") },
+    { value: "soft", label: t("Soft") },
   ];
 
   // The theme tiles' mascots come alive while Mascot is on, from their own lazy chunk; their pictures until then.
   let themes = $state<HTMLElement>();
   $effect(() => {
-    if (!loaded || !mascot || !themes) return;
+    if (!hasMascot || !loaded || !mascot || !themes) return;
     const el = themes;
     let undress: (() => void) | undefined;
     let gone = false;
@@ -98,18 +104,22 @@
 </script>
 
 {#snippet figure(id: string)}
-  {#if pictures[id]}
+  {#if hasMascot && pictures[id]}
     <img class="still" src={pictures[id]} alt="" draggable="false" onerror={(e) => ((e.currentTarget as HTMLElement).hidden = true)} />
   {/if}
 {/snippet}
 
 <div class="groups">
-  <Group label="Theme">
+  <Group label={t("Language")} disabled={!loaded}>
+    <LanguageRow {commands} language={preferences(engine, userId).language} />
+  </Group>
+  <Group label={t("Theme")}>
     <div class="themes" bind:this={themes}><ThemePicker {commands} {choice} {systemDark} {onpreview} layout="swatches" {figure} /></div>
   </Group>
-  <Group label="Icon" disabled={!loaded}>
+  {#if hasMascot}
+  <Group label={t("Icon")} disabled={!loaded}>
     <div class="with-preview">
-      <Row label="App icon" hint={choice.theme ? "Tab and home screen icon." : "Tab icon follows your theme; home screen uses the light one."} />
+      <Row label={t("App icon")} hint={choice.theme ? t("Tab and home screen icon.") : t("Tab icon follows your theme; home screen uses the light one.")} />
       <AppIconPicker
         value={shownAppIcon}
         {choice}
@@ -118,7 +128,7 @@
       />
     </div>
   </Group>
-  <Group label="Mascot" disabled={!loaded}>
+  <Group label={t("Mascot")} disabled={!loaded}>
     <div class="mascot-layout" class:has-preview={Boolean(mascotPreview)}>
       {#if mascotPreview}
         <div class="mascot-stage">
@@ -126,21 +136,21 @@
         </div>
       {/if}
       <div class="mascot-rows">
-        <Row label="Mascot" hint="3D mascot in place of the logo. Hold to play." as="label">
+        <Row label={t("Mascot")} hint={t("3D mascot in place of the logo. Hold to play.")} as="label">
           {#snippet children({ hintId })}
             <Switch checked={mascot} describedby={hintId} onchange={(v) => commands.run("settings.mascot", { on: v })} />
           {/snippet}
         </Row>
         <!-- `display: contents`: one card, yet its controls disabled while the mascot is off. -->
         <fieldset class="contents" disabled={!mascot}>
-          <Row label="Mascot sounds" hint="Playful sounds and big-mode music." as="label">
+          <Row label={t("Mascot sounds")} hint={t("Playful sounds and big-mode music.")} as="label">
             {#snippet children({ hintId })}
               <Switch checked={mascotSounds} describedby={hintId} onchange={(v) => commands.run("settings.mascotSounds", { on: v })} />
             {/snippet}
           </Row>
-          <Row label="Mascot lighting">
+          <Row label={t("Mascot lighting")}>
             <Segmented
-              label="Mascot lighting"
+              label={t("Mascot lighting")}
               value={lighting}
               options={LIGHTINGS.map((o) => ({ ...o, title: commands.title("settings.mascotLighting", { lighting: o.value }) }))}
               onselect={(v) => commands.run("settings.mascotLighting", { lighting: v })}
@@ -150,11 +160,12 @@
       </div>
     </div>
   </Group>
-  <Group label="Pointer" disabled={!loaded}>
+  {/if}
+  <Group label={t("Pointer")} disabled={!loaded}>
     <div class="with-preview">
-      <Row label="Cursor" hint="Theme pointer size, or Off for the system cursor.">
+      <Row label={t("Cursor")} hint={t("Theme pointer size, or Off for the system cursor.")}>
         <Segmented
-          label="Cursor"
+          label={t("Cursor")}
           value={size}
           options={SIZES.map((o) => ({ ...o, title: commands.title("settings.cursorSize", { size: o.value }) }))}
           onselect={(v) => commands.run("settings.cursorSize", { size: v })}

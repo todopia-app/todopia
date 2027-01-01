@@ -23,7 +23,7 @@ var Groups = map[pb.EntityKind][][]string{
 		{"reminders"},
 		taskPlacePaths,
 		{"status", "completed_at"},
-		{"title"}, {"description_md"}, {"priority"}, {"header_sort_key"}, {"cover"},
+		{"title"}, {"description_md"}, {"priority"}, {"header_sort_key"}, {"cover"}, {"pinned"},
 		{"goal_id", "goal_sort_key"}, // the steps' order key belongs to the goal: the server clears it with a new goal (ADR 0069)
 	},
 	pb.EntityKind_ENTITY_KIND_LIST: {
@@ -36,8 +36,22 @@ var Groups = map[pb.EntityKind][][]string{
 	pb.EntityKind_ENTITY_KIND_GOAL: {
 		{"start_value", "target_value", "milestones"}, // the milestones stand between the two: valid only together
 		{"start_date", "deadline"},                    // the deadline is after the start
-		{"title"}, {"color"}, {"unit"}, {"prefix"}, {"sort_key"},
+		{"title"}, {"color"}, {"unit"}, {"prefix"}, {"sort_key"}, {"measure"}, {"why"}, {"area"},
 	},
+	pb.EntityKind_ENTITY_KIND_GOAL_CHECKIN: {{"date", "value"}},
+	// The person's preferences (ADR 0103). What is none, and what assistants see of Money and the Journal, is in no group:
+	// no tool writes it, so no undo does (TestGroupsCoverEveryField).
+	pb.EntityKind_ENTITY_KIND_USER_SETTINGS: {
+		{"night_start_min", "night_end_min"},
+		{"weather_place", "weather_lat", "weather_lon"},
+		{"pinned_goal_id", "pinned_goal_ids"},
+		{"week_start"}, {"time_format"}, {"default_duration_min"}, {"timezone"}, {"default_reminders_timed"}, {"default_reminders_all_day"},
+		{"title_case"}, {"hide_completed"}, {"completion_sound"}, {"highlight_weekends"}, {"celebrations_off"}, {"day_progress_today_only"},
+		{"motto"}, {"motto_hidden"}, {"hide_notes"}, {"theme"}, {"theme_light"}, {"theme_dark"}, {"cursor_size"}, {"sidebar_covers"},
+		{"hide_completed_subtasks"}, {"app_icon"}, {"mascot_off"}, {"mascot_sounds_off"}, {"mascot_lighting"}, {"night_hidden"}, {"weather"},
+		{"temperature_unit"}, {"delete_needs_mod"}, {"weekly_report_off"}, {"stronger_grid"}, {"tab_navigation_off"}, {"life_pages"}, {"language"},
+	},
+	pb.EntityKind_ENTITY_KIND_EXTERNAL_CALENDAR: {{"name"}, {"color"}, {"hidden"}},
 }
 
 var (
@@ -54,7 +68,7 @@ var placePaths = map[pb.EntityKind][]string{pb.EntityKind_ENTITY_KIND_TASK: task
 // follows the status: the planner stamps or clears it), so they are compared, never sent.
 var derived = map[string]bool{"completed_at": true}
 
-// rowOf is the row message a change carries (a task, a list, a tag or a goal), nil when it carries none (a purge, a link).
+// rowOf is the row message a change carries whose fields go back by Groups, nil when it carries none (a purge, a link, a life record).
 func rowOf(c *pb.Change) protoreflect.Message {
 	switch {
 	case c.GetTask() != nil:
@@ -65,6 +79,12 @@ func rowOf(c *pb.Change) protoreflect.Message {
 		return c.GetTag().ProtoReflect()
 	case c.GetGoal() != nil:
 		return c.GetGoal().ProtoReflect()
+	case c.GetGoalCheckin() != nil:
+		return c.GetGoalCheckin().ProtoReflect()
+	case c.GetUserSettings() != nil:
+		return c.GetUserSettings().ProtoReflect()
+	case c.GetExternalCalendar() != nil:
+		return c.GetExternalCalendar().ProtoReflect()
 	}
 	return nil
 }
@@ -79,6 +99,18 @@ func sameGroup(a, b protoreflect.Message, group []string) bool {
 		}
 	}
 	return true
+}
+
+// Changed is what of after, a row of kind, differs from before, by whole groups: a patch of those fields and its mask. Of a
+// field no group has it says nothing: a tool that writes what this gives writes nothing an undo could not put back.
+func Changed(kind pb.EntityKind, before, after proto.Message) (patch proto.Message, paths []string) {
+	a, b := before.ProtoReflect(), after.ProtoReflect()
+	for _, g := range Groups[kind] {
+		if !sameGroup(a, b, g) {
+			paths = append(paths, written(g)...)
+		}
+	}
+	return patchOf(b, paths), paths
 }
 
 // only is a copy of m with field fd alone set (as m has it).

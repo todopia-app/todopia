@@ -28,6 +28,8 @@ import {
   themeWindowSources,
   questionsSources,
   uuid5Sources,
+  catalogSources,
+  lifeSources,
   settingsSources,
   swBuildProblems,
   swSources,
@@ -496,6 +498,13 @@ describe("check-entry", () => {
     expect(p).toEqual(["ui-1.js.map: UUIDv5 and its SHA-1 in the entry chunk: ../../src/lib/core/uuid5.ts"]);
   });
 
+  it("finds a language's catalogue among the sources, not the i18n module or its keys", () => {
+    const sources = ["../../src/lib/core/i18n/catalogs/ru.ts", "../../src/lib/core/i18n/index.ts", "../../src/lib/core/i18n/languages.ts"];
+    expect(catalogSources(sources)).toEqual(sources.slice(0, 1));
+    const p = entryProblems([{ name: "ui-1.js.map", sources: ["../../src/app/main.ts", sources[0]!] }]);
+    expect(p).toEqual(["ui-1.js.map: a language's catalogue in the entry chunk: ../../src/lib/core/i18n/catalogs/ru.ts"]);
+  });
+
   it("finds the ask-first questions (`commands/questions.ts`) among the sources, not their loader", () => {
     const sources = ["../../src/lib/commands/questions.ts", "../../src/lib/commands/questions-chunk.ts", "../../src/lib/commands/defs/trash.ts"];
     expect(questionsSources(sources)).toEqual(sources.slice(0, 1));
@@ -531,6 +540,22 @@ describe("check-entry", () => {
     expect(billingSources(sources)).toEqual(sources.slice(0, 3));
     const p = entryProblems([{ name: "ui-1.js.map", sources: ["../../src/app/main.ts", sources[1]!] }]);
     expect(p).toEqual(["ui-1.js.map: billing UI module in the entry chunk: ../../src/lib/features/billing/Paywall.svelte"]);
+  });
+
+  it("finds the pages beside the calendar among the sources, not their names, settings or the menu", () => {
+    const sources = [
+      "../../src/lib/features/life/session.svelte.ts",
+      "../../src/lib/life/planner.svelte.ts",
+      "../../src/lib/life/domain/books.ts",
+      "../../node_modules/@lucide/svelte/dist/icons/book.svelte",
+      "../../src/lib/life/pages.ts",
+      "../../src/lib/life/preferences.ts",
+      "../../src/lib/life/domain/currencies.ts",
+      "../../src/lib/life/records/entries.ts",
+      "../../src/app/life-chunk.ts",
+      "../../src/app/nav/NavRail.svelte",
+    ];
+    expect(lifeSources(sources)).toEqual(sources.slice(0, 4));
   });
 
   it("finds the AI assistants' client, catalogue, section and commands' step among the sources, not the loaders or the definitions", () => {

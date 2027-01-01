@@ -1,8 +1,10 @@
 import { timestampMs } from "@bufbuild/protobuf/wkt";
 import { TaskStatus, type List, type Task } from "../../core/pb/todopia/sync/v1/entities_pb";
+import { t } from "../../core/i18n";
 import { formatDay, instantOfMs, localDay } from "../../core/time";
 import { plainTitle } from "../../core/title-links";
 import { hueOf, type Hue } from "../../model/list";
+import { listDisplayName } from "../../model/list-name";
 import { scheduleLabel, scheduleOf } from "../../model/schedule";
 import { isClosed, isWontDo } from "../../model/task";
 import type { SearchHit, SearchResult } from "../../search";
@@ -50,31 +52,34 @@ export type Meta = ({ hue: Hue; snippet: NonNullable<SearchHit["snippet"]> } | {
  * A result's meta line. A description-only hit (`!inTitle`) with a snippet shows the snippet; any
  * other shows the list's name, the date (the schedule's label as the editor's date chip shows it;
  * a closed task without a schedule: its closing date, "Done 3 Mar 2025" or "Won't do 3 Mar 2025") and "in <parent>" for a
- * subtask whose parent the store holds. A backlog task's meta carries `backlog: true` either way.
+ * subtask whose parent the store holds. A backlog task's meta carries `backlog: true` either way. The list's name is its
+ * display name (`inbox`: the Inbox's id, shown in the UI language).
  */
 export function resultMeta(
-  t: Task,
+  task: Task,
   hit: SearchHit,
   e: { lists: ReadonlyMap<string, List>; tasks: ReadonlyMap<string, Task> },
   zone: string,
   hour12: boolean,
+  inbox?: string,
 ): Meta {
-  const list = e.lists.get(t.listId);
+  const list = e.lists.get(task.listId);
   const hue = hueOf(list && !list.deletedAt ? list.color : "");
-  const mark = t.status === TaskStatus.BACKLOG ? { backlog: true as const } : {};
+  const mark = task.status === TaskStatus.BACKLOG ? { backlog: true as const } : {};
   if (!hit.inTitle && hit.snippet) return { hue, snippet: hit.snippet, ...mark };
   const parts: string[] = [];
-  if (list && !list.deletedAt) parts.push(list.name);
-  const s = scheduleOf(t);
+  if (list && !list.deletedAt) parts.push(listDisplayName(list, inbox));
+  const s = scheduleOf(task);
   if (s.kind !== "none") parts.push(scheduleLabel(s, zone, hour12));
-  else if (isClosed(t) && t.completedAt) {
-    const d = localDay(instantOfMs(timestampMs(t.completedAt)), zone);
-    parts.push(`${isWontDo(t) ? "Won't do" : "Done"} ${formatDay(d, "date")} ${d.year}`);
+  else if (isClosed(task) && task.completedAt) {
+    const d = localDay(instantOfMs(timestampMs(task.completedAt)), zone);
+    const date = `${formatDay(d, "date")} ${d.year}`;
+    parts.push(isWontDo(task) ? t("Won't do {date}", { date }) : t("Done {date}", { date }));
   }
-  const parent = t.parentTaskId ? e.tasks.get(t.parentTaskId) : undefined;
+  const parent = task.parentTaskId ? e.tasks.get(task.parentTaskId) : undefined;
   if (parent && !parent.deletedAt) {
     const pt = plainTitle(parent.title);
-    parts.push(`in ${pt.trim() === "" ? "Untitled task" : pt}`);
+    parts.push(t("in {title}", { title: pt.trim() === "" ? t("Untitled task") : pt }));
   }
   return { hue, text: parts.join(" · "), ...mark };
 }

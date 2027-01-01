@@ -28,6 +28,15 @@ describe("createBillingApi", () => {
     expect(await api(json(200, closed)).client.offer()).toEqual({ ok: true, value: closed });
   });
 
+  it("offer() has Chill's price where it is sold, and upgrade() the difference in dollars (ADR 0110)", async () => {
+    expect(await api(json(200, { ...OFFER, chill: { usd: 9.99 } })).client.offer()).toEqual({ ok: true, value: { ...OFFER, chill: { usd: 9.99 } } });
+    const up = api(json(200, { open: true, amount_minor: 3901, currency: "USD" }));
+    expect(await up.client.upgrade()).toEqual({ ok: true, value: { open: true, amount: 39.01 } });
+    expect(up.doFetch.mock.calls[0]).toEqual(["/api/billing/upgrade", expect.objectContaining({ method: "GET" })]);
+    expect(await api(json(409, { error: "no_chill" })).client.upgrade()).toEqual({ ok: false, error: "no_chill" });
+    expect(await api(json(200, { open: true, amount_minor: 3901, currency: "EUR" })).client.upgrade()).toEqual({ ok: false, error: "server" });
+  });
+
   it("a malformed offer is a server failure", async () => {
     expect(await api(json(200, { lifetime: {} })).client.offer()).toEqual({ ok: false, error: "server" });
     // The year pass's price is part of the offer (ADR 0088): one without it is malformed.
@@ -37,17 +46,26 @@ describe("createBillingApi", () => {
 
   it("checkout(product) POSTs the product and returns the transaction, the token, the environment and the e-mail", async () => {
     const { client, doFetch } = api(json(200, { transaction_id: "txn_1", client_token: "test_tok", environment: "sandbox", email: "a@b.test" }));
-    expect(await client.checkout("lifetime")).toEqual({ ok: true, value: { transactionId: "txn_1", clientToken: "test_tok", environment: "sandbox", email: "a@b.test" } });
+    expect(await client.checkout("lifetime")).toEqual({ ok: true, value: { till: "paddle", transactionId: "txn_1", clientToken: "test_tok", environment: "sandbox", email: "a@b.test" } });
     const [url, init] = doFetch.mock.calls[0] as unknown as [string, RequestInit];
     expect(url).toBe("/api/billing/checkout");
     expect(init.method).toBe("POST");
-    expect(JSON.parse(init.body as string)).toEqual({ product: "lifetime" });
+    expect(JSON.parse(init.body as string)).toEqual({ product: "lifetime", language: "en" });
+  });
+
+  it("the receipts: who has them, and the account's own page there; nothing but https is opened (ADR 0113)", async () => {
+    expect(await api(json(200, { tills: ["dodo", "paddle", "other"] })).client.receipts()).toEqual({ ok: true, value: ["dodo", "paddle"] });
+    const { client, doFetch } = api(json(200, { url: "https://customer.example/s" }));
+    expect(await client.portal("dodo")).toEqual({ ok: true, value: "https://customer.example/s" });
+    expect(JSON.parse((doFetch.mock.calls[0] as unknown as [string, RequestInit])[1].body as string)).toEqual({ till: "dodo" });
+    expect(await api(json(200, { url: "javascript:1" })).client.portal("dodo")).toEqual({ ok: false, error: "server" });
+    expect(await api(json(409, { error: "no_customer" })).client.portal("paddle")).toEqual({ ok: false, error: "no_customer" });
   });
 
   it("checkout of the year pass sends its product id", async () => {
     const { client, doFetch } = api(json(200, { transaction_id: "txn_2", client_token: "test_tok", environment: "sandbox", email: "a@b.test" }));
     await client.checkout("year-pass");
-    expect(JSON.parse((doFetch.mock.calls[0] as unknown as [string, RequestInit])[1].body as string)).toEqual({ product: "year-pass" });
+    expect(JSON.parse((doFetch.mock.calls[0] as unknown as [string, RequestInit])[1].body as string)).toEqual({ product: "year-pass", language: "en" });
   });
 
   it("maps the server's codes", async () => {

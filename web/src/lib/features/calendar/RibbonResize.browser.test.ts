@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 import "../../ui/tokens.css";
+import { epochDayOf, isoOfEpochDay, parseIsoDate } from "../../core/time";
 import { indexedEngine, mountCalendar, reactiveView } from "../../../../test/calendar-harness";
 
 // A width change (the sidebar's resize, a window's) under the ribbon (owner 2026-12-15: the calendar shook while the
@@ -56,5 +57,39 @@ describe("ribbon under a width change (ADR 0075)", () => {
     expect(parseFloat(host.style.width)).toBe(start);
     await m.untilQuiet();
     expect(m.leftDate()).toBe(left);
+  });
+
+  it("after a jump to a far day, the day stays (the panel hidden, the side menu unfolded)", async () => {
+    const m = await mountCalendar(indexedEngine([]), reactiveView({ view: "week" }));
+    unmount = m.unmount;
+    await m.untilQuiet();
+    const far = { day: epochDayOf(parseIsoDate(m.leftDate()!)) + 301 };
+    m.commands.run("calendar.goToDate", far);
+    await m.untilQuiet();
+    const left = m.leftDate();
+    expect(left!.slice(0, 7)).not.toBe(isoOfEpochDay(far.day - 301).slice(0, 7));
+    m.host.style.width = `${parseFloat(m.host.style.width) - 64}px`;
+    await frame();
+    await frame();
+    await m.untilQuiet();
+    expect(m.leftDate()).toBe(left);
+  });
+
+  it("a width that changes in the middle of a jump loses none of the steps (→ while the side menu unfolds)", async () => {
+    const m = await mountCalendar(indexedEngine([]), reactiveView({ view: "week" }));
+    unmount = m.unmount;
+    await m.untilQuiet();
+    const start = epochDayOf(parseIsoDate(m.leftDate()!));
+    for (let i = 0; i < 3; i++) m.commands.run("calendar.next");
+    await frame();
+    for (let i = 0; i < 8; i++) {
+      m.host.style.width = `${parseFloat(m.host.style.width) - 8}px`;
+      await frame();
+    }
+    await expect.poll(() => m.leftDate()).toBe(isoOfEpochDay(start + 21));
+    // The run has ended there: the next step starts from that week.
+    await new Promise((r) => setTimeout(r, 400));
+    m.commands.run("calendar.next");
+    await expect.poll(() => m.leftDate(), { timeout: 3000 }).toBe(isoOfEpochDay(start + 28));
   });
 });

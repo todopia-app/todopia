@@ -1,6 +1,8 @@
 <script lang="ts">
   // The way from the form to the landing: two days of a calendar under it, drawn as the app draws them. A picture, not
   // the app's cards: the calendar is a feature of its own and far larger than this chunk.
+  import { t as tr } from "../../core/i18n";
+  import { formatWeekday } from "../../core/time";
   import { Checkbox } from "../../ui";
   import { unsplashCredit } from "../../model/cover-credit";
 
@@ -21,7 +23,7 @@
   const DAYS = [
     [
       {
-        title: "Learn to surf",
+        title: tr("Learn to surf"),
         time: "10:00–11:30",
         photo: "https://images.unsplash.com/photo-1502933691298-84fc14542831?ixid=M3wxMTM3NDMwfDB8MXxzZWFyY2h8MjZ8fHN1cmZpbmd8ZW58MXwwfHx8MTc5Nzk2NzY4Nnww&ixlib=rb-4.1.0",
         color: "#c0d9d9",
@@ -31,7 +33,7 @@
         authorUsername: "lime517",
       },
       {
-        title: "Call Mom",
+        title: tr("Call Mom"),
         time: "18:00–19:00",
         photo: "https://images.unsplash.com/photo-1622925674209-4132e4333ade?ixid=M3wxMTM3NDMwfDB8MXxzZWFyY2h8M3x8bW90aGVyJTIwYW5kJTIwZGF1Z2h0ZXIlMjBsYXVnaGluZ3xlbnwxfDB8fHwxNzk3OTY3OTk2fDA&ixlib=rb-4.1.0",
         color: "#0c2626",
@@ -43,7 +45,7 @@
     ],
     [
       {
-        title: "Buy a board",
+        title: tr("Buy a board"),
         time: "10:00–11:30",
         photo: "https://images.unsplash.com/photo-1743779035871-9653b8c58c24?ixid=M3wxMTM3NDMwfDB8MXxzZWFyY2h8Mnx8c3VyZiUyMHZhbiUyMGJvYXJkc3xlbnwxfDB8fHwxNzk3OTY3OTk2fDA&ixlib=rb-4.1.0",
         color: "#d9d9d9",
@@ -53,7 +55,7 @@
         authorUsername: "gnarlyninetyfour",
       },
       {
-        title: "Beach with friends",
+        title: tr("Beach with friends"),
         time: "18:00–21:00",
         photo: "https://images.unsplash.com/photo-1619537903549-0981d6bca911?ixid=M3wxMTM3NDMwfDB8MXxzZWFyY2h8N3x8YmVhY2glMjBib25maXJlJTIwZnJpZW5kc3xlbnwxfDB8fHwxNzk3OTY3OTk2fDA&ixlib=rb-4.1.0",
         color: "#f3f3f3",
@@ -70,12 +72,12 @@
 
 <div class="below">
   <a class="way" {href}>
-    <span class="invite">See how it works <span class="arrow">→</span></span>
+    <span class="invite">{tr("See how it works")} <span class="arrow">→</span></span>
     <div class="week" style:--spare={spare} inert aria-hidden="true">
       {#each DAYS as tasks, d (d)}
         {@const date = dayAt(d)}
         <div class="day">
-          <div class="date" class:today={d === 0}>{date.toLocaleDateString("en-GB", { weekday: "short" })} <span>{date.getDate()}</span>
+          <div class="date" class:today={d === 0}>{formatWeekday(date.getDay() || 7)} <span>{date.getDate()}</span>
             <i class="sky">
               <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round">
                 <circle cx="12" cy="12" r="4.5" fill="currentColor" stroke="none" />

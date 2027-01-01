@@ -1,3 +1,4 @@
+import { t } from "../../core/i18n";
 import { outcome } from "../auth-outcome";
 import { providerName } from "../notice-messages";
 import { loadQuestions } from "../questions-chunk";
@@ -25,7 +26,7 @@ export function setAssignForTest(fn: ((url: string) => void) | undefined): void 
 export const signOut: Command<"account.signOut"> = {
   id: "account.signOut",
   server: true,
-  title: "Sign out",
+  title: t("Sign out"),
   // The question is the lazy `questions` chunk's (preloaded at idle); a failed load asks nothing and is cancelled.
   run: (ctx) => ({ kind: "effect", done: loadQuestions().then((m) => m.signOut(ctx), () => cancelled) }),
 };
@@ -33,7 +34,7 @@ export const signOut: Command<"account.signOut"> = {
 export const signOutAll: Command<"account.signOutAll"> = {
   id: "account.signOutAll",
   server: true,
-  title: "Sign out of all devices",
+  title: t("Sign out of all devices"),
   // The question is the lazy `questions` chunk's (preloaded at idle); a failed load asks nothing and is cancelled.
   run: (ctx) => ({ kind: "effect", done: loadQuestions().then((m) => m.signOutAll(ctx), () => cancelled) }),
 };
@@ -41,14 +42,14 @@ export const signOutAll: Command<"account.signOutAll"> = {
 export const changePassword: Command<"account.changePassword"> = {
   id: "account.changePassword",
   server: true,
-  title: "Change password",
+  title: t("Change password"),
   // Refuses a call without arguments: the palette offers a command without `variants` when it is
   // available with none (spec M4a §4.1; guarded in defs.test.ts).
   when: (_ctx, a) => a !== undefined,
   run: (ctx, a) => ({
     kind: "effect",
     done: ctx.auth.changePassword(a.current, a.password).then((r) => {
-      if (r.ok) ctx.ui.notify({ message: "Password changed. Other devices were signed out." });
+      if (r.ok) ctx.ui.notify({ message: t("Password changed. Other devices were signed out.") });
       return outcome(r);
     }),
   }),
@@ -57,7 +58,7 @@ export const changePassword: Command<"account.changePassword"> = {
 export const link: Command<"account.link"> = {
   id: "account.link",
   server: true,
-  title: (_ctx, a) => `Link ${providerName(a.provider)}`,
+  title: (_ctx, a) => t("Link {provider}", { provider: providerName(a.provider) }),
   // Refuses a call without arguments: the palette offers a command without `variants` when it is
   // available with none (spec M4a §4.1; guarded in defs.test.ts).
   when: (_ctx, a) => a !== undefined,
@@ -70,7 +71,7 @@ export const link: Command<"account.link"> = {
 export const unlink: Command<"account.unlink"> = {
   id: "account.unlink",
   server: true,
-  title: (_ctx, a) => `Unlink ${providerName(a.provider)}`,
+  title: (_ctx, a) => t("Unlink {provider}", { provider: providerName(a.provider) }),
   // Refuses a call without arguments: the palette offers a command without `variants` when it is
   // available with none (spec M4a §4.1; guarded in defs.test.ts).
   when: (_ctx, a) => a !== undefined,
@@ -81,7 +82,7 @@ export const unlink: Command<"account.unlink"> = {
 export const requestDelete: Command<"account.requestDelete"> = {
   id: "account.requestDelete",
   server: true,
-  title: "Delete account…",
+  title: t("Delete account…"),
   run: (ctx) => {
     ctx.ui.navigate({ name: "settings", dialog: "deleteAccount" });
     return { kind: "effect" };
@@ -91,14 +92,14 @@ export const requestDelete: Command<"account.requestDelete"> = {
 export const sendDeleteCode: Command<"account.sendDeleteCode"> = {
   id: "account.sendDeleteCode",
   server: true,
-  title: "Send code",
+  title: t("Send code"),
   run: (ctx) => ({ kind: "effect", done: ctx.auth.requestDelete().then(outcome) }),
 };
 
 export const confirmDelete: Command<"account.confirmDelete"> = {
   id: "account.confirmDelete",
   server: true,
-  title: "Delete account",
+  title: t("Delete account"),
   // Refuses a call without arguments: the palette offers a command without `variants` when it is
   // available with none (spec M4a §4.1; guarded in defs.test.ts).
   when: (_ctx, a) => a !== undefined,

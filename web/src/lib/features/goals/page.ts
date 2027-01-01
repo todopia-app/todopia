@@ -1,3 +1,4 @@
+import { t as tr, locale, tn } from "../../core/i18n";
 import type { Goal, GoalCheckin, Task } from "../../core/pb/todopia/sync/v1/entities_pb";
 import { TaskStatus } from "../../core/pb/todopia/sync/v1/entities_pb";
 import { epochDayOfIso, wallClock } from "../../core/time";
@@ -7,18 +8,18 @@ import { isClosed } from "../../model/task";
 
 // The goal page's words and lists (goals spec §6.2-§6.3), pure: the dates, the status, the three numbers, the log
 // hint and the typed value, the steps. Numbers follow the value's sign (a goal that goes down has a negative pace);
-// dates are English, as the rest of the app's (`core/time`).
+// dates are the UI language's, as the rest of the app's (`core/time`).
 
 const DAYS_PER_MONTH = 30.44;
 const STEPS_DONE_DAYS = 7;
-const NO_PACE = "Log progress a few times to see your pace";
+const NO_PACE = tr("Log progress a few times to see your pace");
 /** A pace not known yet, said as the start of a climb rather than a dash (a dash reads as "nothing happens"). */
-const WARMING_UP = "Warming up";
+const WARMING_UP = tr("Warming up");
 
 const utc = (iso: string): number => Date.parse(`${iso}T00:00:00Z`);
-const MONTH_YEAR = new Intl.DateTimeFormat("en", { month: "short", year: "numeric", timeZone: "UTC" });
-const DAY_MONTH = new Intl.DateTimeFormat("en", { month: "short", day: "numeric", timeZone: "UTC" });
-const FULL_DATE = new Intl.DateTimeFormat("en", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
+const MONTH_YEAR = new Intl.DateTimeFormat(locale(), { month: "short", year: "numeric", timeZone: "UTC" });
+const DAY_MONTH = new Intl.DateTimeFormat(locale(), { month: "short", day: "numeric", timeZone: "UTC" });
+const FULL_DATE = new Intl.DateTimeFormat(locale(), { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
 
 /** "Sep 2025". */
 export const monthYear = (iso: string): string => MONTH_YEAR.format(utc(iso));
@@ -33,22 +34,21 @@ export function signed(v: number, prefix: string, locale: string): string {
   return v > 0 && Math.round(v * 100) !== 0 ? `+${s}` : s;
 }
 
-const plural = (n: number, word: string): string => `${n} ${word}${n === 1 ? "" : "s"}`;
-
 /** The status chip's words; none without a deadline (a reached goal says so whatever its status). */
 export function statusText(n: GoalNumbers): string | undefined {
-  if (n.reached) return "Goal reached";
+  if (n.reached) return tr("Goal reached");
   const s = n.status;
   switch (s.kind) {
     case "none":
       return undefined;
     case "on-track":
-      return "On track";
+      return tr("On track");
     case "deadline-passed":
-      return "Deadline passed";
+      return tr("Deadline passed");
     default: {
-      const gap = s.days < 14 ? plural(s.days, "day") : plural(s.weeks, "week");
-      return s.kind === "behind" ? `${gap} behind plan` : `${gap} ahead`;
+      const { days, weeks } = s;
+      if (s.kind === "behind") return days < 14 ? tn(days, "{n} day behind plan", "{n} days behind plan") : tn(weeks, "{n} week behind plan", "{n} weeks behind plan");
+      return days < 14 ? tn(days, "{n} day ahead", "{n} days ahead") : tn(weeks, "{n} week ahead", "{n} weeks ahead");
     }
   }
 }
@@ -76,10 +76,10 @@ export function numberCards(g: Goal, n: GoalNumbers, locale: string): NumberCard
   // No pace yet (under a week of history): what is known instead of two dashes — how far is left and, with no
   // deadline, the next stop; the forecast's card alone says to log a few times.
   if (n.per30 === undefined && n.forecast === undefined && !n.reached) {
-    const toGo: NumberCard = { label: "To go", value: unit(formatFull(Math.abs(g.targetValue - n.current), g.prefix, locale)), hint: `${percentLabel(n.progress)} of the way` };
+    const toGo: NumberCard = { label: tr("To go"), value: unit(formatFull(Math.abs(g.targetValue - n.current), g.prefix, locale)), hint: tr("{percent} of the way", { percent: percentLabel(n.progress) }) };
     return [toGo, g.deadline === "" ? nextStop(g, n, unit, locale) : need(g, n, unit, locale), forecast(g, n)];
   }
-  const pace: NumberCard = n.per30 === undefined ? { label: "Last 30 days", value: WARMING_UP, hint: NO_PACE } : { label: "Last 30 days", value: unit(signed(rate(n.per30), g.prefix, locale)) };
+  const pace: NumberCard = n.per30 === undefined ? { label: tr("Last 30 days"), value: WARMING_UP, hint: NO_PACE } : { label: tr("Last 30 days"), value: unit(signed(rate(n.per30), g.prefix, locale)) };
   return [pace, need(g, n, unit, locale), forecast(g, n)];
 }
 
@@ -92,40 +92,43 @@ function nextStop(g: Goal, n: GoalNumbers, unit: (v: string) => string, locale: 
   // The nearest milestone ahead, whatever order the goal keeps them in.
   const next = g.milestones.filter((m) => dir * (m - n.current) > 0).sort((a, b) => dir * (a - b))[0];
   if (next !== undefined) {
-    return { label: "Next milestone", value: unit(formatFull(next, g.prefix, locale)), hint: `${formatFull(Math.abs(next - n.current), g.prefix, locale)} to go` };
+    return { label: tr("Next milestone"), value: unit(formatFull(next, g.prefix, locale)), hint: tr("{value} to go", { value: formatFull(Math.abs(next - n.current), g.prefix, locale) }) };
   }
   const all = g.milestones.length;
-  if (all > 0) return { label: "Milestones", value: `${all} of ${all} passed`, hint: "only the finish is left" };
-  return { label: "Started", value: fullDate(g.startDate) };
+  if (all > 0) return { label: tr("Milestones"), value: tr("{n} of {total} passed", { n: all, total: all }), hint: tr("only the finish is left") };
+  return { label: tr("Started"), value: fullDate(g.startDate) };
 }
 
 function need(g: Goal, n: GoalNumbers, unit: (v: string) => string, locale: string): NumberCard {
   if (g.deadline === "") {
-    const label = "Average per month";
-    const hint = `since ${monthYear(g.startDate)}`;
+    const label = tr("Average per month");
+    const hint = tr("since {date}", { date: monthYear(g.startDate) });
     return n.avgPerMonth === undefined ? { label, value: "—", hint } : { label, value: unit(signed(rate(n.avgPerMonth), g.prefix, locale)), hint };
   }
-  const label = "Needed per month";
-  if (n.reached) return { label, value: "—", hint: "Goal reached" };
+  const label = tr("Needed per month");
+  if (n.reached) return { label, value: "—", hint: tr("Goal reached") };
   if (n.neededPerMonth === undefined || n.monthsLeft === undefined) {
-    return { label, value: "—", hint: n.monthsLeft === 0 ? "The deadline is today" : "Deadline passed" };
+    return { label, value: "—", hint: n.monthsLeft === 0 ? tr("The deadline is today") : tr("Deadline passed") };
   }
   const months = Math.round(n.monthsLeft);
-  const left = months < 1 ? "less than a month left" : `${plural(months, "month")} left`;
-  return { label, value: unit(signed(rate(n.neededPerMonth), g.prefix, locale)), hint: `to finish by ${monthYear(g.deadline)} · ${left}` };
+  const left = months < 1 ? tr("less than a month left") : tn(months, "{n} month left", "{n} months left");
+  return { label, value: unit(signed(rate(n.neededPerMonth), g.prefix, locale)), hint: `${tr("to finish by {date}", { date: monthYear(g.deadline) })} · ${left}` };
 }
 
 function forecast(g: Goal, n: GoalNumbers): NumberCard {
-  const label = "At this pace you finish";
-  if (n.reached) return { label, value: "—", hint: "Goal reached" };
-  if (n.forecast === null) return { label, value: "—", hint: "At this pace you don't get closer" };
+  const label = tr("At this pace you finish");
+  if (n.reached) return { label, value: "—", hint: tr("Goal reached") };
+  if (n.forecast === null) return { label, value: "—", hint: tr("At this pace you don't get closer") };
   if (n.forecast === undefined) return { label, value: WARMING_UP, hint: NO_PACE };
   if (g.deadline === "") return { label, value: monthYear(n.forecast) };
-  if (n.forecast <= g.deadline) return { label, value: monthYear(n.forecast), hint: "before the deadline" };
+  if (n.forecast <= g.deadline) return { label, value: monthYear(n.forecast), hint: tr("before the deadline") };
   // Days under a month, then months.
   const days = Math.round((utc(n.forecast) - utc(g.deadline)) / 86_400_000);
-  const late = days < DAYS_PER_MONTH ? plural(days, "day") : plural(Math.round(days / DAYS_PER_MONTH), "month");
-  return { label, value: monthYear(n.forecast), hint: `${late} after the deadline` };
+  const hint =
+    days < DAYS_PER_MONTH
+      ? tn(days, "{n} day after the deadline", "{n} days after the deadline")
+      : tn(Math.round(days / DAYS_PER_MONTH), "{n} month after the deadline", "{n} months after the deadline");
+  return { label, value: monthYear(n.forecast), hint };
 }
 
 /** The locale's group and decimal separators (cached per locale). */
@@ -191,14 +194,14 @@ export interface LogHint {
 export function logHint(g: Goal, current: number, since: string, v: number | undefined, locale: string): LogHint | undefined {
   if (v === undefined) return undefined;
   const diff = v - current;
-  const change = diff === 0 ? "Same as now" : `${signed(diff, g.prefix, locale)} since ${dayMonth(since)}`;
+  const change = diff === 0 ? tr("Same as now") : tr("{change} since {date}", { change: signed(diff, g.prefix, locale), date: dayMonth(since) });
   const passed = crossed(g, current, v);
   const furthest = passed[passed.length - 1];
-  if (furthest !== undefined) return { change, passes: furthest === g.targetValue ? "reaches the goal!" : `passes ${formatCompact(furthest, g.prefix, locale)}!` };
+  if (furthest !== undefined) return { change, passes: furthest === g.targetValue ? tr("reaches the goal!") : tr("passes {value}!", { value: formatCompact(furthest, g.prefix, locale) }) };
   const dir = Math.sign(g.targetValue - g.startValue);
   const stops = [...g.milestones, g.targetValue].filter((m) => dir * m > dir * current).sort((a, b) => dir * (a - b));
   const next = stops[0];
-  return next === undefined ? { change } : { change, next: `${formatFull(Math.abs(next - v), g.prefix, locale)} to ${formatCompact(next, g.prefix, locale)}` };
+  return next === undefined ? { change } : { change, next: tr("{value} to {milestone}", { value: formatFull(Math.abs(next - v), g.prefix, locale), milestone: formatCompact(next, g.prefix, locale) }) };
 }
 
 /** The day a closed task was completed in `zone`; one completed here whose delta has not arrived is today's. */
@@ -215,20 +218,20 @@ export function linkable(t: Task, goalId: string): boolean {
   return t.deletedAt === undefined && t.goalId !== goalId && !isClosed(t) && t.status !== TaskStatus.NOTE;
 }
 
-/** The goal's live steps: the open ones in their order (`model/goal-edit` `openSteps`), then those done in the last 7 days, newest first. */
-export function stepsOf(tasks: Iterable<Task>, goalId: string, today: number, zone: string): { open: Task[]; done: Task[] } {
+/** The goal's live steps: the open ones in their order (`model/goal-edit` `openSteps`), then those done, newest first: every one (`everyDone`), else those of the last 7 days. A note is no step. */
+export function stepsOf(tasks: Iterable<Task>, goalId: string, today: number, zone: string, everyDone = false): { open: Task[]; done: Task[] } {
   const all = [...tasks];
   const done: { t: Task; day: number }[] = [];
   for (const t of all) {
     if (t.goalId !== goalId || t.deletedAt !== undefined) continue;
     if (t.status === TaskStatus.DONE) {
       const day = completedDay(t, today, zone);
-      if (day > today - STEPS_DONE_DAYS) done.push({ t, day: t.completedAt === undefined ? Infinity : Number(t.completedAt.seconds) });
+      if (everyDone || day > today - STEPS_DONE_DAYS) done.push({ t, day: t.completedAt === undefined ? Infinity : Number(t.completedAt.seconds) });
     }
   }
   const byId = (a: Task, b: Task) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
   done.sort((a, b) => b.day - a.day || byId(a.t, b.t));
-  return { open: openSteps(all, goalId, zone), done: done.map((o) => o.t) };
+  return { open: openSteps(all.filter((t) => t.status !== TaskStatus.NOTE), goalId, zone), done: done.map((o) => o.t) };
 }
 
 /** A short positive momentum label ("+17 today" or "+420 this week"), or undefined when there is no recent gain. */
@@ -241,7 +244,7 @@ export function recentMomentum(g: Goal, rows: readonly GoalCheckin[], today: str
   if (last.date === today) {
     const prev = rows.length > 1 ? rows[rows.length - 2]!.value : opening;
     const diff = last.value - prev;
-    if (dir * diff > 0) return `${signed(diff, g.prefix, locale)} today`;
+    if (dir * diff > 0) return tr("{change} today", { change: signed(diff, g.prefix, locale) });
   }
   const todayDay = epochDayOfIso(today);
   const lastDay = epochDayOfIso(last.date);
@@ -253,7 +256,7 @@ export function recentMomentum(g: Goal, rows: readonly GoalCheckin[], today: str
     if (d !== undefined && d < cutoff) baseline = r.value;
   }
   const diff = last.value - baseline;
-  return dir * diff > 0 ? `${signed(diff, g.prefix, locale)} this week` : undefined;
+  return dir * diff > 0 ? tr("{change} this week", { change: signed(diff, g.prefix, locale) }) : undefined;
 }
 
 /** The share of the way ("To go"'s hint): "<1%" for a start that moved but rounds to nothing ("0%" only scolds). */

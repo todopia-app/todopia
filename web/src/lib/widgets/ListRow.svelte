@@ -1,7 +1,9 @@
 <script lang="ts">
+  import { t, tc } from "../core/i18n";
   import { ListKind, type Goal } from "../core/pb/todopia/sync/v1/entities_pb";
   import type { Commands } from "../commands";
   import { HUES, hueOf } from "../model/list";
+  import { listDisplayName } from "../model/list-name";
   import type { List } from "../sync";
   import { Icon, IconButton } from "../ui";
   import CommandMenu from "./CommandMenu.svelte";
@@ -39,6 +41,8 @@
 
   const DIVIDER = { divider: true } as const;
   const hue = $derived(hueOf(list.color));
+  /** The name shown (localization spec §6.6): the Inbox's in the UI language, any other list's as stored. */
+  const name = $derived(listDisplayName(list, inbox || list.kind === ListKind.INBOX ? list.id : undefined));
   let editing = $state(false);
   let draft = $state("");
   let menu = $state<{ at?: { x: number; y: number }; anchor?: HTMLElement } | undefined>();
@@ -131,14 +135,14 @@
       args: { id: list.id, color: h },
       dot: `var(--pop-${h}-ink)`,
       checked: h === hue,
-      inline: "Colour",
+      inline: t("Colour"),
     })),
     // The default goal of the list's tasks (ADR 0076): one radio per live goal, then None.
     ...(goals.length === 0
       ? []
       : [
           DIVIDER,
-          { header: "Goal" },
+          { header: t("Goal") },
           ...goals.map((g) => ({
             id: "list.setGoal" as const,
             args: { id: list.id, goalId: g.id },
@@ -146,7 +150,7 @@
             dot: `var(--pop-${hueOf(g.color)}-ink)`,
             checked: g.id === list.goalId,
           })),
-          { id: "list.setGoal" as const, args: { id: list.id, goalId: "" }, label: "None", checked: !goals.some((g) => g.id === list.goalId) },
+          { id: "list.setGoal" as const, args: { id: list.id, goalId: "" }, label: tc("goal", "None"), checked: !goals.some((g) => g.id === list.goalId) },
         ]),
     ...(inbox
       ? []
@@ -181,7 +185,7 @@
     type="button"
     class="chevron"
     aria-expanded={!collapsed}
-    aria-label={collapsed ? `Expand ${list.name}` : `Collapse ${list.name}`}
+    aria-label={collapsed ? t("Expand {name}", { name }) : t("Collapse {name}", { name })}
     onclick={() => commands.run("sidebar.toggleCollapsed", { key: list.id })}
   >
     <Icon name={collapsed ? "chevron-right" : "chevron-down"} size={14} />
@@ -190,27 +194,27 @@
   {#if editing}
     <input
       class="edit"
-      aria-label="List name"
+      aria-label={t("List name")}
       bind:value={draft}
       use:focusInput
       onkeydown={onInputKeydown}
       onblur={() => finish(true)}
     />
   {:else}
-    <button bind:this={nameButton} type="button" class="name" aria-expanded={!collapsed} data-list-name data-drag-handle onclick={onNameClick}>{list.name}</button>
+    <button bind:this={nameButton} type="button" class="name" aria-expanded={!collapsed} data-list-name data-drag-handle onclick={onNameClick}>{name}</button>
   {/if}
-  {#if openCount > 0}<span class="count">{openCount}<span class="sr-only"> open</span></span>{:else if zero}<span class="count zero" title="Inbox zero"><Icon name="check" size={12} /><span class="sr-only">Inbox zero</span></span>{/if}
+  {#if openCount > 0}<span class="count">{openCount}<span class="sr-only"> {tc("count", "open")}</span></span>{:else if zero}<span class="count zero" title={t("Inbox zero")}><Icon name="check" size={12} /><span class="sr-only">{t("Inbox zero")}</span></span>{/if}
   <!-- UX polish 4: "+" adds a task at the top of the list (`task.new {group, top}`); on a fine pointer it
        takes the count's place while the row is hovered or focused. -->
   {#if !editing}
     <span class="add">
-      <IconButton label={`Add task at the top of ${list.name}`} onclick={() => commands.run("task.new", { group: { by: "list", listId: list.id }, top: true })}>
+      <IconButton label={t("Add task at the top of {name}", { name })} onclick={() => commands.run("task.new", { group: { by: "list", listId: list.id }, top: true })}>
         <Icon name="plus" size={14} />
       </IconButton>
     </span>
   {/if}
   <span bind:this={moreAnchor} class="more">
-    <IconButton label={`More actions for ${list.name}`} onclick={toggleMore}>
+    <IconButton label={t("More actions for {name}", { name })} onclick={toggleMore}>
       <Icon name="more-horizontal" />
     </IconButton>
   </span>

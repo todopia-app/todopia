@@ -10,6 +10,7 @@ import (
 
 	"todopia/server/internal/identity/emailcode"
 	pmail "todopia/server/internal/platform/mail"
+	"todopia/server/internal/platform/site"
 )
 
 // mailTemplate is one email's copy: subject, plain text and minimal HTML. Each is a Go
@@ -24,8 +25,10 @@ type mailTemplate struct {
 type mailData struct {
 	Code    string
 	Minutes int
-	// Site is the instance's host (from TP_PUBLIC_ORIGIN), named where an email points to the app.
-	Site string
+	// Name is the site's product name, Site its host (from its public origin), named where an email points to the app.
+	Name, Site string
+	// from is the site's sender; "" = the default.
+	from string
 }
 
 func newMailTemplate(name, subject, text, html string) mailTemplate {
@@ -38,40 +41,40 @@ func newMailTemplate(name, subject, text, html string) mailTemplate {
 
 var (
 	signupMail = newMailTemplate("signup",
-		`Your todopia code: {{.Code}}`,
-		`Your todopia code is {{.Code}}.
+		`Your {{.Name}} code: {{.Code}}`,
+		`Your {{.Name}} code is {{.Code}}.
 
 Enter it to finish creating your account. It expires in {{.Minutes}} minutes.
 
-If you did not try to sign up for todopia, you can ignore this email.
+If you did not try to sign up for {{.Name}}, you can ignore this email.
 `,
-		`<p>Your todopia code is <strong>{{.Code}}</strong>.</p>
+		`<p>Your {{.Name}} code is <strong>{{.Code}}</strong>.</p>
 <p>Enter it to finish creating your account. It expires in {{.Minutes}} minutes.</p>
-<p>If you did not try to sign up for todopia, you can ignore this email.</p>
+<p>If you did not try to sign up for {{.Name}}, you can ignore this email.</p>
 `)
 
 	resetMail = newMailTemplate("reset",
-		`Reset your todopia password: {{.Code}}`,
-		`Your code to reset your todopia password is {{.Code}}.
+		`Reset your {{.Name}} password: {{.Code}}`,
+		`Your code to reset your {{.Name}} password is {{.Code}}.
 
 Enter it to choose a new password. It expires in {{.Minutes}} minutes. Resetting signs you out everywhere.
 
 If you did not ask to reset your password, you can ignore this email; your password stays the same.
 `,
-		`<p>Your code to reset your todopia password is <strong>{{.Code}}</strong>.</p>
+		`<p>Your code to reset your {{.Name}} password is <strong>{{.Code}}</strong>.</p>
 <p>Enter it to choose a new password. It expires in {{.Minutes}} minutes. Resetting signs you out everywhere.</p>
 <p>If you did not ask to reset your password, you can ignore this email; your password stays the same.</p>
 `)
 
 	deleteMail = newMailTemplate("delete",
-		`Confirm deleting your todopia account: {{.Code}}`,
-		`Your code to confirm deleting your todopia account is {{.Code}}.
+		`Confirm deleting your {{.Name}} account: {{.Code}}`,
+		`Your code to confirm deleting your {{.Name}} account is {{.Code}}.
 
 Deleting removes your account with all its lists and tasks, and cannot be undone. The code expires in {{.Minutes}} minutes.
 
 If you did not ask to delete your account, ignore this email and consider changing your password.
 `,
-		`<p>Your code to confirm deleting your todopia account is <strong>{{.Code}}</strong>.</p>
+		`<p>Your code to confirm deleting your {{.Name}} account is <strong>{{.Code}}</strong>.</p>
 <p>Deleting removes your account with all its lists and tasks, and cannot be undone. The code expires in {{.Minutes}} minutes.</p>
 <p>If you did not ask to delete your account, ignore this email and consider changing your password.</p>
 `)
@@ -80,14 +83,14 @@ If you did not ask to delete your account, ignore this email and consider changi
 	// show {{.Code}}: the code issued with it exists only so a wrong guess answers like a
 	// real one. It goes through the same send path and budget as a code email.
 	existsMail = newMailTemplate("exists",
-		`You already have a todopia account`,
-		`Someone, probably you, tried to create a todopia account with this email address, but it already has one.
+		`You already have a {{.Name}} account`,
+		`Someone, probably you, tried to create a {{.Name}} account with this email address, but it already has one.
 
 Sign in instead, or reset your password if you forgot it.
 
 If it was not you, you can ignore this email.
 `,
-		`<p>Someone, probably you, tried to create a todopia account with this email address, but it already has one.</p>
+		`<p>Someone, probably you, tried to create a {{.Name}} account with this email address, but it already has one.</p>
 <p>Sign in instead, or reset your password if you forgot it.</p>
 <p>If it was not you, you can ignore this email.</p>
 `)
@@ -96,16 +99,30 @@ If it was not you, you can ignore this email.
 	// existsMail it must never show {{.Code}}; it goes through the same send path and budget
 	// as the reset code, so timing and mail failures match.
 	noAccountMail = newMailTemplate("no-account",
-		`Reset your todopia password`,
-		`Someone, probably you, asked to reset the todopia password for this email address, but no todopia account uses this address.
+		`Reset your {{.Name}} password`,
+		`Someone, probably you, asked to reset the {{.Name}} password for this email address, but no {{.Name}} account uses this address.
 
 If you meant to create an account, sign up at {{.Site}} with this address. If you have an account under another address, reset the password for that one.
 
 If it was not you, you can ignore this email.
 `,
-		`<p>Someone, probably you, asked to reset the todopia password for this email address, but no todopia account uses this address.</p>
+		`<p>Someone, probably you, asked to reset the {{.Name}} password for this email address, but no {{.Name}} account uses this address.</p>
 <p>If you meant to create an account, sign up at {{.Site}} with this address. If you have an account under another address, reset the password for that one.</p>
 <p>If it was not you, you can ignore this email.</p>
+`)
+
+	// signInMail is the whole sign-in on a site without passwords; it is the same for a known and an unknown address.
+	signInMail = newMailTemplate("signin",
+		`Your {{.Name}} code: {{.Code}}`,
+		`Your code to sign in to {{.Name}} is {{.Code}}.
+
+It expires in {{.Minutes}} minutes.
+
+If you did not ask for it, you can ignore this email: nobody gets in without the code.
+`,
+		`<p>Your code to sign in to {{.Name}} is <strong>{{.Code}}</strong>.</p>
+<p>It expires in {{.Minutes}} minutes.</p>
+<p>If you did not ask for it, you can ignore this email: nobody gets in without the code.</p>
 `)
 )
 
@@ -121,20 +138,21 @@ func (t mailTemplate) render(to string, d mailData) (pmail.Message, error) {
 			return pmail.Message{}, fmt.Errorf("account: render mail: %w", err)
 		}
 	}
-	return pmail.Message{To: to, Subject: subject.String(), Text: text.String(), HTML: html.String()}, nil
+	return pmail.Message{From: d.from, To: to, Subject: subject.String(), Text: text.String(), HTML: html.String()}, nil
 }
 
 // codeData groups a 6-digit code as "123 456".
-func codeData(code, site string) mailData {
-	return mailData{Code: code[:3] + " " + code[3:], Minutes: int(emailcode.Lifetime / time.Minute), Site: site}
+func codeData(code string, s site.Site) mailData {
+	return mailData{Code: code[:3] + " " + code[3:], Minutes: int(emailcode.Lifetime / time.Minute), Name: s.Name, Site: hostOf(s.Origin),
+		from: s.MailFrom}
 }
 
 // defaultSite is named when no public origin is configured (the todopia cloud).
 const defaultSite = "todopia.app"
 
-// siteOf is the host of the public origin (todopia.app for https://todopia.app,
+// hostOf is the host of the public origin (todopia.app for https://todopia.app,
 // localhost:8080 for a laptop self-host); defaultSite when there is no usable origin.
-func siteOf(origin string) string {
+func hostOf(origin string) string {
 	if u, err := url.Parse(origin); err == nil && u.Host != "" {
 		return u.Host
 	}

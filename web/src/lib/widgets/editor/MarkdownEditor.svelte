@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount, untrack } from "svelte";
+  import { t } from "../../core/i18n";
   import type { HeadingFolds } from "../../model/heading-folds";
   import { anchorFloating } from "../../ui";
   import type { AttachmentsPort, Where } from "./attachments/port";
@@ -247,28 +248,28 @@
     bind:this={formatEl}
     class="fmt"
     role="toolbar"
-    aria-label="Text formatting"
+    aria-label={t("Text formatting")}
     tabindex="-1"
     onmousedown={(e) => e.preventDefault()}
   >
     <div class="fmt-row">
-      <button type="button" class="fmt-btn" aria-label="Bold" aria-pressed={format.bold} onclick={() => format?.toggle("bold")}>
+      <button type="button" class="fmt-btn" aria-label={t("Bold")} aria-pressed={format.bold} onclick={() => format?.toggle("bold")}>
         <strong>B</strong>
       </button>
-      <button type="button" class="fmt-btn" aria-label="Italic" aria-pressed={format.italic} onclick={() => format?.toggle("italic")}>
+      <button type="button" class="fmt-btn" aria-label={t("Italic")} aria-pressed={format.italic} onclick={() => format?.toggle("italic")}>
         <em>I</em>
       </button>
-      <button type="button" class="fmt-btn" aria-label="Strikethrough" aria-pressed={format.strike} onclick={() => format?.toggle("strike")}>
+      <button type="button" class="fmt-btn" aria-label={t("Strikethrough")} aria-pressed={format.strike} onclick={() => format?.toggle("strike")}>
         <s>S</s>
       </button>
-      <button type="button" class="fmt-btn fmt-code" aria-label="Code" aria-pressed={format.code} onclick={() => format?.toggle("code")}>
+      <button type="button" class="fmt-btn fmt-code" aria-label={t("Code")} aria-pressed={format.code} onclick={() => format?.toggle("code")}>
         &lt;/&gt;
       </button>
       <span class="fmt-sep" aria-hidden="true"></span>
       <button
         type="button"
         class="fmt-btn"
-        aria-label="Highlight"
+        aria-label={t("Highlight")}
         aria-pressed={format.highlight}
         onclick={() => format?.toggleHighlight()}
       >
@@ -277,7 +278,7 @@
       <button
         type="button"
         class="fmt-btn fmt-caret"
-        aria-label="Highlight color"
+        aria-label={t("Highlight color")}
         aria-expanded={paletteOpen}
         aria-haspopup="true"
         onclick={() => (paletteOpen = !paletteOpen)}
@@ -286,12 +287,12 @@
       </button>
     </div>
     {#if paletteOpen}
-      <div class="fmt-swatches" role="group" aria-label="Highlight colors">
+      <div class="fmt-swatches" role="group" aria-label={t("Highlight colors")}>
         {#each HIGHLIGHT_COLORS as c (c.label)}
           <button
             type="button"
             class="swatch"
-            aria-label="Highlight {c.label}"
+            aria-label={t("Highlight {color}", { color: c.label })}
             aria-pressed={isActiveSwatch(format, c.value)}
             style="--swatch:{c.swatch}"
             onclick={() => {
@@ -304,7 +305,7 @@
           <button
             type="button"
             class="swatch swatch-clear"
-            aria-label="Remove highlight"
+            aria-label={t("Remove highlight")}
             onclick={() => {
               format?.unsetHighlight();
               paletteOpen = false;
@@ -320,7 +321,7 @@
 
 {#if slash && slash.items.length > 0}
   <!-- The caret stays in the field: a press on an option must not take the focus. -->
-  <ul bind:this={list} id={listId} class="slash" role="listbox" aria-label="Insert block">
+  <ul bind:this={list} id={listId} class="slash" role="listbox" aria-label={t("Insert block")}>
     {#each slash.items as b, i (b.id)}
       <!-- The keyboard works through the field (the suggestion plugin); an option only takes the pointer. -->
       <!-- svelte-ignore a11y_click_events_have_key_events -->

@@ -40,7 +40,10 @@ export interface BillingStack {
   stop(): Promise<void>;
 }
 
-export async function startBillingStack(): Promise<BillingStack> {
+/** `port` and `env`: another stack beside billing's own, its server with more settings (sites.spec.ts). */
+export async function startBillingStack(o: { port?: number; env?: Record<string, string> } = {}): Promise<BillingStack> {
+  const port = o.port ?? BILLING_PORT;
+  const origin = o.port === undefined ? BILLING_ORIGIN : `http://127.0.0.1:${port}`;
   const server = process.env[SERVER_BIN_ENV];
   const worker = process.env[WORKER_BIN_ENV];
   if (!server || !worker) throw new Error("global-setup did not run");
@@ -60,7 +63,7 @@ export async function startBillingStack(): Promise<BillingStack> {
     cleanups.push(paddle.stop);
     const harness = await startServerHarness({
       name: "billing-e2e",
-      publicOrigin: BILLING_ORIGIN,
+      publicOrigin: origin,
       bins: { server, worker },
       env: {
         TP_PADDLE_ENV: "sandbox",
@@ -72,11 +75,12 @@ export async function startBillingStack(): Promise<BillingStack> {
         TP_PADDLE_PRICE_YEAR_PASS: FAKE_PADDLE.priceYearPass,
         TP_PADDLE_LIFETIME_PRODUCT: FAKE_PADDLE.lifetimeProduct,
         TP_PADDLE_API_BASE: paddle.origin,
+        ...o.env,
       },
     });
     cleanups.push(harness.stop);
 
-    const preview: ChildProcess = spawn(process.execPath, [vite, "preview", "--port", String(BILLING_PORT), "--strictPort", "--host", "127.0.0.1"], {
+    const preview: ChildProcess = spawn(process.execPath, [vite, "preview", "--port", String(port), "--strictPort", "--host", "127.0.0.1"], {
       cwd: webDir,
       env: { ...process.env, TP_API_TARGET: harness.baseUrl },
       stdio: ["ignore", "ignore", "inherit"],
@@ -92,7 +96,7 @@ export async function startBillingStack(): Promise<BillingStack> {
     let up = false;
     for (let i = 0; i < 100 && !up && !exited; i++) {
       try {
-        up = (await fetch(`${BILLING_ORIGIN}/app/`)).ok;
+        up = (await fetch(`${origin}/app/`)).ok;
       } catch {
         // not listening yet
       }
@@ -115,10 +119,10 @@ export async function startBillingStack(): Promise<BillingStack> {
         execFileSync(harness.workerBin, ["dev-billing-set", "--email", email, "--access-until", at], { env, stdio: "pipe" });
       },
       async open(browser, a, prepare) {
-        const context = await browser.newContext({ baseURL: BILLING_ORIGIN, acceptDownloads: true });
+        const context = await browser.newContext({ baseURL: origin, acceptDownloads: true });
         await routePaddleJs(context);
         await prepare?.(context);
-        await context.addCookies([{ name: "tp_session", value: a.session, url: BILLING_ORIGIN, httpOnly: true, sameSite: "Lax" }]);
+        await context.addCookies([{ name: "tp_session", value: a.session, url: origin, httpOnly: true, sameSite: "Lax" }]);
         const page = await context.newPage();
         await page.goto("/app/");
         await expect(page.locator("[data-testid=shell]")).toBeVisible();

@@ -87,6 +87,7 @@ struct MasksTests {
             $0.headerSortKey = "h"
             $0.goalID = "g"
             $0.goalSortKey = "k"
+            $0.pinned = true
         }
         allPaths(.task(p), Masks.taskPaths, .task(PbTask()))
     }
@@ -152,6 +153,11 @@ struct MasksTests {
             $0.pinnedGoalIds = ["g", "h"]
             $0.tabNavigationOff = true
             $0.lifetimeOfferSeen = true
+            $0.navHidden = true
+            $0.language = "ru"
+            $0.assistantsMoney = true
+            $0.assistantsJournal = true
+            $0.lifePages = .on
         }
         allPaths(.userSettings(p), Masks.settingsPaths, .userSettings(PbUserSettings()))
     }

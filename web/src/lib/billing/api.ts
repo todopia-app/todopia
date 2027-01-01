@@ -4,10 +4,17 @@
 // the server's code (`{"error": code}`) or `network`. Same origin, cookies only; the session POSTs carry the page's
 // Origin, which the server checks.
 
-/** What a checkout buys (the server's `product`): Lifetime or the one-time year pass (pay once, ADR 0088). */
-export type Product = "lifetime" | "year-pass";
+import { parseSession, type CheckoutSession } from "./session";
 
-export const PRODUCTS: readonly Product[] = ["lifetime", "year-pass"];
+export type { CheckoutSession };
+
+/** Who was paid (ADR 0113): the receipts are there. */
+export type Till = CheckoutSession["till"];
+
+/** What a checkout buys (the server's `product`): Lifetime, the one-time year pass (pay once, ADR 0088) or Chill (ADR 0110). */
+export type Product = "lifetime" | "year-pass" | "chill";
+
+export const PRODUCTS: readonly Product[] = ["lifetime", "year-pass", "chill"];
 
 /** The server's 409 / 400 / 403 / 429 codes, `unavailable` (404: billing off), `server` (5xx) and `network`. */
 export type BillingError =
@@ -17,6 +24,9 @@ export type BillingError =
   | "contact_support"
   | "plan_retired"
   | "pass_ahead"
+  | "has_chill"
+  | "no_chill"
+  | "no_customer"
   | "bad_product"
   | "forbidden_origin"
   | "rate_limited"
@@ -31,21 +41,28 @@ export type BillingResult<T> = { ok: true; value: T } | { ok: false; error: Bill
 export interface Offer {
   lifetime: { open: boolean; price: number; next: number | null; left: number; founders: number };
   pass: { usd: number };
+  /** Chill's price; absent where the server does not sell it (ADR 0110). */
+  chill?: { usd: number };
   currency: string;
 }
 
-/** `POST /api/billing/checkout`: what Paddle.js needs to open the transaction's checkout. */
-export interface CheckoutSession {
-  transactionId: string;
-  clientToken: string;
-  environment: "sandbox" | "production";
-  /** The account's address: Paddle.js prefills it (the transaction carries none). */
-  email: string;
+/** `GET /api/billing/upgrade`: what an account with Chill pays now for the full version for good, in dollars; not `open` once the Lifetime is sold out. */
+export interface Upgrade {
+  open: boolean;
+  amount: number;
 }
+
+/** "$29", "$39.01": whole dollars without cents. */
+export const dollars = (n: number): string => (Number.isInteger(n) ? `$${n}` : `$${n.toFixed(2)}`);
 
 export interface BillingApi {
   offer(): Promise<BillingResult<Offer>>;
+  upgrade(): Promise<BillingResult<Upgrade>>;
   checkout(product: Product): Promise<BillingResult<CheckoutSession>>;
+  /** The tills that have receipts of this account, the latest first. */
+  receipts(): Promise<BillingResult<Till[]>>;
+  /** The address of the account's own page at the till: its payments and invoices. */
+  portal(till: Till): Promise<BillingResult<string>>;
 }
 
 const CODES: ReadonlySet<string> = new Set([
@@ -55,6 +72,9 @@ const CODES: ReadonlySet<string> = new Set([
   "contact_support",
   "plan_retired",
   "pass_ahead",
+  "has_chill",
+  "no_chill",
+  "no_customer",
   "bad_product",
   "forbidden_origin",
   "rate_limited",
@@ -84,7 +104,7 @@ function parseOffer(v: unknown): Offer | undefined {
   if (!l || !y || !isNum(y.usd) || typeof l.open !== "boolean" || !isNum(l.price) || !isNum(l.left) || !isNum(l.founders)) return undefined;
   if (l.next !== null && !isNum(l.next)) return undefined;
   if (typeof o.currency !== "string") return undefined;
-  return { lifetime: { open: l.open, price: l.price, next: l.next, left: l.left, founders: l.founders }, pass: { usd: y.usd }, currency: o.currency };
+  return { lifetime: { open: l.open, price: l.price, next: l.next, left: l.left, founders: l.founders }, pass: { usd: y.usd }, ...(isNum(o.chill?.usd) ? { chill: { usd: o.chill.usd } } : {}), currency: o.currency };
 }
 
 export function createBillingApi(o: { baseUrl?: string; fetch?: typeof fetch } = {}): BillingApi {
@@ -115,16 +135,23 @@ export function createBillingApi(o: { baseUrl?: string; fetch?: typeof fetch } =
 
   return {
     offer: () => call("GET", "offer", undefined, parseOffer),
+    upgrade: () =>
+      call("GET", "upgrade", undefined, (v) => {
+        const r = v as { open?: unknown; amount_minor?: unknown; currency?: unknown } | null;
+        return typeof r?.open === "boolean" && isNum(r.amount_minor) && r.currency === "USD" ? { open: r.open, amount: r.amount_minor / 100 } : undefined;
+      }),
     checkout: (product) =>
-      call("POST", "checkout", { product }, (v) => {
-        const r = v as { transaction_id?: unknown; client_token?: unknown; environment?: unknown; email?: unknown } | null;
-        if (typeof r?.transaction_id !== "string" || typeof r.client_token !== "string") return undefined;
-        return {
-          transactionId: r.transaction_id,
-          clientToken: r.client_token,
-          environment: r.environment === "production" ? "production" : "sandbox",
-          email: typeof r.email === "string" ? r.email : "",
-        };
+      // The page's language is for a form that the server opens in it (Dodo's).
+      call("POST", "checkout", { product, language: globalThis.document?.documentElement.lang || "en" }, parseSession),
+    receipts: () =>
+      call("GET", "receipts", undefined, (v) => {
+        const tills = (v as { tills?: unknown } | null)?.tills;
+        return Array.isArray(tills) ? tills.filter((x): x is Till => x === "paddle" || x === "dodo") : undefined;
+      }),
+    portal: (till) =>
+      call("POST", "portal", { till }, (v) => {
+        const url = (v as { url?: unknown } | null)?.url;
+        return typeof url === "string" && url.startsWith("https://") ? url : undefined;
       }),
   };
 }

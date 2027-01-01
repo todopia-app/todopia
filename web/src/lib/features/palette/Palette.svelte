@@ -1,5 +1,6 @@
 <script lang="ts">
   import { tick, untrack } from "svelte";
+  import { t } from "../../core/i18n";
   import { isApplePlatform, type CommandId, type Commands } from "../../commands";
   import type { Search, SearchResult } from "../../search";
   import { prepareRows } from "../../search/fuzzy";
@@ -10,6 +11,7 @@
   import {
     MAX_TASKS,
     commandSnapshot,
+    groupLabel,
     groupCommands,
     highlight,
     listSource,
@@ -108,12 +110,12 @@
   const sections = $derived(
     searching
       ? [
-          { key: "commands", label: "Commands", rows: ranked.commands },
-          { key: "lists", label: "Lists", rows: ranked.lists },
-          { key: "tasks", label: "Tasks", rows: tasks as PaletteRow[] },
+          { key: "commands", label: t("Commands"), rows: ranked.commands },
+          { key: "lists", label: t("Lists"), rows: ranked.lists },
+          { key: "tasks", label: t("Tasks"), rows: tasks as PaletteRow[] },
         ].filter((s) => s.rows.length > 0)
       : [
-          ...(ranked.recent.length > 0 ? [{ key: "recent", label: "Recent", rows: ranked.recent }] : []),
+          ...(ranked.recent.length > 0 ? [{ key: "recent", label: t("Recent"), rows: ranked.recent }] : []),
           ...groupCommands(ranked.commands),
         ],
   );
@@ -174,7 +176,7 @@
 <Dialog labelledby="{uid}-label" size="md" placement="top" padding="none" sheet dataAttrs={{ "data-overlay": "palette" }} {onclose}>
   <!-- svelte-ignore a11y_no_static_element_interactions -->
   <div class="palette" {onkeydown}>
-    <span id="{uid}-label" class="sr-only">Command palette</span>
+    <span id="{uid}-label" class="sr-only">{t("Command palette")}</span>
     <div class="field">
       <Icon name="search" size={16} />
       <input
@@ -182,17 +184,17 @@
         class="input"
         type="text"
         role="combobox"
-        aria-label="Search or run a command"
+        aria-label={t("Search or run a command")}
         aria-expanded="true"
         aria-controls="{uid}-list"
         aria-activedescendant={current >= 0 ? rowId(current) : undefined}
         aria-autocomplete="list"
         autocomplete="off"
         spellcheck="false"
-        placeholder="Search or run a command"
+        placeholder={t("Search or run a command")}
       />
       <!-- The full-screen sheet on a phone has no Esc: its way out (narrow or coarse pointer). -->
-      <span class="close"><IconButton label="Close" onclick={onclose}><Icon name="x" /></IconButton></span>
+      <span class="close"><IconButton label={t("Close")} onclick={onclose}><Icon name="x" /></IconButton></span>
     </div>
     <!-- A press anywhere in the list (a row, a header, the padding, "No results") keeps focus in the field. -->
     <div
@@ -201,7 +203,7 @@
       class="list"
       class:scrolled
       role="listbox"
-      aria-label="Results"
+      aria-label={t("Results")}
       tabindex="-1"
       onmousedown={(e) => e.preventDefault()}
       onscroll={(e) => (scrolled = e.currentTarget.scrollTop > 2)}
@@ -238,19 +240,19 @@
               <span class="title" class:done={row.kind === "task" && row.done} data-task-title={row.kind === "task" ? "" : undefined}
                 >{#each highlight(row.title, row.kind === "task" ? undefined : row.match?.ranges) as part, pi (pi)}{#if part.bold}<b>{part.text}</b>{:else}{part.text}{/if}{/each}</span
               >
-              {#if row.kind === "task" && row.backlog}<span class="backlog">Backlog</span>{/if}
-              {#if row.context && !(groupedCommand && row.kind === "command")}<span class="context" class:cmd={row.kind === "command"}>{row.context}</span>{/if}
+              {#if row.kind === "task" && row.backlog}<span class="backlog">{t("Backlog")}</span>{/if}
+              {#if row.context && !(groupedCommand && row.kind === "command")}<span class="context" class:cmd={row.kind === "command"}>{row.kind === "command" ? groupLabel(row.context) : row.context}</span>{/if}
               {#if row.kind === "command" && row.hint}<span class="hint"><Keys keys={row.hint} /></span>{/if}
             </div>
           {/each}
         </div>
       {:else}
-        <div class="empty" role="presentation">No results</div>
+        <div class="empty" role="presentation">{t("No results")}</div>
       {/each}
     </div>
     <div class="footer">
-      <span class="tips" aria-hidden="true"><Keys keys="↑↓" /> Navigate <Keys keys="↵" /> Select</span>
-      <button type="button" class="link" onclick={onshortcuts}>Keyboard shortcuts <Keys keys="?" /></button>
+      <span class="tips" aria-hidden="true"><Keys keys="↑↓" /> {t("Navigate")} <Keys keys="↵" /> {t("Select")}</span>
+      <button type="button" class="link" onclick={onshortcuts}>{t("Keyboard shortcuts")} <Keys keys="?" /></button>
     </div>
   </div>
 </Dialog>

@@ -25,6 +25,10 @@ const TOUCH_EMULATION_FILES = ["src/lib/features/sidebar/Sidebar.browser.test.ts
 // every page through one process: each of its frames held up those of the other files' pages, for seconds at times (a
 // calendar at rest had not settled in 3 s, 2026-12-22). They are their own project, `browser-webgl`: their own browser.
 const WEBGL_FILES = ["src/lib/mascot/engine.browser.test.ts"];
+// Browser tests run with an English browser whatever the host's language (`navigator.languages` picks the UI language,
+// ADR 0098), so the English baseline never depends on the machine.
+const englishBrowser = () => playwright({ contextOptions: { locale: "en-US" } });
+
 const browserOptimizeDeps = {
   include: [
     "three",
@@ -121,7 +125,7 @@ export default defineConfig({
           exclude: [...TOUCH_EMULATION_FILES, ...WEBGL_FILES, ...coveredElsewhere, "node_modules/**"],
           browser: {
             enabled: true,
-            provider: playwright(),
+            provider: englishBrowser(),
             headless: true,
             instances: [{ browser: "chromium" }],
           },
@@ -137,7 +141,7 @@ export default defineConfig({
           include: TOUCH_EMULATION_FILES,
           browser: {
             enabled: true,
-            provider: playwright(),
+            provider: englishBrowser(),
             headless: true,
             instances: [{ browser: "chromium" }],
           },
@@ -153,7 +157,7 @@ export default defineConfig({
           include: WEBGL_FILES,
           browser: {
             enabled: true,
-            provider: playwright(),
+            provider: englishBrowser(),
             headless: true,
             instances: [{ browser: "chromium" }],
           },
@@ -206,7 +210,7 @@ export default defineConfig({
           exclude: ["node_modules/**"],
           browser: {
             enabled: true,
-            provider: playwright(),
+            provider: englishBrowser(),
             headless: true,
             instances: [{ browser: "webkit" as const }],
           },

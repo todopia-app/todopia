@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from "../core/i18n";
   import { hueOf } from "../model/list";
   import type { SyncEngine } from "../sync";
   import { Dialog, Icon, IconButton, nextIndex, type NavKey } from "../ui";
@@ -42,8 +43,8 @@
 
   const options = $derived.by((): Option[] => {
     const out: Option[] = [];
-    if (allowTop && (!filtering || "top level".includes(query.trim().toLowerCase()))) {
-      out.push({ id: TOP, label: "Top level", path: "", depth: 1, off: false });
+    if (allowTop && (!filtering || t("Top level").toLowerCase().includes(query.trim().toLowerCase()))) {
+      out.push({ id: TOP, label: t("Top level"), path: "", depth: 1, off: false });
     }
     for (const e of filterLists(listEntries(engine), query)) {
       out.push({
@@ -105,7 +106,7 @@
       class="input"
       type="text"
       role="combobox"
-      aria-label="Filter lists"
+      aria-label={t("Filter lists")}
       aria-expanded="true"
       aria-controls="{uid}-list"
       aria-activedescendant={active >= 0 ? optionId(active) : undefined}
@@ -116,7 +117,7 @@
       onkeydown={onKeydown}
     />
     <!-- The full-screen sheet on a phone has no Esc: its way out (narrow or coarse pointer), as the palette's. -->
-    <span class="close"><IconButton label="Close" onclick={onclose}><Icon name="x" /></IconButton></span>
+    <span class="close"><IconButton label={t("Close")} onclick={onclose}><Icon name="x" /></IconButton></span>
   </div>
   <!-- A press anywhere in the list (an option, the padding, "No matching lists") keeps focus in the field. -->
   <ul id="{uid}-list" class="list" role="listbox" aria-label={title} tabindex="-1" onmousedown={(e) => e.preventDefault()}>
@@ -144,7 +145,7 @@
         {#if o.id === currentId}<span class="mark" aria-hidden="true"><Icon name="check" size={16} /></span>{/if}
       </li>
     {:else}
-      <li class="empty" role="presentation">No matching lists</li>
+      <li class="empty" role="presentation">{t("No matching lists")}</li>
     {/each}
   </ul>
 </Dialog>

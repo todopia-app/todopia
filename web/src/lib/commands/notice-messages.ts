@@ -1,3 +1,4 @@
+import { t } from "../core/i18n";
 import type { ProviderName } from "../auth";
 import type { NotifyError } from "../model/notifications.svelte";
 
@@ -27,18 +28,18 @@ export type ShellErrorCode = OAuthErrorCode | NotifyErrorCode;
 
 // Record: a code added to either union without a message is a compile error.
 export const SHELL_MESSAGES: Record<ShellErrorCode, string> = {
-  rate_limited: "Too many attempts. Try again in a moment.",
-  unauthenticated: "You are signed out. Sign in again.",
-  unavailable: "The server is unavailable. Try again in a moment.",
-  network: "Cannot reach the server. Check your connection and try again.",
-  oauth_failed: "Signing in with that provider failed. Try again or use another method.",
-  oauth_email_unverified: "That provider has no verified email for you. Verify it there, or use another method.",
-  oauth_identity_taken: "That account is already linked to another user.",
-  oauth_cancelled: "Sign-in was cancelled.",
-  push_disabled: "Notifications aren't set up on this server.",
-  bad_subscription: "This browser's push service isn't supported.",
-  permission_denied: "Notifications are off in this browser.",
-  push_unsupported: "This browser can't show notifications.",
+  rate_limited: t("Too many attempts. Try again in a moment."),
+  unauthenticated: t("You are signed out. Sign in again."),
+  unavailable: t("The server is unavailable. Try again in a moment."),
+  network: t("Cannot reach the server. Check your connection and try again."),
+  oauth_failed: t("Signing in with that provider failed. Try again or use another method."),
+  oauth_email_unverified: t("That provider has no verified email for you. Verify it there, or use another method."),
+  oauth_identity_taken: t("That account is already linked to another user."),
+  oauth_cancelled: t("Sign-in was cancelled."),
+  push_disabled: t("Notifications aren't set up on this server."),
+  bad_subscription: t("This browser's push service isn't supported."),
+  permission_denied: t("Notifications are off in this browser."),
+  push_unsupported: t("This browser can't show notifications."),
 };
 
 /**

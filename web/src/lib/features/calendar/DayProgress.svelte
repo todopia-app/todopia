@@ -1,5 +1,6 @@
 <script lang="ts">
   import { untrack } from "svelte";
+  import { t } from "../../core/i18n";
   import { dayClosed, ProgressRing } from "../../ui";
   import type { CalendarDay } from "./calendar-state.svelte";
 
@@ -49,7 +50,7 @@
 </script>
 
 {#if total > 0}
-  <ProgressRing class={quiet ? "day-progress quiet" : "day-progress"} {done} {total} title="{done} of {total} done" label="{done} of {total} tasks done" onclose={dayClosed} />
+  <ProgressRing class={quiet ? "day-progress quiet" : "day-progress"} {done} {total} title={t("{done} of {total} done", { done, total })} label={t("{done} of {total} tasks done", { done, total })} onclose={dayClosed} />
 {/if}
 
 <style>

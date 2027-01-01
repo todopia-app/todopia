@@ -586,14 +586,7 @@ func TestCreateTasksPaymentRequired(t *testing.T) {
 	t.Parallel()
 	e := newEnv(t)
 	a, b := e.account(), e.account()
-	until := e.clk.now().Add(-time.Hour)
-	if err := e.eng.ApplySystemFn(e.ctx, a.ws, func(ctx context.Context, tx *engine.SystemTx) error {
-		return tx.Apply(ctx, []*pb.Mutation{{ClientMutId: uuid.NewString(), Entity: pb.EntityKind_ENTITY_KIND_ENTITLEMENT, Id: a.user.String(),
-			Op: pb.Op_OP_CREATE, Mask: mask("user_id", "plan", "access_until", "trial_ends_at"), Patch: &pb.Mutation_Entitlement{Entitlement: &pb.Entitlement{
-				UserId: a.user.String(), Plan: pb.Plan_PLAN_TRIAL, AccessUntil: timestamppb.New(until), TrialEndsAt: timestamppb.New(until)}}}})
-	}); err != nil {
-		t.Fatal(err)
-	}
+	e.expire(a)
 	before := e.lastSync(a)
 	got := e.refusal(e.connect(a.token, ""), "create_tasks", createArgs([]map[string]any{{"title": "Plan", "tags": []string{"new"}}}))
 	if want := "Your todopia trial has ended, so changes are paused. You can still ask about your plans. Choose a plan at todopia.app/app/settings/plan."; got != want {
@@ -605,6 +598,19 @@ func TestCreateTasksPaymentRequired(t *testing.T) {
 	}
 	if out := e.create(e.connect(b.token, ""), []map[string]any{{"title": "Plan"}}); len(out.Done) != 1 || out.ActionID == "" {
 		t.Fatalf("billing off: %+v", out)
+	}
+}
+
+// expire ends a's access, as a trial that is over.
+func (e *env) expire(a account) {
+	e.t.Helper()
+	until := e.clk.now().Add(-time.Hour)
+	if err := e.eng.ApplySystemFn(e.ctx, a.ws, func(ctx context.Context, tx *engine.SystemTx) error {
+		return tx.Apply(ctx, []*pb.Mutation{{ClientMutId: uuid.NewString(), Entity: pb.EntityKind_ENTITY_KIND_ENTITLEMENT, Id: a.user.String(),
+			Op: pb.Op_OP_CREATE, Mask: mask("user_id", "plan", "access_until", "trial_ends_at"), Patch: &pb.Mutation_Entitlement{Entitlement: &pb.Entitlement{
+				UserId: a.user.String(), Plan: pb.Plan_PLAN_TRIAL, AccessUntil: timestamppb.New(until), TrialEndsAt: timestamppb.New(until)}}}})
+	}); err != nil {
+		e.t.Fatal(err)
 	}
 }
 

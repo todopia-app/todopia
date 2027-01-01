@@ -246,4 +246,47 @@ stub "$name-tunnel"
 xff="$(curl -s -H 'CF-Connecting-IP: 203.0.113.7' -H 'X-Forwarded-For: 198.51.100.1' "$base/api/x")"
 [ "$xff" = "xff=[203.0.113.7]" ] || fail "behind a tunnel the server must get CF-Connecting-IP, got: $xff"
 
+docker rm -f "$name-stub" "$name-tunnel" >/dev/null 2>&1
+
+# The second site (ADR 0111): off above (nothing but the switch names it), on with TP_SECOND_SITE=chill.
+trap 'cleanup; docker rm -f "$name-two" "$name-two-stub" >/dev/null 2>&1 || true' EXIT
+chill="http://chill.localhost:${port}"
+docker run -d --rm --name "$name-two" \
+  -p "127.0.0.1:${port}:${port}" \
+  -e "TP_SITE=http://localhost:${port}" \
+  -e "TP_WWW_SITE=http://www.localhost:${port}" \
+  -e "TP_UMAMI_SITE=http://umami.localhost:${port}" \
+  -e "TP_SECOND_SITE=chill" \
+  -e "TP_CHILL_SITE=${chill}" \
+  -e "TP_CHILL_WWW_SITE=http://www.chill.localhost:${port}" \
+  -v "$root/deploy/Caddyfile:/etc/caddy/Caddyfile:ro" \
+  -v "$root/web/dist:/srv/todopia/current/web:ro" \
+  caddy:2 >/dev/null
+stub "$name-two"
+at() { curl -s --resolve "chill.localhost:${port}:127.0.0.1" "$@"; }
+grep -q '<title>Chill Planner' <<<"$(at "$chill/")" || fail "Chill Planner's / is not its own page"
+has / '<title>todopia' || fail "todopia's / changed beside a second site"
+for path in / /de /chill/first-visit.js; do
+  at -D - -o /dev/null "$chill$path" | tr -d '\r' | grep -qi '^cache-control: no-cache$' || fail "Chill Planner's $path must be asked for anew on every visit"
+done
+[ "$(at "$chill/app/today")" = "$(curl -s "$base/app/")" ] || fail "the app at Chill Planner is not the same build"
+[ "$(at -o /dev/null -w '%{http_code} %{redirect_url}' "$chill/vs/ticktick")" = "302 https://todopia.app/vs/ticktick" ] || fail "todopia's pages must lead to todopia"
+[ "$(at -o /dev/null -w '%{http_code} %{redirect_url}' "$chill/ig/halloween")" = "302 $chill/?utm_source=instagram&utm_medium=bio&utm_content=halloween&theme=halloween" ] \
+  || fail "a reel's short link must lead to its theme and say where it came from"
+[ "$(at -o /dev/null -w '%{redirect_url}' "$chill/tt")" = "$chill/?utm_source=tiktok&utm_medium=bio&utm_content=&theme=" ] || fail "/tt must lead to the page"
+grep -q 'chillplanner' <<<"$(at "$chill/robots.txt")" || fail "Chill Planner's robots.txt is todopia's"
+grep -q "connect-src 'self' wss://chillplanner.com " <<<"$(at -D - -o /dev/null "$chill/app/" | tr -d '\r' | grep -i '^content-security-policy:')" \
+  || fail "Chill Planner's CSP does not name its own WebSocket"
+# The site decides the till (ADR 0113): Chill Planner's CSP has Dodo's hosts and none of Paddle's, todopia's the reverse.
+csp_chill="$(at -D - -o /dev/null "$chill/app/" | tr -d '\r' | grep -i '^content-security-policy:')"
+for want in "script-src 'self' 'sha256-[^']*' https://\*.dodopayments.com https://pay.google.com https://applepay.cdn-apple.com;" \
+  "connect-src 'self' wss://chillplanner.com .*https://\*.dodopayments.com https://pay.google.com https://google.com/pay;" \
+  "frame-src 'self' https://\*.dodopayments.com https://pay.google.com;" "frame-ancestors 'none'"; do
+  grep -q "$want" <<<"$csp_chill" || fail "Chill Planner's CSP lacks $want"
+done
+if grep -q "paddle" <<<"$csp_chill"; then fail "Chill Planner's CSP names Paddle"; fi
+if grep -q "dodopayments" <<<"$csp_app"; then fail "todopia's CSP names Dodo"; fi
+[ "$(at -o /dev/null -w '%{content_type}' "$chill/app/manifest-chill.webmanifest")" = "application/manifest+json" ] || fail "Chill Planner's manifest has another type"
+grep -q '^xff=' <<<"$(at "$chill/api/x")" || fail "Chill Planner's /api does not reach the server"
+
 echo "test-caddy: OK"

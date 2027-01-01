@@ -17,7 +17,7 @@ of the values (`web/src/lib/ui/tokens.css`, `themes/*.css`).
 Theme/   RGBA · DopeColors (ListHue, HuePalette, Priority) · DopeShapes · DopeMotion · DopeTypography · ThemeFonts ·
          ThemeID (catalog, ThemeTokens, ThemeChoice, resolveTheme) · ThemeData (the 16 themes, ported data) · DopeTheme
          (Dope, the environment value, the UIKit trait)
-Icons/   SVGPath (the path parser) · DopeIcon (the 44 icons, path data) · IconRendering (CGPath cache, IconShape, Icon,
+Icons/   SVGPath (the path parser) · DopeIcon (the 48 icons, path data) · IconRendering (CGPath cache, IconShape, Icon,
          UIImage)
 Fonts/   the themes' fonts: the web's own `@fontsource` woff2 files (latin and cyrillic per family) and `Licenses/`
          (each family's SIL OFL 1.1 text), a `.copy` resource of the target (ADR 0048)
@@ -146,7 +146,7 @@ chooses `uiFont(pointSize:)` instead and decides its own cap.
 
 ## Icons
 
-The 44 icons of `DopeIcons.kt` as SVG path data by the same Feather names (`DopeIcon.featherName`). `SVGPath.parse`
+The 48 icons of `DopeIcons.kt` as SVG path data by the same Feather names (`DopeIcon.featherName`). `SVGPath.parse`
 handles `M L H V C S Q T A Z`, absolute and relative, implicit repeats, numbers written together (`1-1`, `.5.5`) and arc
 flags without separators; arcs are converted to cubic curves (the SVG implementation notes' endpoint-to-centre algorithm,
 at most a quarter turn per curve). Each icon is one cached `CGPath` in the 24 x 24 box; `IconShape` scales it into a

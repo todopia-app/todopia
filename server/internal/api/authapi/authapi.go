@@ -117,6 +117,8 @@ func Register(mux *http.ServeMux, d Deps) {
 	mux.Handle("POST /api/auth/signup", a.write(a.limited(ipRequest, a.signUp)))
 	mux.Handle("POST /api/auth/signup/verify", a.write(a.limited(ipVerify, a.verifySignUp)))
 	mux.Handle("POST /api/auth/signin", a.write(a.limited(ipSignIn, a.signIn)))
+	mux.Handle("POST /api/auth/code", a.write(a.limited(ipRequest, a.requestCode)))
+	mux.Handle("POST /api/auth/code/verify", a.write(a.limited(ipVerify, a.verifyCode)))
 	mux.Handle("POST /api/auth/reset", a.write(a.limited(ipRequest, a.requestReset)))
 	mux.Handle("POST /api/auth/reset/confirm", a.write(a.limited(ipVerify, a.confirmReset)))
 	mux.HandleFunc("GET /api/auth/oauth/{provider}/start", a.oauthStart)

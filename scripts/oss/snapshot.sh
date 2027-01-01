@@ -170,6 +170,7 @@ while IFS= read -r line; do
 		# not addresses: file names such as AppIcon-60@2x.png
 		*.png | *.jpg | *.webp | *.svg | *.pdf) continue ;;
 		todopia.app) case "$addr" in hello@todopia.app | noreply@todopia.app | todopia@todopia.app | user@todopia.app | demo@todopia.app) continue ;; esac ;;
+		chillplanner.com) case "$addr" in support@chillplanner.com | hi@chillplanner.com) continue ;; esac ;; # the project's second site; hi@ is the tests'
 		gmail.com) [ "$addr" = me@gmail.com ] && continue ;; # the calendar spec's example of a personal account
 	esac
 	hit "e-mail $addr: ${line%%:*}:$(echo "$line" | cut -d: -f2)"

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from "../../core/i18n";
   import { carried } from "./hold-scroll";
   import { selecting, type Commands } from "../../commands";
   import { dateOfEpochDay, formatDay, formatTime } from "../../core/time";
@@ -155,7 +156,7 @@
           class="open"
           tabindex={-1}
           data-popover-placement="bottom-start"
-          aria-label={`${look.title}, ${days}${time === undefined ? "" : `, from ${time}`}${cal ? `, ${cal.name}` : ""}`}
+          aria-label={`${look.title}, ${days}${time === undefined ? "" : `, ${t("from {time}", { time })}`}${cal ? `, ${cal.name}` : ""}`}
           onclick={() => commands.run("event.open", { id: item.id })}
         ></button>
         <div class="content">
@@ -168,7 +169,7 @@
     {@const time = item.startMin === undefined ? undefined : formatTime(item.startMin, hour12)}
     {@const days = item.to > item.from ? `${chip(item.from)} – ${chip(item.to)}` : chip(item.from)}
     {@const subject = item.occ === undefined ? { id: item.task } : { id: item.task, occurrence: item.occ }}
-    {@const kind = item.virtual ? ", upcoming occurrence" : look.repeats ? ", repeats" : ""}
+    {@const kind = item.virtual ? `, ${t("upcoming occurrence")}` : look.repeats ? `, ${t("repeats")}` : ""}
     <div
       class="bar"
       class:done={item.done}
@@ -201,7 +202,7 @@
         data-task-open
         data-popover-placement="bottom-start"
         tabindex={item.id === roving ? 0 : -1}
-        aria-label={time === undefined ? `${look.title}, ${days}${kind}` : `${look.title}, ${days}, from ${time}${kind}`}
+        aria-label={time === undefined ? `${look.title}, ${days}${kind}` : `${look.title}, ${days}, ${t("from {time}", { time })}${kind}`}
         onclick={(e) => !selecting(e) && commands.run("task.open", subject)}
         ondblclick={(e) => !selecting(e) && commands.run("task.open", { ...subject, mode: "full" })}
       >
@@ -220,7 +221,7 @@
             mark={item.wontDo ? "cross" : "check"}
             flash={item.done && celebrating(item.task)}
             tabindex={-1}
-            label={item.wontDo ? `Reopen ${look.title}` : item.done ? `Mark ${look.title} as not done` : `Complete ${look.title}`}
+            label={item.wontDo ? t("Reopen {name}", { name: look.title }) : item.done ? t("Mark {name} as not done", { name: look.title }) : t("Complete {name}", { name: look.title })}
             onchange={() => commands.run("task.toggleDone", subject)}
           />
         </span>

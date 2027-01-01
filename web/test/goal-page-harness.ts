@@ -52,8 +52,8 @@ export const youtubeSteps = (): Task[] => [
   doneOn("s1", "Script: why I left my old planner", 10),
   doneOn("s2", "Film the weekly video", 11),
   doneOn("s3", "Reply to every comment", 12),
-  task("s4", { listId: "inbox", title: "Thumbnail A/B test", goalId: YT, scheduleKind: ScheduleKind.ALL_DAY, startDate: TODAY, endDate: TODAY }),
-  task("s5", { listId: "inbox", title: "Pitch a collab to 3 channels", goalId: YT }),
+  task("s4", { listId: "inbox", title: "Thumbnail A/B test", goalId: YT, status: TaskStatus.TODO, scheduleKind: ScheduleKind.ALL_DAY, startDate: TODAY, endDate: TODAY }),
+  task("s5", { listId: "inbox", title: "Pitch a collab to 3 channels", goalId: YT, status: TaskStatus.TODO }),
   task("t1", { listId: "inbox", title: "Not a step" }),
 ];
 
@@ -72,6 +72,8 @@ export async function mountGoalPage(
     settings?: Partial<UserSettings>;
     target?: HTMLElement;
     canEdit?: boolean;
+    /** Beside the calendar's sidebar (as always here unless a test asks), or among the life pages. */
+    beside?: boolean;
   } = {},
 ) {
   const engine = fakeEngine({
@@ -93,7 +95,7 @@ export async function mountGoalPage(
   const fanfare = vi.fn();
   let opener: (() => void) | undefined;
   const screen = await render(GoalPage, {
-    props: { engine, commands, search: o.search?.(engine), zones: o.zones, goalId: YT, today: TODAY, userId: "u1", theme: "light", fanfare, onlog: (open: () => void) => (opener = open) },
+    props: { engine, commands, search: o.search?.(engine), zones: o.zones, goalId: YT, beside: o.beside, today: TODAY, userId: "u1", theme: "light", fanfare, onlog: (open: () => void) => (opener = open) },
     ...(o.target ? { target: o.target } : {}),
   });
   return { engine, ctx, commands, screen, fanfare, openLog: () => opener!() };

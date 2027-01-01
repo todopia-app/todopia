@@ -23,7 +23,7 @@ var readTx = pgx.TxOptions{IsoLevel: pgx.RepeatableRead, AccessMode: pgx.ReadOnl
 // last 90 days (plus their live ancestors); the task_tag links of the included
 // tasks; the workspace's user_settings rows; every attachment of the workspace
 // (M5d A24); every external calendar account, calendar and event (ADR 0045: the events
-// are already bounded by the window); the account's entitlement (ADR 0064); and the sync_id it is consistent with. The trash rides along whole
+// are already bounded by the window); the account's entitlement (ADR 0064); every life record (ADR 0096); and the sync_id it is consistent with. The trash rides along whole
 // (ADR 0016), so a device's store always holds it. It reads in one REPEATABLE
 // READ transaction.
 func (e *Engine) Bootstrap(ctx context.Context, ws uuid.UUID) (*pb.Snapshot, error) {
@@ -44,6 +44,7 @@ func (e *Engine) Bootstrap(ctx context.Context, ws uuid.UUID) (*pb.Snapshot, err
 			cals  []q.ExternalCalendar
 			evs   []q.ExternalEvent
 			ents  []q.Entitlement
+			recs  []q.LifeRecord
 		)
 		if err := db.RunBatch(ctx, tx,
 			func(qs *q.Queries) error {
@@ -146,6 +147,14 @@ func (e *Engine) Bootstrap(ctx context.Context, ws uuid.UUID) (*pb.Snapshot, err
 				}
 				return nil
 			},
+			func(qs *q.Queries) error {
+				var err error
+				recs, err = qs.LifeRecordsForBootstrap(ctx, wsID)
+				if err != nil {
+					return fmt.Errorf("bootstrap life records: %w", err)
+				}
+				return nil
+			},
 		); err != nil {
 			return err
 		}
@@ -171,6 +180,7 @@ func (e *Engine) Bootstrap(ctx context.Context, ws uuid.UUID) (*pb.Snapshot, err
 			CalendarAccounts: make([]*pb.CalendarAccount, len(accs)), ExternalCalendars: make([]*pb.ExternalCalendar, len(cals)),
 			ExternalEvents: make([]*pb.ExternalEvent, len(evs)), Entitlements: make([]*pb.Entitlement, len(ents)),
 			Goals: make([]*pb.Goal, len(goals)), GoalCheckins: make([]*pb.GoalCheckin, len(ins)),
+			LifeRecords: make([]*pb.LifeRecord, len(recs)),
 		}
 		var err error
 		for i, l := range lists {
@@ -219,6 +229,9 @@ func (e *Engine) Bootstrap(ctx context.Context, ws uuid.UUID) (*pb.Snapshot, err
 		}
 		for i, en := range ents {
 			snap.Entitlements[i] = entity.EntitlementToPB(en)
+		}
+		for i, r := range recs {
+			snap.LifeRecords[i] = entity.LifeRecordToPB(r)
 		}
 		for i, l := range links {
 			// A link of another workspace on this workspace's task is a corrupt

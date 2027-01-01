@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onDestroy, untrack } from "svelte";
+  import { t } from "../core/i18n";
   import { formatTime, parseTime } from "../core/time";
   import Icon from "./Icon.svelte";
   import { anchorFloating } from "./position";
@@ -19,7 +20,7 @@
     suggestions,
     onchange,
     error,
-    label = "Time",
+    label = t("Time"),
     readonly = false,
   }: {
     /** Minute of day, 0–1440. */
@@ -57,7 +58,7 @@
 
   const expanded = $derived(open && suggestions.length > 0);
   const text = $derived(draft ?? formatTime(value, hour12));
-  const message = $derived(notATime ? "Not a time" : error);
+  const message = $derived(notATime ? t("Not a time") : error);
 
   function openList() {
     if (readonly) return;

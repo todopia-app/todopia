@@ -1,5 +1,6 @@
 <script lang="ts">
   import { tick } from "svelte";
+  import { t as tr } from "../lib/core/i18n";
   import type { Commands } from "../lib/commands";
   import { Popover, THEMES, type ThemeChoice } from "../lib/ui";
   import ThemePicker from "../lib/widgets/ThemePicker.svelte";
@@ -52,7 +53,7 @@
   }
 </script>
 
-<Popover {anchor} open label="Theme" placement="bottom-end" onclose={close} returnFocus={() => anchor?.querySelector("button")}>
+<Popover {anchor} open label={tr("Theme")} placement="bottom-end" onclose={close} returnFocus={() => anchor?.querySelector("button")}>
   <div class="window">
     <ThemePicker bind:this={picker} {commands} {choice} {systemDark} {onpreview} />
   </div>

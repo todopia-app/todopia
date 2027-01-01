@@ -1,7 +1,8 @@
 <script lang="ts">
+  import { t, tc } from "../../core/i18n";
   import type { CalendarView, Commands } from "../../commands";
-  import { formatTime } from "../../core/time";
-  import { durationLabel, MOTTO_MAX, preferences, WEEKDAYS, type TimeFormatChoice } from "../../model/settings";
+  import { formatTime, formatWeekday, formatWeekdayLong } from "../../core/time";
+  import { durationLabel, MOTTO_MAX, preferences, type TimeFormatChoice } from "../../model/settings";
   import { validNight } from "../../model/time-axis";
   import type { SyncEngine } from "../../sync";
   import { Icon, Segmented, TextInput } from "../../ui";
@@ -26,8 +27,8 @@
   /** The durations the menu offers; the command accepts any valid one. */
   const DURATIONS = [15, 30, 45, 60, 90, 120] as const;
   const FORMATS: { value: TimeFormatChoice; label: string }[] = [
-    { value: "24h", label: "24-hour" },
-    { value: "12h", label: "12-hour" },
+    { value: "24h", label: t("24-hour") },
+    { value: "12h", label: t("12-hour") },
   ];
 
   const row = $derived(userId === undefined ? undefined : engine.settingsOf(userId));
@@ -41,7 +42,7 @@
   // locale default shows the locale's): the week's day order and two sample times.
   const resolved = $derived(preferences(engine, userId));
   const weekOrder = $derived(
-    Array.from({ length: 7 }, (_, i) => WEEKDAYS[(resolved.weekStart - 1 + i) % 7]!.slice(0, 3)).join(" "),
+    Array.from({ length: 7 }, (_, i) => formatWeekday(((resolved.weekStart - 1 + i) % 7) + 1)).join(" "),
   );
   const timeSample = $derived(`${formatTime(9 * 60 + 30, resolved.hour12)} · ${formatTime(15 * 60 + 30, resolved.hour12)}`);
 
@@ -80,9 +81,9 @@
     !calendar.dayProgress ? "off" : preferences(engine, userId).dayProgressTodayOnly ? "today" : "all",
   );
   const PROGRESS: { value: Progress; label: string }[] = [
-    { value: "all", label: "Every day" },
-    { value: "today", label: "Today" },
-    { value: "off", label: "Off" },
+    { value: "all", label: t("Every day") },
+    { value: "today", label: t("Today") },
+    { value: "off", label: t("Off") },
   ];
   function setProgress(p: Progress) {
     if (p === progress) return;
@@ -91,8 +92,8 @@
   }
   // How a sideways scroll ends, on this device (owner 2026-12-22).
   const SCROLL: { value: "days" | "free"; label: string }[] = [
-    { value: "days", label: "Whole days" },
-    { value: "free", label: "Free" },
+    { value: "days", label: t("Whole days") },
+    { value: "free", label: tc("scroll", "Free") },
   ];
   // Hide night hours (spec 2026-11-30): the switch and the range's two time fields in 15-minute steps. Both ends go
   // together (`calendar.nightHours`); a range that breaks the rule shows its message on the edited field and saves nothing.
@@ -118,7 +119,7 @@
     } else {
       nightError = {
         field,
-        text: m % 15 !== 0 ? "Use whole quarters of an hour." : "A hidden night is 1 to 18 hours.",
+        text: m % 15 !== 0 ? t("Use whole quarters of an hour.") : t("A hidden night is 1 to 18 hours."),
       };
     }
   }
@@ -127,7 +128,7 @@
   let weekButton = $state<HTMLButtonElement>();
   let durationButton = $state<HTMLButtonElement>();
 
-  const weekLabel = $derived(weekStart === 0 ? "Locale default" : WEEKDAYS[weekStart - 1]);
+  const weekLabel = $derived(weekStart === 0 ? t("Locale default") : formatWeekdayLong(weekStart));
   const weekEntries = $derived(
     Array.from({ length: 8 }, (_, day) => ({ id: "settings.weekStart" as const, args: { day }, checked: day === weekStart })),
   );
@@ -137,8 +138,8 @@
 </script>
 
 <div class="groups">
-  <Group label="Calendar preferences" disabled={row === undefined}>
-    <Row label="Week starts on" hint={weekOrder}>
+  <Group label={t("Calendar preferences")} disabled={row === undefined}>
+    <Row label={t("Week starts on")} hint={weekOrder}>
       {#snippet children({ labelId })}
         <button
           bind:this={weekButton}
@@ -154,15 +155,15 @@
         </button>
       {/snippet}
     </Row>
-    <Row label="Time format" hint={timeSample}>
+    <Row label={t("Time format")} hint={timeSample}>
       <Segmented
-        label="Time format"
+        label={t("Time format")}
         value={format}
         options={FORMATS.map((f) => ({ ...f, title: commands.title("settings.timeFormat", { format: f.value }) }))}
         onselect={(f) => commands.run("settings.timeFormat", { format: f })}
       />
     </Row>
-    <Row label="Default duration" hint="For a new task with a time.">
+    <Row label={t("Default duration")} hint={t("For a new task with a time.")}>
       {#snippet children({ labelId })}
         <button
           bind:this={durationButton}
@@ -180,38 +181,38 @@
     </Row>
   </Group>
 
-  <Group title="Display" disabled={row === undefined}>
-    <Row label="Highlight weekends" as="label">
+  <Group title={t("Display")} disabled={row === undefined}>
+    <Row label={t("Highlight weekends")} as="label">
       <Switch checked={weekends} onchange={(v) => v !== weekends && commands.run("calendar.toggleWeekends")} />
     </Row>
-    <Row label="Stronger grid lines" as="label">
+    <Row label={t("Stronger grid lines")} as="label">
       <Switch checked={strongerGrid} onchange={(v) => v !== strongerGrid && commands.run("calendar.toggleStrongerGrid")} />
     </Row>
-    <Row label="Hide night hours" hint="Fold the hours you sleep into a thin strip." as="label">
+    <Row label={t("Hide night hours")} hint={t("Fold the hours you sleep into a thin strip.")} as="label">
       <Switch checked={night.hidden} onchange={(v) => v !== night.hidden && commands.run("calendar.toggleNight")} />
     </Row>
-    <Row label="Night from">
-      <TimeField label="From" value={night.start} hour12={resolved.hour12} suggestions={quarters} onchange={(m) => setNight("from", m)} error={nightError?.field === "from" ? nightError.text : undefined} />
+    <Row label={t("Night from")}>
+      <TimeField label={tc("time", "From")} value={night.start} hour12={resolved.hour12} suggestions={quarters} onchange={(m) => setNight("from", m)} error={nightError?.field === "from" ? nightError.text : undefined} />
     </Row>
-    <Row label="Night to">
-      <TimeField label="To" value={night.end} hour12={resolved.hour12} suggestions={quarters} onchange={(m) => setNight("to", m)} error={nightError?.field === "to" ? nightError.text : undefined} />
+    <Row label={t("Night to")}>
+      <TimeField label={tc("time", "To")} value={night.end} hour12={resolved.hour12} suggestions={quarters} onchange={(m) => setNight("to", m)} error={nightError?.field === "to" ? nightError.text : undefined} />
     </Row>
-    <Row label="Day progress" hint="The ring by each date. Off is for this device.">
-      <Segmented label="Day progress" value={progress} options={PROGRESS} onselect={setProgress} />
+    <Row label={t("Day progress")} hint={t("The ring by each date. Off is for this device.")}>
+      <Segmented label={t("Day progress")} value={progress} options={PROGRESS} onselect={setProgress} />
     </Row>
-    <Row label="Calendar scroll" hint="Where a sideways swipe stops. For this device.">
+    <Row label={t("Calendar scroll")} hint={t("Where a sideways swipe stops. For this device.")}>
       <Segmented
-        label="Calendar scroll"
+        label={t("Calendar scroll")}
         value={calendar.freeScroll ? "free" : "days"}
         options={SCROLL}
         onselect={(s) => (s === "free") !== calendar.freeScroll && commands.run("calendar.toggleFreeScroll")}
       />
     </Row>
-    <Row label="Motto" hint="Your own line of text in the top bar." stack>
+    <Row label={t("Motto")} hint={t("Your own line of text in the top bar.")} stack>
       {#snippet children({ labelId, hintId })}
         <TextInput
           bind:value={draft}
-          placeholder="Keep in mind…"
+          placeholder={t("Keep in mind…")}
           attrs={{
             "aria-labelledby": labelId,
             "aria-describedby": hintId,
@@ -223,14 +224,14 @@
         />
       {/snippet}
     </Row>
-    <Row label="Show motto in the top bar" as="label">
+    <Row label={t("Show motto in the top bar")} as="label">
       <Switch checked={showMotto} onchange={(v) => commands.run("settings.showMotto", { on: v })} />
     </Row>
   </Group>
 </div>
 
 {#if row === undefined}
-  <p class="note" role="status">Your preferences are still loading.</p>
+  <p class="note" role="status">{t("Your preferences are still loading.")}</p>
 {/if}
 
 {#if open === "week"}

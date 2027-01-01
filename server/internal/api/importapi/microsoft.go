@@ -68,7 +68,7 @@ func (a *api) microsoftConnect(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	user, ws, ok := a.member(w, r, "import_failed")
-	if !ok || !a.writable(w, r, ws, "import_failed") {
+	if !ok || !a.full(w, r, ws, "import_failed") {
 		return
 	}
 	http.Redirect(w, r, a.d.Microsoft.Begin(user, ws), http.StatusFound)
@@ -122,7 +122,7 @@ func (a *api) microsoftPreview(w http.ResponseWriter, r *http.Request) {
 // microsoftImport is importFile for what was read, which is forgotten once it is in.
 func (a *api) microsoftImport(w http.ResponseWriter, r *http.Request) {
 	user, ws, ok := a.member(w, r, "import_failed")
-	if !ok || !a.writable(w, r, ws, "import_failed") {
+	if !ok || !a.full(w, r, ws, "import_failed") {
 		return
 	}
 	files, ok := a.pulled(w, user, ws)

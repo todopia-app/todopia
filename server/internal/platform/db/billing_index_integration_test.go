@@ -70,8 +70,8 @@ func TestBillingEventAdjustmentIndexesUsed(t *testing.T) {
 			query, index string
 			args         []any
 		}{
-			{"BillingTransactionRefundsBefore", "billing_event_adjustment_transaction_idx", []any{"txn_1"}},
-			{"BillingAdjustmentApprovedBefore", "billing_event_adjustment_id_idx", []any{"evt_1", "adj_1"}},
+			{"BillingTransactionRefundsBefore", "billing_event_adjustment_transaction_idx", []any{"paddle", "txn_1"}},
+			{"BillingAdjustmentApprovedBefore", "billing_event_adjustment_id_idx", []any{"paddle", "evt_1", "adj_1"}},
 		} {
 			sql := namedQuery(t, "billing.sql", tc.query)
 			rows, err := conn.Query(ctx, "EXPLAIN "+sql, tc.args...)

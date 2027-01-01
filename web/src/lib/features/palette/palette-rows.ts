@@ -1,7 +1,9 @@
 import { isApplePlatform, type CommandId, type Commands } from "../../commands";
 import { TaskStatus, type Task } from "../../core/pb/todopia/sync/v1/entities_pb";
+import { englishOf, inEnglish, lang, t } from "../../core/i18n";
 import { plainTitle } from "../../core/title-links";
 import { hueOf } from "../../model/list";
+import { listTitle } from "../../model/list-name";
 import { isClosed, isNote, isWontDo } from "../../model/task";
 import { matchQuery, type Match } from "../../search/fuzzy";
 import type { SyncEngine } from "../../sync";
@@ -40,17 +42,30 @@ const PREFIX_GROUP: Record<string, PaletteGroup> = {
   notifications: "Settings",
 };
 
+const GROUP_LABELS: Record<PaletteGroup, string> = {
+  Tasks: t("Tasks"),
+  Navigation: t("Navigation"),
+  Calendar: t("Calendar"),
+  Goals: t("Goals"),
+  Sidebar: t("Sidebar"),
+  General: t("General"),
+  Settings: t("Settings"),
+};
+
+/** A group's name in the UI language (its key is the English one). */
+export const groupLabel = (g: string): string => (Object.hasOwn(GROUP_LABELS, g) ? GROUP_LABELS[g as PaletteGroup] : g);
+
 /** Domain group for the palette's browse sections and search context (keeps ShortcutSheet's 4 groups intact). */
 export const paletteGroupOf = (id: string): PaletteGroup => PREFIX_GROUP[id.slice(0, id.indexOf("."))] ?? "General";
 
 /** Partitions empty-query commands into non-empty domain sections in `PALETTE_GROUPS` order, preserving registry order within. */
-export function groupCommands(rows: readonly PaletteRow[]): Array<{ key: string; label: PaletteGroup; rows: PaletteRow[] }> {
+export function groupCommands(rows: readonly PaletteRow[]): Array<{ key: string; label: string; rows: PaletteRow[] }> {
   const by: Partial<Record<PaletteGroup, PaletteRow[]>> = {};
   for (const r of rows) {
     const g = (r.kind === "command" && PALETTE_GROUPS.includes(r.context as PaletteGroup) ? r.context : "General") as PaletteGroup;
     (by[g] ??= []).push(r);
   }
-  return PALETTE_GROUPS.flatMap((g) => (by[g] ? [{ key: `group:${g.toLowerCase()}`, label: g, rows: by[g] }] : []));
+  return PALETTE_GROUPS.flatMap((g) => (by[g] ? [{ key: `group:${g.toLowerCase()}`, label: groupLabel(g), rows: by[g] }] : []));
 }
 
 export type PaletteRow =
@@ -118,7 +133,11 @@ export function commandSnapshot(commands: SnapshotSource, apple: boolean = isApp
         const title = loose.title(id, args);
         const key = commands.keyFor(id, args);
         const hint = key === undefined ? undefined : formatShortcut(key, apple);
-        const entry: CommandEntry = { id, title, text: title, keywords: commands.keywords(id, args), hint, group };
+        // In another language the English title finds it too: a title made at module load is looked up, one made here is made again.
+        const again = lang() === "en" ? title : inEnglish(() => loose.title(id, args));
+        const english = again === title ? englishOf(title) : again;
+        const keywords = commands.keywords(id, args);
+        const entry: CommandEntry = { id, title, text: title, keywords: english === undefined ? keywords : [...keywords, english], hint, group };
         if (variants !== undefined) entry.args = args;
         if (searchOnly) entry.searchOnly = true;
         out.push(entry);
@@ -145,7 +164,8 @@ export function listSource(engine: Pick<SyncEngine, "lists" | "listsIn" | "tasks
 export function taskInfo(engine: Pick<SyncEngine, "tasks" | "lists">, id: string): TaskInfo | undefined {
   const t: Task | undefined = engine.tasks.get(id);
   if (!t || t.deletedAt) return undefined;
-  const listName = engine.lists.get(t.listId)?.name ?? "";
+  const list = engine.lists.get(t.listId);
+  const listName = list === undefined ? "" : listTitle(list);
   const parent = t.parentTaskId ? engine.tasks.get(t.parentTaskId) : undefined;
   const context = parent ? `${listName} › ${plainTitle(parent.title)}` : listName;
   const info: TaskInfo = { id: t.id, title: plainTitle(t.title), done: isClosed(t), context };

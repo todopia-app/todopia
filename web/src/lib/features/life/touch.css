@@ -1,0 +1,107 @@
+/* A hair darker than the muted text: small words that stand on grey instead of on a card. */
+.pp.app .seg button:not(.on),
+.pp.app .phead p,
+.pp.app .nf button:not(.on),
+.pp.app .steps button:not(.on) {
+  color: color-mix(in srgb, var(--mut), var(--ink) 12%);
+}
+
+/*
+ * Fingers and small screens. The planner looks the same; what a finger has to hit is at least 44 px,
+ * either because it grew or because an invisible edge around it answers too.
+ */
+@media (max-width: 767px) {
+  .pp.app {
+    /* The bar at the bottom, and the phone's own line under it. */
+    padding: 2px 10px calc(100px + env(safe-area-inset-bottom, 0px));
+
+    /* Smaller text makes iOS zoom into the field. */
+    input:not([type='range'], [type='checkbox']),
+    select,
+    textarea {
+      font-size: 16px;
+    }
+
+    .phead {
+      gap: 14px;
+    }
+
+    .pact:empty {
+      display: none;
+    }
+
+    .btn,
+    .chip.lg {
+      height: 44px;
+      border-radius: 22px;
+    }
+
+    .pact .chip:not(.lg) {
+      height: 36px;
+      border-radius: 18px;
+      position: relative;
+    }
+
+    .ib,
+    .chip:not(.lg),
+    .x,
+    .page .dots,
+    .page .nf button,
+    .page .seg button {
+      position: relative;
+    }
+
+    .x {
+      position: absolute;
+    }
+
+    .ib::after,
+    .chip:not(.lg)::after,
+    .x::after,
+    .page .dots::after,
+    .page .nf button::after,
+    .page .seg button::after {
+      content: '';
+      position: absolute;
+      inset: -7px -3px;
+    }
+
+    .page .goal .dots::after {
+      inset: -10px -12px;
+    }
+
+    .page .seg button {
+      height: 38px;
+    }
+
+    .page .pact .seg {
+      flex: 1 1 auto;
+    }
+
+    .page .pact .seg button {
+      flex: 1;
+    }
+  }
+}
+
+/* A planner that can only be read: what would change it is pale, what is written in it is not. */
+.pp.app {
+  :disabled {
+    cursor: var(--cursor-arrow);
+  }
+
+  .page :is(input, textarea):disabled,
+  .ms button:disabled i {
+    opacity: 0.6;
+  }
+
+  .chip:disabled,
+  .moods button:disabled,
+  .gprog button:disabled,
+  .ths button:disabled,
+  .chk:has(:disabled),
+  .plan .add:disabled,
+  .pw .add:disabled {
+    opacity: 0.42;
+  }
+}

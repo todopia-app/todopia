@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { GUIDES } from "./guides.mjs";
 import * as data from "./pages.mjs";
 import { renderAll } from "./render.mjs";
-import { HAND_WRITTEN, NOT_FOR_SEARCH, ORIGIN, pageUrl, renderSitemap, sitemapEntries } from "./sitemap.mjs";
+import { FRAMES, HAND_WRITTEN, NOT_FOR_SEARCH, ORIGIN, pageUrl, renderSitemap, sitemapEntries } from "./sitemap.mjs";
 
 // Indexing (spec docs/specs/2026-12-05-compare-pages-design.md, "Indexing"): the sitemap is made from the same data as
 // the compare pages, so a page the generator writes is in it without a hand-kept list; robots.txt points at it and
@@ -76,9 +76,9 @@ describe("sitemap.xml", () => {
     const listed = new Set(entries.map((e) => new URL(e.loc).pathname));
     const unplaced = pagesOnDisk()
       .map(pageUrl)
-      .filter((p) => !listed.has(p) && !NOT_FOR_SEARCH.includes(p));
+      .filter((p) => !listed.has(p) && ![...NOT_FOR_SEARCH, ...FRAMES].includes(p));
     expect(unplaced, "add the page to HAND_WRITTEN or NOT_FOR_SEARCH in scripts/compare/sitemap.mjs").toEqual([]);
-    expect(pagesOnDisk().map(pageUrl)).toEqual(expect.arrayContaining([...listed, ...NOT_FOR_SEARCH]));
+    expect(pagesOnDisk().map(pageUrl)).toEqual(expect.arrayContaining([...listed, ...NOT_FOR_SEARCH, ...FRAMES]));
   });
 });
 
@@ -109,8 +109,14 @@ describe("the pages meant for search", () => {
     for (const p of NOT_FOR_SEARCH.filter((p) => p !== "/app")) {
       const html = read(`${p.slice(1)}/index.html`);
       expect(html, p).not.toMatch(/noindex/i);
-      expect(html, p).toContain(`<link rel="canonical" href="${ORIGIN}${p}" />`);
+      // The page of chillplanner.com is that site's own address, never todopia's.
+      const own = p.startsWith("/chill") ? `https://chillplanner.com/${p.slice("/chill/".length)}` : ORIGIN + p;
+      expect(html, p).toContain(`<link rel="canonical" href="${own}" />`);
     }
+  });
+
+  it("a frame of a page carries noindex: nobody should land in it", () => {
+    for (const p of FRAMES) expect(read(`${p.slice(1)}/index.html`), p).toContain('<meta name="robots" content="noindex" />');
   });
 });
 

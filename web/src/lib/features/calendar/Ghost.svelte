@@ -34,6 +34,7 @@
 </script>
 
 <script lang="ts">
+  import { t } from "../../core/i18n";
   import { MIN_PACK_MIN } from "../../model/calendar";
   import { coverStyle } from "../../model/cover";
   import type { Hue } from "../../model/list";
@@ -150,7 +151,7 @@
       {#if times}
         <span class="text">
           {#if ghost.title}<span class="title" data-task-title>{#if ghost.repeats}<span class="repeat"><Icon name="repeat" size={16} /></span>{/if}{ghost.title}</span>
-          {:else if create}<span class="title placeholder">New task</span>{/if}
+          {:else if create}<span class="title placeholder">{t("New task")}</span>{/if}
           <CardTime start={times.start} end={times.end} alone={!ghost.title && !create} />
         </span>
         {#if shape?.kind === "grid" && !at}<span class="duration">{durationLabel(shape.end - shape.start)}</span>{/if}
@@ -160,7 +161,7 @@
           <span class="time">{formatTime(shape.time, hour12)}</span>
         {/if}
         {#if ghost.title}<span class="title" data-task-title>{ghost.title}</span>
-        {:else if create}<span class="title placeholder">New task</span>{/if}
+        {:else if create}<span class="title placeholder">{t("New task")}</span>{/if}
       {/if}
       {#if ghost.count !== undefined}<span class="count" data-ghost-count>{ghost.count}</span>{/if}
     </div>

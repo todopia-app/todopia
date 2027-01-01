@@ -75,12 +75,24 @@ func TestCompute(t *testing.T) {
 		{"an active subscription without a period end gives no access", Facts{Enabled: true, TrialEndsAt: early,
 			Subs: []Sub{{Product: "pro-monthly", Status: "active"}}},
 			Result{Plan: pb.Plan_PLAN_TRIAL, AccessUntil: at(early)}},
+		// Chill (ADR 0110): access never ends, the full version does, and falls back to it.
+		{"chill in the trial: full until its end", Facts{Enabled: true, TrialEndsAt: trialEnd, Chill: true},
+			Result{Plan: pb.Plan_PLAN_CHILL, FullUntil: at(trialEnd)}},
+		{"chill under a year pass keeps the plan that was paid", Facts{Enabled: true, TrialEndsAt: early, Chill: true, Passes: []time.Time{periodEnd}},
+			Result{Plan: pb.Plan_PLAN_YEAR_PASS, FullUntil: at(periodEnd.AddDate(1, 0, 0))}},
+		{"chill under a subscription", Facts{Enabled: true, TrialEndsAt: early, Chill: true,
+			Subs: []Sub{{Product: "pro-monthly", Status: "active", PeriodEndsAt: periodEnd}}},
+			Result{Plan: pb.Plan_PLAN_PRO_MONTHLY, FullUntil: at(periodEnd), Renews: true}},
+		{"chill and a lifetime is the lifetime", Facts{Enabled: true, TrialEndsAt: early, Chill: true, Lifetime: true},
+			Result{Plan: pb.Plan_PLAN_LIFETIME}},
+		{"chill with billing off is unlimited", Facts{Enabled: false, TrialEndsAt: early, Chill: true},
+			Result{Plan: pb.Plan_PLAN_UNLIMITED}},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			got := Compute(tc.f)
 			if got.Plan != tc.want.Plan || got.Renews != tc.want.Renews || got.PaymentFailed != tc.want.PaymentFailed ||
-				!sameTime(got.AccessUntil, tc.want.AccessUntil) {
+				!sameTime(got.AccessUntil, tc.want.AccessUntil) || !sameTime(got.FullUntil, tc.want.FullUntil) {
 				t.Fatalf("Compute = %s, want %s", show(got), show(tc.want))
 			}
 		})
@@ -142,7 +154,7 @@ func TestComputePasses(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			got := Compute(tc.f)
 			if got.Plan != tc.want.Plan || got.Renews != tc.want.Renews || got.PaymentFailed != tc.want.PaymentFailed ||
-				!sameTime(got.AccessUntil, tc.want.AccessUntil) {
+				!sameTime(got.AccessUntil, tc.want.AccessUntil) || !sameTime(got.FullUntil, tc.want.FullUntil) {
 				t.Fatalf("Compute = %s, want %s", show(got), show(tc.want))
 			}
 		})

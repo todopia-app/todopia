@@ -92,8 +92,8 @@ func (q *Queries) CreateIdentity(ctx context.Context, arg CreateIdentityParams) 
 }
 
 const createUserWithPassword = `-- name: CreateUserWithPassword :one
-INSERT INTO app_user (id, email, password_hash, signup_channel, signup_utm, signup_source) VALUES ($1, $2, $3, $4, $5, $6)
-RETURNING id, email, created_at, password_hash, storage_quota_bytes, signup_channel, signup_utm, activated_at, signup_source, lifecycle_mail_off, assistant_connected_at
+INSERT INTO app_user (id, email, password_hash, signup_channel, signup_utm, signup_source, site) VALUES ($1, $2, $3, $4, $5, $6, $7)
+RETURNING id, email, created_at, password_hash, storage_quota_bytes, signup_channel, signup_utm, activated_at, signup_source, lifecycle_mail_off, assistant_connected_at, site
 `
 
 type CreateUserWithPasswordParams struct {
@@ -103,6 +103,7 @@ type CreateUserWithPasswordParams struct {
 	SignupChannel string
 	SignupUtm     []byte
 	SignupSource  pgtype.Text
+	Site          string
 }
 
 func (q *Queries) CreateUserWithPassword(ctx context.Context, arg CreateUserWithPasswordParams) (AppUser, error) {
@@ -113,6 +114,7 @@ func (q *Queries) CreateUserWithPassword(ctx context.Context, arg CreateUserWith
 		arg.SignupChannel,
 		arg.SignupUtm,
 		arg.SignupSource,
+		arg.Site,
 	)
 	var i AppUser
 	err := row.Scan(
@@ -127,6 +129,7 @@ func (q *Queries) CreateUserWithPassword(ctx context.Context, arg CreateUserWith
 		&i.SignupSource,
 		&i.LifecycleMailOff,
 		&i.AssistantConnectedAt,
+		&i.Site,
 	)
 	return i, err
 }
@@ -325,6 +328,25 @@ func (q *Queries) DeleteWorkspaceGoals(ctx context.Context, workspaceID pgtype.U
 	return err
 }
 
+const deleteWorkspaceLifePhotos = `-- name: DeleteWorkspaceLifePhotos :exec
+DELETE FROM life_photo WHERE workspace_id = $1
+`
+
+// Their objects go with the workspace's prefix (EnqueueWorkspaceBlobDeletion).
+func (q *Queries) DeleteWorkspaceLifePhotos(ctx context.Context, workspaceID pgtype.UUID) error {
+	_, err := q.db.Exec(ctx, deleteWorkspaceLifePhotos, workspaceID)
+	return err
+}
+
+const deleteWorkspaceLifeRecords = `-- name: DeleteWorkspaceLifeRecords :exec
+DELETE FROM life_record WHERE workspace_id = $1
+`
+
+func (q *Queries) DeleteWorkspaceLifeRecords(ctx context.Context, workspaceID pgtype.UUID) error {
+	_, err := q.db.Exec(ctx, deleteWorkspaceLifeRecords, workspaceID)
+	return err
+}
+
 const deleteWorkspaceLists = `-- name: DeleteWorkspaceLists :exec
 DELETE FROM list WHERE workspace_id = $1
 `
@@ -484,7 +506,7 @@ func (q *Queries) GetPersonalWorkspaceForUser(ctx context.Context, userID pgtype
 }
 
 const getUserByID = `-- name: GetUserByID :one
-SELECT id, email, created_at, password_hash, storage_quota_bytes, signup_channel, signup_utm, activated_at, signup_source, lifecycle_mail_off, assistant_connected_at FROM app_user WHERE id = $1
+SELECT id, email, created_at, password_hash, storage_quota_bytes, signup_channel, signup_utm, activated_at, signup_source, lifecycle_mail_off, assistant_connected_at, site FROM app_user WHERE id = $1
 `
 
 func (q *Queries) GetUserByID(ctx context.Context, id pgtype.UUID) (AppUser, error) {
@@ -502,6 +524,7 @@ func (q *Queries) GetUserByID(ctx context.Context, id pgtype.UUID) (AppUser, err
 		&i.SignupSource,
 		&i.LifecycleMailOff,
 		&i.AssistantConnectedAt,
+		&i.Site,
 	)
 	return i, err
 }
@@ -596,7 +619,7 @@ func (q *Queries) LockOwnedWorkspaces(ctx context.Context, ownerID pgtype.UUID) 
 }
 
 const lockUser = `-- name: LockUser :one
-SELECT id, email, created_at, password_hash, storage_quota_bytes, signup_channel, signup_utm, activated_at, signup_source, lifecycle_mail_off, assistant_connected_at FROM app_user WHERE id = $1 FOR UPDATE
+SELECT id, email, created_at, password_hash, storage_quota_bytes, signup_channel, signup_utm, activated_at, signup_source, lifecycle_mail_off, assistant_connected_at, site FROM app_user WHERE id = $1 FOR UPDATE
 `
 
 func (q *Queries) LockUser(ctx context.Context, id pgtype.UUID) (AppUser, error) {
@@ -614,6 +637,7 @@ func (q *Queries) LockUser(ctx context.Context, id pgtype.UUID) (AppUser, error)
 		&i.SignupSource,
 		&i.LifecycleMailOff,
 		&i.AssistantConnectedAt,
+		&i.Site,
 	)
 	return i, err
 }

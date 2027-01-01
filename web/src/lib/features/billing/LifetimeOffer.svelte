@@ -1,5 +1,6 @@
 <script lang="ts">
   import { untrack } from "svelte";
+  import { t, tn } from "../../core/i18n";
   import { createBillingApi, type BillingApi, type Offer } from "../../billing/api";
   import type { Commands } from "../../commands";
   import type { SyncEngine } from "../../sync";
@@ -80,12 +81,12 @@
 
 <div class="host" aria-live="polite">
   {#if phase === "shown" && offer && !blocked}
-    <section class="offer" aria-label="Lifetime offer" data-lifetime-offer>
-      <p class="title">Keep todopia for good</p>
-      <p class="line">Lifetime is one payment of {money(offer.price)}. {offer.left} left at this price.</p>
+    <section class="offer" aria-label={t("Lifetime offer")} data-lifetime-offer>
+      <p class="title">{t("Keep todopia for good")}</p>
+      <p class="line">{tn(offer.left, "Lifetime is one payment of {money}. {n} left at this price.", "Lifetime is one payment of {money}. {n} left at this price.", { money: money(offer.price) })}</p>
       <div class="actions">
-        <span class="see"><Button variant="primary" onclick={see}>See Lifetime</Button></span>
-        <Button variant="ghost" onclick={() => (phase = "gone")}>No thanks</Button>
+        <span class="see"><Button variant="primary" onclick={see}>{t("See Lifetime")}</Button></span>
+        <Button variant="ghost" onclick={() => (phase = "gone")}>{t("No thanks")}</Button>
       </div>
     </section>
   {/if}

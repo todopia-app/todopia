@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t as tr } from "../../core/i18n";
   import type { Commands } from "../../commands";
   import type { Goal, GoalCheckin } from "../../core/pb/todopia/sync/v1/entities_pb";
   import { epochDayOfIso } from "../../core/time";
@@ -106,9 +107,9 @@
   const lateToday = $derived(chart.today > W - PAD.r - 40);
 </script>
 
-<section class="panel" aria-label="History">
+<section class="panel" aria-label={tr("History")}>
   {#if flat}
-    <p class="early-note">Log progress on another day to see your curve.</p>
+    <p class="early-note">{tr("Log progress on another day to see your curve.")}</p>
   {:else}
     <div class="plot" bind:clientWidth={W}>
       <svg class="chart" width={W} height={H} viewBox="0 0 {W} {H}" aria-hidden="true">
@@ -134,21 +135,21 @@
         </g>
         <line class="today" x1={chart.today} x2={chart.today} y1={PAD.t} y2={H - PAD.b} />
         <!-- Beside its rule, inward: centred on it, it ran into the value axis's top label when today is the start. -->
-        <text class="axis today-label" x={chart.today + (lateToday ? -4 : 4)} y={PAD.t - 4} text-anchor={lateToday ? "end" : "start"}>today</text>
+        <text class="axis today-label" x={chart.today + (lateToday ? -4 : 4)} y={PAD.t - 4} text-anchor={lateToday ? "end" : "start"}>{tr("today")}</text>
         <circle class="dot" cx={chart.dot.x} cy={chart.dot.y} r="3.5" />
       </svg>
     </div>
   {/if}
 
   {#if recent.length > 0}
-    <ul class="log" aria-label="Last check-ins">
+    <ul class="log" aria-label={tr("Last check-ins")}>
       {#each recent as { row, delta } (row.id)}
         {@const full = formatFull(row.value, goal.prefix, locale)}
         {@const setback = (goal.targetValue - goal.startValue) * delta < 0}
         <li>
           <button
             type="button"
-            aria-label="Check-in {dayMonth(row.date)}: {full}"
+            aria-label={tr("Check-in {date}: {value}", { date: dayMonth(row.date), value: full })}
             aria-haspopup="menu"
             onclick={(e) => (menu = { row, anchor: e.currentTarget })}
           >
@@ -165,8 +166,8 @@
   <Menu
     anchor={menu.anchor}
     items={[
-      { id: "edit", label: "Edit" },
-      { id: "delete", label: "Delete", danger: true },
+      { id: "edit", label: tr("Edit") },
+      { id: "delete", label: tr("Delete"), danger: true },
     ]}
     {onselect}
     onclose={() => (menu = undefined)}
@@ -176,8 +177,8 @@
 {#if editing}
   <LogPopover
     anchor={editing.anchor}
-    name="Edit check-in"
-    label="{dayMonth(editing.row.date)} — value"
+    name={tr("Edit check-in")}
+    label={tr("{date} — value", { date: dayMonth(editing.row.date) })}
     initial={editing.row.value}
     prefix={goal.prefix}
     unit={goal.unit}

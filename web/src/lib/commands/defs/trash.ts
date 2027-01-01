@@ -1,3 +1,4 @@
+import { t, tk } from "../../core/i18n";
 import { loadedRareSteps, loadRareSteps, type RareSteps } from "../rare-steps-chunk";
 import { loadQuestions } from "../questions-chunk";
 import type { Command, CommandContext, CommandResult, EffectOutcome, RunOutcome } from "../types";
@@ -31,7 +32,7 @@ function viaTrashStep(step: (m: RareSteps) => CommandResult | null, again: () =>
 export const restore: Command<"trash.restore"> = {
   id: "trash.restore",
   server: true,
-  title: "Restore",
+  title: t("Restore"),
   // No arguments (the palette): unavailable.
   when: (ctx, a) => a !== undefined && (loadedRareSteps()?.canRestore(ctx, a) ?? true),
   run: (ctx, a) =>
@@ -45,7 +46,7 @@ export const purge: Command<"trash.purge"> = {
   id: "trash.purge",
   input: true,
   server: true,
-  title: "Delete forever",
+  title: t("Delete forever"),
   danger: true,
   // A nested entry may go (only its restore waits for its container, A20); a non-root may not.
   when: (ctx, a) => a !== undefined && (loadedRareSteps()?.canPurge(ctx, a) ?? true),
@@ -56,7 +57,7 @@ export const purge: Command<"trash.purge"> = {
 export const purgeNow: Command<"trash.purgeNow"> = {
   id: "trash.purgeNow",
   server: true,
-  title: "Delete forever",
+  title: t("Delete forever"),
   internal: true,
   danger: true,
   when: (ctx, a) => a !== undefined && (loadedRareSteps()?.canPurge(ctx, a) ?? true),
@@ -72,8 +73,8 @@ export const empty: Command<"trash.empty"> = {
   id: "trash.empty",
   input: true,
   server: true,
-  title: "Empty trash",
-  keywords: ["trash", "delete forever", "clear"],
+  title: t("Empty trash"),
+  keywords: tk("trash, delete forever, clear"),
   danger: true,
   when: (ctx) => canEmpty(ctx),
   // The question is the lazy `questions` chunk's, as `trash.purge`'s.
@@ -83,7 +84,7 @@ export const empty: Command<"trash.empty"> = {
 export const emptyNow: Command<"trash.emptyNow"> = {
   id: "trash.emptyNow",
   server: true,
-  title: "Empty trash",
+  title: t("Empty trash"),
   internal: true,
   danger: true,
   when: (ctx) => canEmpty(ctx),

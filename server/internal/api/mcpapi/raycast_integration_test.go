@@ -87,7 +87,7 @@ func TestRaycastExtensionSignsInAndAdds(t *testing.T) {
 	verifier, challenge := pkce(t)
 	id := requestID(t, e.authorize(params(raycastID, raycastRedirect, challenge), ""))
 	rec := e.get("/api/assistants/requests/"+id, e.tok)
-	if got, want := rec.Body.String(), `{"client":{"name":"Raycast","host":"","native":true,"selfDeclared":false},"scopes":["tasks:read","tasks:write"]}`+"\n"; got != want {
+	if got, want := rec.Body.String(), `{"client":{"name":"Raycast","host":"","native":true,"selfDeclared":false},"scopes":["tasks:read","tasks:write"],"sees":{"money":true,"journal":true,"shared":false}}`+"\n"; got != want {
 		t.Fatalf("GET request = %d %s, want %s", rec.Code, got, want)
 	}
 	back := redirectOf(t, e.answer(id, map[string]any{"allow": true, "write": true}, origin, e.tok), raycastRedirect)

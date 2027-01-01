@@ -1,3 +1,4 @@
+import { t as tr } from "../core/i18n";
 import { RepeatMode, ScheduleKind, TaskStatus, type Task } from "../core/pb/todopia/sync/v1/entities_pb";
 import type { Mutation } from "../core/pb/todopia/sync/v1/sync_pb";
 import {
@@ -5,6 +6,7 @@ import {
   dateOfEpochDay,
   epochDayOf,
   formatDay,
+  formatDaySpan,
   formatTime,
   instantOf,
   isoDate,
@@ -170,16 +172,14 @@ export function daysOf(s: Schedule, zone: string): { from: PlainDate; to: PlainD
  */
 export function scheduleLabel(s: Schedule, zone: string, hour12: boolean, today?: PlainDate): string {
   const span = daysOf(s, zone);
-  if (span === null) return "No date";
+  if (span === null) return tr("No date");
   const { from, to } = span;
   // With `today` a single day near it is named: `Yesterday`, `Today`, `Tomorrow` (a range of dates keeps its dates).
   const near = (d: PlainDate) => (today === undefined ? -2 : epochDayOf(d) - epochDayOf(today));
-  const dayName = (d: PlainDate) => ["Yesterday", "Today", "Tomorrow"][near(d) + 1] ?? formatDay(d, "chip");
+  const dayName = (d: PlainDate) => [tr("Yesterday"), tr("Today"), tr("Tomorrow")][near(d) + 1] ?? formatDay(d, "chip");
   const days = from.equals(to)
     ? dayName(from)
-    : from.year === to.year && from.month === to.month
-      ? `${from.day}\u2013${formatDay(to, "date")}`
-      : `${formatDay(from, "date")}\u2013${formatDay(to, "date")}`;
+    : formatDaySpan(from, to);
   if (s.kind !== "timed") return days;
   const w = wallOf(s, zone);
   const start = formatTime(w.startMinute, hour12);

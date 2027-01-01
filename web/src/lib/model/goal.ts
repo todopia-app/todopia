@@ -1,4 +1,4 @@
-import { TaskStatus, type Goal, type GoalCheckin, type Task } from "../core/pb/todopia/sync/v1/entities_pb";
+import { GoalMeasure, TaskStatus, type Goal, type GoalCheckin, type Task } from "../core/pb/todopia/sync/v1/entities_pb";
 import { compareOrder } from "../core/order";
 import type { SyncEngine } from "../sync";
 import type { Hue } from "./list";
@@ -20,6 +20,34 @@ export interface GoalFields {
   targetValue: number;
   deadline: string;
   milestones: number[];
+  measure: GoalMeasure;
+  why: string;
+  /** A life area's id (`life/pages` `LIFE_AREAS`), or "". */
+  area: string;
+}
+
+/** The hue nearest to each life area's own colour (the server's `goal.AreaColor`): a new goal takes its area's. */
+export const AREA_HUES: Readonly<Record<string, Hue>> = { body: "orange", mind: "purple", work: "blue", money: "green", home: "amber", social: "pink", growth: "blue" };
+
+/** Whether the goal is as far as its steps are done (ADR 0100), not where its number is. */
+export const isBySteps = (g: Goal): boolean => g.measure === GoalMeasure.STEPS;
+
+/**
+ * Whether a live task counts as a step of a goal that is measured by them: not "won't do", not a note, and not an open
+ * repeating one, which never ends (it is listed all the same).
+ */
+export const isCounted = (t: Task): boolean => t.status === TaskStatus.DONE || ((t.status === TaskStatus.TODO || t.status === TaskStatus.BACKLOG) && t.rrule === "");
+
+/** How many of the goal's counted steps are done, and how many there are. */
+export function countSteps(engine: Pick<SyncEngine, "stepsOf">, goalId: string): { done: number; all: number } {
+  let done = 0;
+  let all = 0;
+  for (const t of engine.stepsOf(goalId)) {
+    if (!isCounted(t)) continue;
+    all++;
+    if (t.status === TaskStatus.DONE) done++;
+  }
+  return { done, all };
 }
 
 /** The live goals in their sidebar order: by sort key, then id. */
@@ -87,10 +115,20 @@ export function latestValue(engine: Pick<SyncEngine, "checkinsOf">, goalId: stri
 }
 
 /** A goal's progress for the shell's ring and pill: its current value (the start with no check-in) and how far it is from
- * start to target, 0 to 1 (a goal that goes down too). */
-export function goalProgress(engine: Pick<SyncEngine, "checkinsOf">, g: Goal): { current: number; progress: number } {
+ * start to target, 0 to 1 (a goal that goes down too). By steps: the done ones of all; none yet is 0. */
+export function goalProgress(engine: Pick<SyncEngine, "checkinsOf" | "stepsOf">, g: Goal): { current: number; progress: number; of: number } {
+  if (isBySteps(g)) {
+    const { done, all } = countSteps(engine, g.id);
+    return { current: done, progress: all === 0 ? 0 : done / all, of: all };
+  }
   const current = latestValue(engine, g.id) ?? g.startValue;
-  return { current, progress: progress(g, current) };
+  return { current, progress: progress(g, current), of: g.targetValue };
+}
+
+/** Where a goal is and where it goes, in short: "23.4k" and "50k", "$1.2k" and "$10k"; by steps "2" and "5". */
+export function goalFigures(g: Goal, now: { current: number; of: number }, locale: string): { at: string; of: string } {
+  const prefix = isBySteps(g) ? "" : g.prefix;
+  return { at: formatCompact(now.current, prefix, locale), of: formatCompact(now.of, prefix, locale) };
 }
 
 /** How far from the start to the target `value` is, clamped to 0..1, in either direction (0 for a goal with no span).

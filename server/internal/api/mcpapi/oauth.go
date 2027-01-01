@@ -39,7 +39,7 @@ func (a *api) authorize(w http.ResponseWriter, r *http.Request) {
 	clientID, ok1 := single(query, "client_id")
 	redirect, ok2 := single(query, "redirect_uri")
 	if !ok1 || !ok2 || clientID == "" || redirect == "" || !storable(clientID) || !storable(redirect) {
-		invalidLinkPage(w)
+		a.invalidLinkPage(w)
 		return
 	}
 	client, err := a.d.Grants.Client(r.Context(), clientID)
@@ -47,15 +47,15 @@ func (a *api) authorize(w http.ResponseWriter, r *http.Request) {
 	case errors.Is(err, grant.ErrNotFound):
 		// The reason (a refused document, a failed fetch naming the URL and the address dialed) is for the log only.
 		a.d.Log.WarnContext(r.Context(), "mcpapi: authorize: client refused", "error", err)
-		invalidLinkPage(w)
+		a.invalidLinkPage(w)
 		return
 	case err != nil:
 		a.fail(r, "authorize: read client", err)
-		serverErrorPage(w)
+		a.serverErrorPage(w)
 		return
 	}
 	if !grant.MatchRedirect(client.RedirectURIs, redirect) {
-		invalidLinkPage(w)
+		a.invalidLinkPage(w)
 		return
 	}
 
@@ -344,26 +344,26 @@ const (
 )
 
 // invalidLinkPage answers 400 with the page of a request whose client or redirect is not known.
-func invalidLinkPage(w http.ResponseWriter) {
-	page(w, http.StatusBadRequest, invalidLinkTitle, invalidLinkText)
+func (a *api) invalidLinkPage(w http.ResponseWriter) {
+	a.page(w, http.StatusBadRequest, invalidLinkTitle, invalidLinkText)
 }
 
 // serverErrorPage answers 500 when the client could not be read.
-func serverErrorPage(w http.ResponseWriter) {
-	page(w, http.StatusInternalServerError, "Something went wrong.", "Try again in a minute from your assistant.")
+func (a *api) serverErrorPage(w http.ResponseWriter) {
+	a.page(w, http.StatusInternalServerError, "Something went wrong.", "Try again in a minute from your assistant.")
 }
 
 // tooManyPage answers 429 to an address over the authorization endpoint's limit.
-func tooManyPage(w http.ResponseWriter, wait time.Duration) {
+func (a *api) tooManyPage(w http.ResponseWriter, wait time.Duration) {
 	retryAfter(w, wait)
-	page(w, http.StatusTooManyRequests, "Too many sign-in attempts.", "Wait a minute, then start again from your assistant.")
+	a.page(w, http.StatusTooManyRequests, "Too many sign-in attempts.", "Wait a minute, then start again from your assistant.")
 }
 
 // page writes a plain HTML page; title and text are this file's constants (nothing from the request is echoed).
-func page(w http.ResponseWriter, status int, title, text string) {
+func (a *api) page(w http.ResponseWriter, status int, title, text string) {
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.WriteHeader(status)
 	_, _ = w.Write([]byte("<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n" +
-		"<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>todopia</title>\n</head>\n" +
+		"<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>" + a.name() + "</title>\n</head>\n" +
 		"<body>\n<main>\n<h1>" + title + "</h1>\n<p>" + text + "</p>\n</main>\n</body>\n</html>\n"))
 }

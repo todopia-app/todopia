@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount } from "svelte";
   import type { HTMLInputAttributes } from "svelte/elements";
+  import { t } from "../core/i18n";
   import Icon from "./Icon.svelte";
 
   // Without a `label` the caller must name the input through `attrs` (`aria-label`).
@@ -46,7 +47,7 @@
     onclick={() => (shown = !shown)}
   >
     <Icon paths={shown ? EYE_OFF : EYE} size={16} />
-    <span class="hidden-name">{shown ? "Hide password" : "Show password"}</span>
+    <span class="hidden-name">{shown ? t("Hide password") : t("Show password")}</span>
   </button>
 {/snippet}
 

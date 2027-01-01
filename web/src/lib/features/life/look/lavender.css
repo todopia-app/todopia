@@ -1,0 +1,444 @@
+/*
+ * Lavender: a farm in Provence. Lora in the headlines, lavender florets for dots and days, shutter blue for the shelves
+ * before a lime-washed wall, a brass bowl to breathe with, an indigo night.
+ */
+:root[data-theme="lavender"] :is(.life, .pp) {
+  --life-accent: #7450c4;
+  --life-on-accent: #fff;
+  --life-accent-ink: #6d49bd;
+  --life-serif: "Lora Variable", Georgia, serif;
+}
+
+:root[data-theme="lavender"] .life {
+  --life-page:
+    radial-gradient(1000px 520px at 88% -8%, #e2d8fa, transparent),
+    radial-gradient(820px 560px at 0% 104%, #fdeadd, transparent),
+    linear-gradient(180deg, #f7f3fd, #efe9fa);
+  --nav-ground: linear-gradient(180deg, #ffffffd6, #faf6ffd6);
+  --nav-radius: 1.375rem;
+  --nav-today: #7450c4;
+  --nav-calendar: #4d74c4;
+  --nav-goals: #54875a;
+  --nav-journal: #a3569c;
+  --nav-library: #4f72bd;
+  --nav-money: #3f8a7d;
+  --nav-vision: #c5614a;
+  --nav-notes: #a97a22;
+  --nav-reset: #5f64bf;
+  --nav-trophies: #7450c4;
+  --nav-areas: #3f86a0;
+}
+
+:root[data-theme="lavender"] .pp {
+  --ink: #2f2350;
+  --mut: #65587f;
+  --line: #e4dbf5;
+  --row: #f2edfb;
+  --row2: #f9f6fe;
+  --good: #40784a;
+  --sh: 0 1px 2px rgba(80, 50, 150, 0.05), 0 14px 32px -16px rgba(80, 50, 150, 0.28);
+  --floret: 50% 50% 46% 46% / 62% 62% 38% 38%;
+
+  h1,
+  h2,
+  .goal h3,
+  .note h3,
+  .plan h3,
+  .lib .now b {
+    font-weight: 500;
+    letter-spacing: -0.015em;
+  }
+
+  .hi h1 {
+    font-weight: 500;
+    letter-spacing: -0.025em;
+  }
+
+  .tot strong,
+  .trip strong,
+  .mst b,
+  .gprog b,
+  .rg span b,
+  .pw b {
+    font-weight: 500;
+    letter-spacing: -0.02em;
+  }
+
+  .trip strong small,
+  .tot span {
+    letter-spacing: 0;
+  }
+
+  /* Old figures dance in a table; these stand in line. */
+  .txs em,
+  .bud p span,
+  .mcg,
+  .nsg,
+  .nights,
+  .tix {
+    font-variant-numeric: lining-nums tabular-nums;
+  }
+
+  .card,
+  .hero {
+    border-radius: 22px;
+  }
+
+  .modal {
+    border-radius: 28px;
+    background: radial-gradient(420px 260px at 100% 0, #ece2fd, transparent), var(--card);
+  }
+
+  .menu,
+  .toast {
+    border-radius: 18px;
+  }
+
+  .pill,
+  .scrub {
+    color: #3a2a66;
+    background: rgba(252, 249, 255, 0.7);
+  }
+
+  .scrub input[type="range"]::-webkit-slider-runnable-track {
+    background: linear-gradient(90deg, #e3b7dc, #a9c0f3 30%, #ffd49a 62%, #a9609f 78%, #25245e);
+  }
+
+  /* ---------- Habits: florets for the week ---------- */
+
+  .habit,
+  .plantnew,
+  .dash > .habits .bed {
+    border-radius: 18px;
+  }
+
+  .hbg {
+    background: linear-gradient(170deg, color-mix(in srgb, var(--c), #fdfbff 88%), color-mix(in srgb, var(--c), #f1eafc 82%));
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c), transparent 80%);
+  }
+
+  .wk i {
+    width: 7px;
+    height: 11px;
+    border-radius: var(--floret);
+  }
+
+  .done .ic {
+    background: color-mix(in srgb, var(--c), #33255c 34%);
+  }
+
+  .plantnew {
+    border-color: #cbb9ee;
+    color: #6a54a0;
+  }
+
+  .task {
+    border-radius: 16px;
+  }
+
+  .task.first:not(.done) {
+    background: linear-gradient(165deg, #8460d4, #6944b8);
+  }
+
+  .moods .on {
+    background: #e8defb;
+    color: #4b2f8c;
+  }
+
+  /* ---------- Water: violet lemonade ---------- */
+
+  .water {
+    color: #2f2b5e;
+    background: radial-gradient(240px 190px at 50% 58%, #ffffffd1, transparent), linear-gradient(180deg, #fbf7ff, #e9e9fb 46%, #cbd2f6);
+
+    > p,
+    .wset,
+    .wedit {
+      color: #565583;
+    }
+
+    > p b,
+    .wedit input {
+      color: #2f2b5e;
+    }
+
+    .glass {
+      filter: hue-rotate(28deg);
+    }
+  }
+
+  .pour {
+    background: linear-gradient(180deg, #6269c3, #5359b0);
+    box-shadow: 0 9px 18px -9px #434a9c;
+  }
+
+  /* ---------- The day: over the lavender ---------- */
+
+  .sched {
+    color: #2f2350;
+    background:
+      radial-gradient(34% 62% at 66% 74%, rgba(255, 196, 128, 0.95), rgba(255, 180, 140, 0) 72%),
+      linear-gradient(180deg, rgba(255, 255, 255, 0) 30%, rgba(255, 244, 228, 0.6) 78%, rgba(255, 240, 220, 0)),
+      linear-gradient(90deg, #ecd0ea, #c5d2f8 22%, #c6d3fa 36%, #ddd0f0 49%, #dfa9cf 60%, #9f68b4 71%, #5f4499 82%, #302a6b 92%, #232258);
+
+    .clear {
+      color: #2f2350;
+    }
+  }
+
+  .hill stop:nth-child(1) {
+    stop-color: #b7a0ec;
+  }
+  .hill stop:nth-child(2) {
+    stop-color: #a184e0;
+  }
+  .hill stop:nth-child(3) {
+    stop-color: #8c69c6;
+  }
+  .hill stop:nth-child(4) {
+    stop-color: #513a8d;
+  }
+  .hill stop:nth-child(5) {
+    stop-color: #231f52;
+  }
+
+  .tix span {
+    text-shadow: 0 1px 3px rgba(48, 24, 110, 0.8), 0 0 8px rgba(48, 24, 110, 0.4);
+  }
+
+  .ev {
+    color: #2f2350;
+    border-radius: 12px;
+    box-shadow: 0 8px 18px -8px rgba(50, 25, 110, 0.5);
+
+    small {
+      color: #65587f;
+    }
+  }
+
+  .o {
+    border-color: #9284b5;
+  }
+
+  /* ---------- Breathing: a brass bowl in the haze ---------- */
+
+  .breath {
+    color: #3f2b72;
+    background: radial-gradient(250px 220px at 50% 52%, #fff6e2, transparent 78%), linear-gradient(170deg, #ebe2fc, #d9cdf6);
+
+    .ch > p {
+      color: #5f5088;
+    }
+
+    .seg {
+      background: rgba(255, 255, 255, 0.5);
+
+      button {
+        color: #574681;
+      }
+
+      .on {
+        color: #3f2b72;
+        background: #fff;
+      }
+    }
+  }
+
+  .lamp i {
+    background: rgba(201, 152, 74, 0.2);
+  }
+
+  .lamp i:last-of-type {
+    background: radial-gradient(circle at 36% 30%, #fffaf0, #fbe3b4);
+    box-shadow: inset 0 0 0 1.5px #e2b768;
+  }
+
+  .lamp b {
+    color: #4b3410;
+    font-weight: 500;
+  }
+
+  /* ---------- Sleep: the farm after dark ---------- */
+
+  .sleep0 {
+    background: radial-gradient(170px 130px at 86% 0, rgba(255, 233, 196, 0.24), transparent), linear-gradient(180deg, #2a2660, #574393);
+  }
+
+  .nights i {
+    background: #b49cf0;
+  }
+
+  .nights .t i {
+    background: linear-gradient(#ffe6ad, #f0a67c);
+  }
+
+  .win0 > i {
+    background: linear-gradient(90deg, #a88df0, #ffdf9f);
+  }
+
+  .win0 button {
+    color: #4c3a94;
+  }
+
+  .frz i {
+    background: #dfe6fb;
+    color: #4a6cc0;
+  }
+
+  /* ---------- Days that counted: florets on a long stem ---------- */
+
+  .hm i {
+    border-radius: 50%;
+    background: color-mix(in srgb, #7a55cc var(--v), #f0eafb);
+  }
+
+  .hm .td {
+    box-shadow: 0 0 0 1.5px var(--card), 0 0 0 3px #7a55cc;
+  }
+
+  /* ---------- Books: blue boards on a lime-washed wall ---------- */
+
+  .lib {
+    --board-top: #93aee8;
+    --board: #7391d6;
+    --board-low: #5270b4;
+    color: #3a2c4f;
+    background:
+      radial-gradient(420px 200px at 14% 20%, #ffffff9e, transparent),
+      radial-gradient(520px 260px at 82% 74%, #ffffff80, transparent),
+      linear-gradient(180deg, #faf0e0, #f1e1cc);
+
+    h2 small,
+    .now span,
+    .now small {
+      opacity: 0.88;
+    }
+
+    .rnd.d {
+      color: #3f5ca3;
+      background: #ffffffb8;
+    }
+
+    h4 .chip,
+    h2 .chip,
+    &.big h4 .chip {
+      color: #3f5ca3;
+      background: #fff;
+    }
+  }
+
+  .shelf::after {
+    border-radius: 3px;
+    box-shadow: 0 12px 18px -6px rgba(70, 60, 110, 0.4);
+  }
+
+  .front,
+  .sp {
+    box-shadow: 0 8px 14px -5px rgba(60, 40, 80, 0.45);
+  }
+
+  /* ---------- Countdown, wish board, notes ---------- */
+
+  .trip.none .rnd {
+    color: #6944b8;
+  }
+
+  .vb {
+    background:
+      var(--sprigs) 0 0 / 240px 200px,
+      linear-gradient(180deg, #fdfbff, #f6f0fe);
+  }
+
+  .vi {
+    border-radius: 6px;
+    box-shadow: 0 18px 34px -18px rgba(60, 35, 120, 0.45), 0 2px 6px rgba(60, 35, 120, 0.08);
+  }
+
+  .vi p,
+  .vi textarea,
+  .pol figcaption {
+    color: #3a2c4f;
+  }
+
+  /* A paper label, as on a jar of honey. */
+  .vi.wd {
+    border-radius: 12px;
+    background: #fdf1d8;
+    box-shadow: inset 0 0 0 1px #e8cf9b, inset 0 0 0 4px #fdf1d8, inset 0 0 0 5px #efdcb2, 0 18px 34px -18px rgba(60, 35, 120, 0.45);
+  }
+
+  .pol {
+    border-radius: 5px;
+    box-shadow: 0 8px 20px -8px rgba(60, 35, 120, 0.42);
+  }
+
+  .nf .on {
+    background: #6944b8;
+    color: #fff;
+  }
+
+  .note {
+    background: linear-gradient(90deg, color-mix(in srgb, var(--c), transparent 40%) 3px, transparent 3px), var(--card);
+    overflow: hidden;
+  }
+
+  /* ---------- Journal, money, the week ---------- */
+
+  .goal small em {
+    color: color-mix(in srgb, var(--c), #2f2350 38%);
+  }
+
+  .mcg button,
+  .mcg span,
+  .nsg i {
+    border-radius: 50%;
+  }
+
+  .mcg .td {
+    box-shadow: 0 0 0 2px var(--card), 0 0 0 3.5px #7450c4;
+  }
+
+  .nsg i {
+    aspect-ratio: 1;
+  }
+
+  .spark i {
+    border-radius: 50% 50% 2px 2px / 9px 9px 2px 2px;
+  }
+
+  .bars i {
+    border-radius: 20px 20px 6px 6px;
+  }
+
+  .bars .on i {
+    background: linear-gradient(#a988ec, #6d49bd);
+  }
+
+  .bar,
+  .bar i,
+  .steps i {
+    border-radius: 999px;
+  }
+
+  .pw > div {
+    border-radius: 18px;
+  }
+
+  .toast {
+    background: #fdfbfff5;
+    box-shadow: 0 18px 44px -16px rgba(70, 40, 150, 0.45), 0 0 0 1px #e2d8f8;
+  }
+
+  .veil {
+    background: rgba(236, 228, 251, 0.68);
+  }
+
+  .timer {
+    box-shadow: 0 20px 50px -16px rgba(70, 40, 150, 0.5), 0 0 0 1px #e2d8f8;
+  }
+}
+
+/* Sprigs of lavender, strewn over paper. */
+:root[data-theme="lavender"] .pp {
+  --sprigs: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 200'%3E%3Cg fill='%23bfa8ee' opacity='.3'%3E%3Cg%3E%3Cpath d='M40 74L52 40' stroke='%23a8c39a' stroke-width='1.6' stroke-linecap='round'/%3E%3Ccircle cx='49' cy='44' r='2.6'/%3E%3Ccircle cx='54' cy='46' r='2.6'/%3E%3Ccircle cx='51' cy='38' r='2.4'/%3E%3Ccircle cx='56' cy='40' r='2.4'/%3E%3Ccircle cx='54' cy='32' r='2'/%3E%3C/g%3E%3Cg transform='translate(236 60) scale(-1 1)'%3E%3Cpath d='M40 74L52 40' stroke='%23a8c39a' stroke-width='1.6' stroke-linecap='round'/%3E%3Ccircle cx='49' cy='44' r='2.6'/%3E%3Ccircle cx='54' cy='46' r='2.6'/%3E%3Ccircle cx='51' cy='38' r='2.4'/%3E%3Ccircle cx='56' cy='40' r='2.4'/%3E%3Ccircle cx='54' cy='32' r='2'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+}

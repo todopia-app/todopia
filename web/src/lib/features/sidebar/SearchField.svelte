@@ -1,5 +1,6 @@
 <script lang="ts">
   import { isApplePlatform } from "../../commands";
+  import { t } from "../../core/i18n";
   import { Icon, IconButton, TextInput } from "../../ui";
   import { formatShortcut } from "../../widgets";
 
@@ -47,9 +48,9 @@
   <TextInput
     bind:value
     type="search"
-    placeholder="Search tasks"
+    placeholder={t("Search tasks")}
     attrs={{
-      "aria-label": "Search tasks",
+      "aria-label": t("Search tasks"),
       "aria-keyshortcuts": isApplePlatform() ? "Meta+F" : "Control+F",
       autocomplete: "off",
       spellcheck: false,
@@ -59,7 +60,7 @@
     }}
   />
   {#if value !== ""}
-    <span class="end"><IconButton label="Clear search" onclick={clear}><Icon name="x" size={16} /></IconButton></span>
+    <span class="end"><IconButton label={t("Clear search")} onclick={clear}><Icon name="x" size={16} /></IconButton></span>
   {:else if !focused}
     <kbd class="end hint" aria-hidden="true">{keys}</kbd>
   {/if}

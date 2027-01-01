@@ -3,6 +3,7 @@ import {
   EntityKind,
   GoalCheckinSchema,
   GoalSchema,
+  LifeRecordSchema,
   ListSchema,
   Op,
   TagSchema,
@@ -11,6 +12,7 @@ import {
   UserSettingsSchema,
   type Goal,
   type GoalCheckin,
+  type LifeRecord,
   type List,
   type Tag,
   type Task,
@@ -35,6 +37,7 @@ export interface PreImage {
   /** A goal whatever its state, trashed included (a RESTORE's pre-image). */
   goal(id: string): Goal | undefined;
   goalCheckin(id: string): GoalCheckin | undefined;
+  lifeRecord(id: string): LifeRecord | undefined;
 }
 
 /**
@@ -65,6 +68,7 @@ export const TASK_CREATE_FIELDS: readonly string[] = [
   "cover",
   "goal_id",
   "goal_sort_key",
+  "pinned",
 ];
 export const LIST_CREATE_FIELDS: readonly string[] = [
   "parent_id",
@@ -87,7 +91,12 @@ export const GOAL_CREATE_FIELDS: readonly string[] = [
   "deadline",
   "milestones",
   "sort_key",
+  "measure",
+  "why",
+  "area",
 ];
+/** `collection` and `key` are create-only; an UPDATE masks `data` (ADR 0096). */
+export const LIFE_RECORD_CREATE_FIELDS: readonly string[] = ["collection", "key", "data"];
 /** `goal_id` is create-only: an UPDATE never masks it, and a check-in's UPDATE inverts with its forward mask (`value`). */
 export const GOAL_CHECKIN_CREATE_FIELDS: readonly string[] = ["goal_id", "date", "value", "source"];
 
@@ -147,6 +156,11 @@ const INVERTIBLE: ReadonlyMap<EntityKind, KindInfo> = new Map<EntityKind, KindIn
       batchOnly: true,
       read: (p, i) => p.goalCheckin(i),
     },
+  ],
+  // No trash for a life record: only CREATE, UPDATE and PURGE have an inverse.
+  [
+    EntityKind.LIFE_RECORD,
+    { schema: LifeRecordSchema, arm: "lifeRecord", createFields: LIFE_RECORD_CREATE_FIELDS, link: false, batchOnly: true, read: (p, i) => p.lifeRecord(i) },
   ],
   // The server only accepts an UPDATE of a settings row (create and delete are INVALID), so no
   // create fields; the runner never records an undo step for it (ADR 0011).

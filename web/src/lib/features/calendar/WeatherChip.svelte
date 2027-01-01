@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from "../../core/i18n";
   import { Icon } from "../../ui";
   import { formatTemp, resolveUnit, skyIcon, skyLabel, type DayWeather } from "../../weather";
 
@@ -10,7 +11,7 @@
   const u = $derived(resolveUnit(unit, navigator.language));
   const high = $derived(formatTemp(day.max, u));
   const text = $derived(
-    `${skyLabel(day.sky)} · ${high} / ${formatTemp(day.min, u)}${day.precip >= 1 ? ` · ${Math.round(day.precip)} mm` : ""}`,
+    `${skyLabel(day.sky)} · ${high} / ${formatTemp(day.min, u)}${day.precip >= 1 ? ` · ${t("{n} mm", { n: Math.round(day.precip) })}` : ""}`,
   );
 </script>
 

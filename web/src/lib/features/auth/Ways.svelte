@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from "../../core/i18n";
   import type { AuthClient, ProviderName } from "../../auth";
   import { providerName } from "../../commands";
   import { pageTouch, withTouch } from "../../stats";
@@ -37,7 +38,7 @@
       class="way"
       class:google={p === "google"}
       data-provider={p}
-      aria-label="Continue with {providerName(p)}"
+      aria-label={t("Continue with {provider}", { provider: providerName(p) })}
     >
       {#if p === "google"}
         <!-- Google's "G" in its four brand colours (Google's sign-in branding guidelines). -->
@@ -56,14 +57,14 @@
           />
         </svg>
       {/if}
-      {p === "google" ? "Continue with " : ""}{providerName(p)}
+      {p === "google" ? t("Continue with {provider}", { provider: providerName(p) }) : providerName(p)}
     </a>
   {/each}
-  <button type="button" class="way" aria-label="Continue with email" onclick={onEmail}>
+  <button type="button" class="way" aria-label={t("Continue with email")} onclick={onEmail}>
     <svg class="logo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" aria-hidden="true">
       <rect x="3" y="5" width="18" height="14" rx="3.5" /><path d="m4 8 8 5.5L20 8" stroke-linecap="round" />
     </svg>
-    Email
+    {t("Email")}
   </button>
 </div>
 

@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount } from "svelte";
+  import { t } from "../../core/i18n";
   import { blobUsage } from "../../blob/client";
   import { formatSize, usage } from "../../model/attachment";
   import type { SyncEngine } from "../../sync";
@@ -16,7 +17,11 @@
   const now = Date.now();
   const used = $derived(server ? server.used : usage(engine, now));
   const total = $derived(server ? server.quota : quota);
-  const text = $derived(`${server ? "" : "about "}${formatSize(used)}${total > 0 ? ` of ${formatSize(total)}` : ""} used`);
+  const text = $derived.by(() => {
+    const size = formatSize(used);
+    if (total > 0) return server ? t("{size} of {total} used", { size, total: formatSize(total) }) : t("about {size} of {total} used", { size, total: formatSize(total) });
+    return server ? t("{size} used", { size }) : t("about {size} used", { size });
+  });
   const percent = $derived(total > 0 ? Math.min(100, Math.round((used / total) * 100)) : 0);
 
   onMount(() => {
@@ -30,10 +35,10 @@
   import Row from "./Row.svelte";
 </script>
 
-<Group label="Storage">
-  <Row label="Attachments" hint={text} stack={total > 0}>
+<Group label={t("Storage")}>
+  <Row label={t("Attachments")} hint={text} stack={total > 0}>
     {#if total > 0}
-      <div class="bar" role="progressbar" aria-label="Storage used" aria-valuemin="0" aria-valuemax="100" aria-valuenow={percent}>
+      <div class="bar" role="progressbar" aria-label={t("Storage used")} aria-valuemin="0" aria-valuemax="100" aria-valuenow={percent}>
         {#if used > 0}<div class="fill" style:width="{percent}%"></div>{/if}
       </div>
     {/if}

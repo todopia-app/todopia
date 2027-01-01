@@ -12,7 +12,7 @@ import (
 )
 
 const archivedDoneTasks = `-- name: ArchivedDoneTasks :many
-SELECT id, workspace_id, list_id, parent_task_id, title, description_md, status, priority, sort_key, completed_at, schedule_kind, start_date, end_date, start_at, end_at, tz, created_at, updated_at, deleted_at, trash_batch_id, rrule, repeat_mode, exdates, reminders, cover, header_sort_key, goal_id, goal_sort_key FROM task
+SELECT id, workspace_id, list_id, parent_task_id, title, description_md, status, priority, sort_key, completed_at, schedule_kind, start_date, end_date, start_at, end_at, tz, created_at, updated_at, deleted_at, trash_batch_id, rrule, repeat_mode, exdates, reminders, cover, header_sort_key, goal_id, goal_sort_key, pinned FROM task
 WHERE workspace_id = $1 AND deleted_at IS NULL AND status IN ('done', 'wont_do')
   AND completed_at < $2 AND (completed_at, id) < ($3::timestamptz, $4::uuid)
 ORDER BY completed_at DESC, id DESC
@@ -73,6 +73,7 @@ func (q *Queries) ArchivedDoneTasks(ctx context.Context, arg ArchivedDoneTasksPa
 			&i.HeaderSortKey,
 			&i.GoalID,
 			&i.GoalSortKey,
+			&i.Pinned,
 		); err != nil {
 			return nil, err
 		}
@@ -133,6 +134,62 @@ func (q *Queries) DevAgeDoneTasks(ctx context.Context, arg DevAgeDoneTasksParams
 	return result.RowsAffected(), nil
 }
 
+const doneStepsByGoal = `-- name: DoneStepsByGoal :many
+SELECT id, workspace_id, list_id, parent_task_id, title, description_md, status, priority, sort_key, completed_at, schedule_kind, start_date, end_date, start_at, end_at, tz, created_at, updated_at, deleted_at, trash_batch_id, rrule, repeat_mode, exdates, reminders, cover, header_sort_key, goal_id, goal_sort_key, pinned FROM task WHERE goal_id = $1 AND deleted_at IS NULL AND status = 'done' ORDER BY id
+`
+
+// The live done tasks of a goal: a goal that begins to be measured by its steps sends them again (ADR 0100), since a device
+// may hold the old ones in its archive only.
+func (q *Queries) DoneStepsByGoal(ctx context.Context, goalID pgtype.UUID) ([]Task, error) {
+	rows, err := q.db.Query(ctx, doneStepsByGoal, goalID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []Task
+	for rows.Next() {
+		var i Task
+		if err := rows.Scan(
+			&i.ID,
+			&i.WorkspaceID,
+			&i.ListID,
+			&i.ParentTaskID,
+			&i.Title,
+			&i.DescriptionMd,
+			&i.Status,
+			&i.Priority,
+			&i.SortKey,
+			&i.CompletedAt,
+			&i.ScheduleKind,
+			&i.StartDate,
+			&i.EndDate,
+			&i.StartAt,
+			&i.EndAt,
+			&i.Tz,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.DeletedAt,
+			&i.TrashBatchID,
+			&i.Rrule,
+			&i.RepeatMode,
+			&i.Exdates,
+			&i.Reminders,
+			&i.Cover,
+			&i.HeaderSortKey,
+			&i.GoalID,
+			&i.GoalSortKey,
+			&i.Pinned,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const expiredTrashBatches = `-- name: ExpiredTrashBatches :many
 SELECT workspace_id, trash_batch_id, min(trashed_at)::timestamptz AS deleted_at
 FROM (
@@ -186,7 +243,7 @@ func (q *Queries) ExpiredTrashBatches(ctx context.Context, arg ExpiredTrashBatch
 }
 
 const getTask = `-- name: GetTask :one
-SELECT id, workspace_id, list_id, parent_task_id, title, description_md, status, priority, sort_key, completed_at, schedule_kind, start_date, end_date, start_at, end_at, tz, created_at, updated_at, deleted_at, trash_batch_id, rrule, repeat_mode, exdates, reminders, cover, header_sort_key, goal_id, goal_sort_key FROM task WHERE id = $1
+SELECT id, workspace_id, list_id, parent_task_id, title, description_md, status, priority, sort_key, completed_at, schedule_kind, start_date, end_date, start_at, end_at, tz, created_at, updated_at, deleted_at, trash_batch_id, rrule, repeat_mode, exdates, reminders, cover, header_sort_key, goal_id, goal_sort_key, pinned FROM task WHERE id = $1
 `
 
 func (q *Queries) GetTask(ctx context.Context, id pgtype.UUID) (Task, error) {
@@ -221,12 +278,13 @@ func (q *Queries) GetTask(ctx context.Context, id pgtype.UUID) (Task, error) {
 		&i.HeaderSortKey,
 		&i.GoalID,
 		&i.GoalSortKey,
+		&i.Pinned,
 	)
 	return i, err
 }
 
 const getTaskWithList = `-- name: GetTaskWithList :one
-SELECT t.id, t.workspace_id, t.list_id, t.parent_task_id, t.title, t.description_md, t.status, t.priority, t.sort_key, t.completed_at, t.schedule_kind, t.start_date, t.end_date, t.start_at, t.end_at, t.tz, t.created_at, t.updated_at, t.deleted_at, t.trash_batch_id, t.rrule, t.repeat_mode, t.exdates, t.reminders, t.cover, t.header_sort_key, t.goal_id, t.goal_sort_key, l.workspace_id AS list_workspace_id, l.deleted_at AS list_deleted_at
+SELECT t.id, t.workspace_id, t.list_id, t.parent_task_id, t.title, t.description_md, t.status, t.priority, t.sort_key, t.completed_at, t.schedule_kind, t.start_date, t.end_date, t.start_at, t.end_at, t.tz, t.created_at, t.updated_at, t.deleted_at, t.trash_batch_id, t.rrule, t.repeat_mode, t.exdates, t.reminders, t.cover, t.header_sort_key, t.goal_id, t.goal_sort_key, t.pinned, l.workspace_id AS list_workspace_id, l.deleted_at AS list_deleted_at
 FROM task t
 JOIN list l ON l.id = t.list_id
 WHERE t.id = $1
@@ -272,6 +330,7 @@ func (q *Queries) GetTaskWithList(ctx context.Context, id pgtype.UUID) (GetTaskW
 		&i.Task.HeaderSortKey,
 		&i.Task.GoalID,
 		&i.Task.GoalSortKey,
+		&i.Task.Pinned,
 		&i.ListWorkspaceID,
 		&i.ListDeletedAt,
 	)
@@ -282,11 +341,11 @@ const insertTask = `-- name: InsertTask :exec
 INSERT INTO task (
     id, workspace_id, list_id, parent_task_id, title, description_md, status, priority, sort_key,
     completed_at, schedule_kind, start_date, end_date, start_at, end_at, tz, created_at, updated_at,
-    rrule, repeat_mode, exdates, header_sort_key, reminders, cover, goal_id, goal_sort_key
+    rrule, repeat_mode, exdates, header_sort_key, reminders, cover, goal_id, goal_sort_key, pinned
 ) VALUES (
     $1, $2, $3, $4, $5, $6, $7, $8, $9,
     $10, $11, $12, $13, $14, $15, $16, $17, $18,
-    $19, $20, $21, $22, $23, $24, $25, $26
+    $19, $20, $21, $22, $23, $24, $25, $26, $27
 )
 `
 
@@ -317,6 +376,7 @@ type InsertTaskParams struct {
 	Cover         []byte
 	GoalID        pgtype.UUID
 	GoalSortKey   string
+	Pinned        bool
 }
 
 func (q *Queries) InsertTask(ctx context.Context, arg InsertTaskParams) error {
@@ -347,6 +407,7 @@ func (q *Queries) InsertTask(ctx context.Context, arg InsertTaskParams) error {
 		arg.Cover,
 		arg.GoalID,
 		arg.GoalSortKey,
+		arg.Pinned,
 	)
 	return err
 }
@@ -453,7 +514,7 @@ WITH RECURSIVE sub AS (
     SELECT c.id, s.depth + 1 FROM task c JOIN sub s ON c.parent_task_id = s.id
     WHERE s.depth < 64
 )
-SELECT t.id, t.workspace_id, t.list_id, t.parent_task_id, t.title, t.description_md, t.status, t.priority, t.sort_key, t.completed_at, t.schedule_kind, t.start_date, t.end_date, t.start_at, t.end_at, t.tz, t.created_at, t.updated_at, t.deleted_at, t.trash_batch_id, t.rrule, t.repeat_mode, t.exdates, t.reminders, t.cover, t.header_sort_key, t.goal_id, t.goal_sort_key FROM task t WHERE t.id IN (SELECT id FROM sub)
+SELECT t.id, t.workspace_id, t.list_id, t.parent_task_id, t.title, t.description_md, t.status, t.priority, t.sort_key, t.completed_at, t.schedule_kind, t.start_date, t.end_date, t.start_at, t.end_at, t.tz, t.created_at, t.updated_at, t.deleted_at, t.trash_batch_id, t.rrule, t.repeat_mode, t.exdates, t.reminders, t.cover, t.header_sort_key, t.goal_id, t.goal_sort_key, t.pinned FROM task t WHERE t.id IN (SELECT id FROM sub)
 ORDER BY t.id
 `
 
@@ -497,6 +558,7 @@ func (q *Queries) TaskSubtrees(ctx context.Context, ids []pgtype.UUID) ([]Task, 
 			&i.HeaderSortKey,
 			&i.GoalID,
 			&i.GoalSortKey,
+			&i.Pinned,
 		); err != nil {
 			return nil, err
 		}
@@ -509,7 +571,7 @@ func (q *Queries) TaskSubtrees(ctx context.Context, ids []pgtype.UUID) ([]Task, 
 }
 
 const tasksByGoal = `-- name: TasksByGoal :many
-SELECT id, workspace_id, list_id, parent_task_id, title, description_md, status, priority, sort_key, completed_at, schedule_kind, start_date, end_date, start_at, end_at, tz, created_at, updated_at, deleted_at, trash_batch_id, rrule, repeat_mode, exdates, reminders, cover, header_sort_key, goal_id, goal_sort_key FROM task WHERE goal_id = $1 ORDER BY id
+SELECT id, workspace_id, list_id, parent_task_id, title, description_md, status, priority, sort_key, completed_at, schedule_kind, start_date, end_date, start_at, end_at, tz, created_at, updated_at, deleted_at, trash_batch_id, rrule, repeat_mode, exdates, reminders, cover, header_sort_key, goal_id, goal_sort_key, pinned FROM task WHERE goal_id = $1 ORDER BY id
 `
 
 // The tasks linked to a goal, live and trashed (a goal's purge clears their goal_id, goals spec §4.4).
@@ -551,6 +613,7 @@ func (q *Queries) TasksByGoal(ctx context.Context, goalID pgtype.UUID) ([]Task, 
 			&i.HeaderSortKey,
 			&i.GoalID,
 			&i.GoalSortKey,
+			&i.Pinned,
 		); err != nil {
 			return nil, err
 		}
@@ -563,7 +626,7 @@ func (q *Queries) TasksByGoal(ctx context.Context, goalID pgtype.UUID) ([]Task, 
 }
 
 const tasksByIDs = `-- name: TasksByIDs :many
-SELECT id, workspace_id, list_id, parent_task_id, title, description_md, status, priority, sort_key, completed_at, schedule_kind, start_date, end_date, start_at, end_at, tz, created_at, updated_at, deleted_at, trash_batch_id, rrule, repeat_mode, exdates, reminders, cover, header_sort_key, goal_id, goal_sort_key FROM task WHERE id = ANY($1::uuid[]) ORDER BY id
+SELECT id, workspace_id, list_id, parent_task_id, title, description_md, status, priority, sort_key, completed_at, schedule_kind, start_date, end_date, start_at, end_at, tz, created_at, updated_at, deleted_at, trash_batch_id, rrule, repeat_mode, exdates, reminders, cover, header_sort_key, goal_id, goal_sort_key, pinned FROM task WHERE id = ANY($1::uuid[]) ORDER BY id
 `
 
 func (q *Queries) TasksByIDs(ctx context.Context, ids []pgtype.UUID) ([]Task, error) {
@@ -604,6 +667,7 @@ func (q *Queries) TasksByIDs(ctx context.Context, ids []pgtype.UUID) ([]Task, er
 			&i.HeaderSortKey,
 			&i.GoalID,
 			&i.GoalSortKey,
+			&i.Pinned,
 		); err != nil {
 			return nil, err
 		}
@@ -616,7 +680,7 @@ func (q *Queries) TasksByIDs(ctx context.Context, ids []pgtype.UUID) ([]Task, er
 }
 
 const tasksByTrashBatch = `-- name: TasksByTrashBatch :many
-SELECT id, workspace_id, list_id, parent_task_id, title, description_md, status, priority, sort_key, completed_at, schedule_kind, start_date, end_date, start_at, end_at, tz, created_at, updated_at, deleted_at, trash_batch_id, rrule, repeat_mode, exdates, reminders, cover, header_sort_key, goal_id, goal_sort_key FROM task WHERE workspace_id = $1 AND trash_batch_id = $2
+SELECT id, workspace_id, list_id, parent_task_id, title, description_md, status, priority, sort_key, completed_at, schedule_kind, start_date, end_date, start_at, end_at, tz, created_at, updated_at, deleted_at, trash_batch_id, rrule, repeat_mode, exdates, reminders, cover, header_sort_key, goal_id, goal_sort_key, pinned FROM task WHERE workspace_id = $1 AND trash_batch_id = $2
 `
 
 type TasksByTrashBatchParams struct {
@@ -662,6 +726,7 @@ func (q *Queries) TasksByTrashBatch(ctx context.Context, arg TasksByTrashBatchPa
 			&i.HeaderSortKey,
 			&i.GoalID,
 			&i.GoalSortKey,
+			&i.Pinned,
 		); err != nil {
 			return nil, err
 		}
@@ -674,10 +739,13 @@ func (q *Queries) TasksByTrashBatch(ctx context.Context, arg TasksByTrashBatchPa
 }
 
 const tasksForBootstrap = `-- name: TasksForBootstrap :many
-WITH RECURSIVE parent AS MATERIALIZED (
+WITH RECURSIVE by_steps AS MATERIALIZED (
+    SELECT g.id FROM goal g WHERE g.workspace_id = $1 AND g.measure = 'steps'
+), parent AS MATERIALIZED (
     SELECT DISTINCT t.parent_task_id AS id FROM task t
     WHERE t.workspace_id = $1 AND t.parent_task_id IS NOT NULL
-      AND (t.deleted_at IS NOT NULL OR t.status NOT IN ('done', 'wont_do') OR t.completed_at >= $2)
+      AND (t.deleted_at IS NOT NULL OR t.status NOT IN ('done', 'wont_do') OR t.completed_at >= $2
+           OR (t.status = 'done' AND t.goal_id IN (SELECT id FROM by_steps)))
 ), anc AS (
     SELECT p.id, p.parent_task_id
     FROM parent JOIN task p ON p.id = parent.id
@@ -687,10 +755,11 @@ WITH RECURSIVE parent AS MATERIALIZED (
     FROM task p JOIN anc a ON p.id = a.parent_task_id
     WHERE p.workspace_id = $1 AND p.deleted_at IS NULL
 )
-SELECT t.id, t.workspace_id, t.list_id, t.parent_task_id, t.title, t.description_md, t.status, t.priority, t.sort_key, t.completed_at, t.schedule_kind, t.start_date, t.end_date, t.start_at, t.end_at, t.tz, t.created_at, t.updated_at, t.deleted_at, t.trash_batch_id, t.rrule, t.repeat_mode, t.exdates, t.reminders, t.cover, t.header_sort_key, t.goal_id, t.goal_sort_key FROM task t
+SELECT t.id, t.workspace_id, t.list_id, t.parent_task_id, t.title, t.description_md, t.status, t.priority, t.sort_key, t.completed_at, t.schedule_kind, t.start_date, t.end_date, t.start_at, t.end_at, t.tz, t.created_at, t.updated_at, t.deleted_at, t.trash_batch_id, t.rrule, t.repeat_mode, t.exdates, t.reminders, t.cover, t.header_sort_key, t.goal_id, t.goal_sort_key, t.pinned FROM task t
 WHERE t.workspace_id = $1
   AND (
       t.deleted_at IS NOT NULL OR t.status NOT IN ('done', 'wont_do') OR t.completed_at >= $2
+      OR (t.status = 'done' AND t.goal_id IN (SELECT id FROM by_steps))
       OR t.id IN (SELECT id FROM anc)
   )
 ORDER BY t.id
@@ -702,7 +771,8 @@ type TasksForBootstrapParams struct {
 }
 
 // Trashed tasks (ADR 0016) and live tasks, with live closed (done or won't do) tasks limited to those completed
-// since @done_since, plus every live ancestor of an included task regardless of the window
+// since @done_since and, whatever their age, the done steps of the goals measured by their steps (ADR 0100: a device
+// counts them), plus every live ancestor of an included task regardless of the window
 // (no orphans). The parents are gathered first: joined as a subquery they were looked for once per task while the
 // table had no statistics (a fresh server after an import).
 func (q *Queries) TasksForBootstrap(ctx context.Context, arg TasksForBootstrapParams) ([]Task, error) {
@@ -743,6 +813,7 @@ func (q *Queries) TasksForBootstrap(ctx context.Context, arg TasksForBootstrapPa
 			&i.HeaderSortKey,
 			&i.GoalID,
 			&i.GoalSortKey,
+			&i.Pinned,
 		); err != nil {
 			return nil, err
 		}
@@ -755,7 +826,7 @@ func (q *Queries) TasksForBootstrap(ctx context.Context, arg TasksForBootstrapPa
 }
 
 const tasksInLists = `-- name: TasksInLists :many
-SELECT id, workspace_id, list_id, parent_task_id, title, description_md, status, priority, sort_key, completed_at, schedule_kind, start_date, end_date, start_at, end_at, tz, created_at, updated_at, deleted_at, trash_batch_id, rrule, repeat_mode, exdates, reminders, cover, header_sort_key, goal_id, goal_sort_key FROM task WHERE list_id = ANY($1::uuid[]) ORDER BY id
+SELECT id, workspace_id, list_id, parent_task_id, title, description_md, status, priority, sort_key, completed_at, schedule_kind, start_date, end_date, start_at, end_at, tz, created_at, updated_at, deleted_at, trash_batch_id, rrule, repeat_mode, exdates, reminders, cover, header_sort_key, goal_id, goal_sort_key, pinned FROM task WHERE list_id = ANY($1::uuid[]) ORDER BY id
 `
 
 // Tasks (live and trashed) whose list_id is in the given array.
@@ -797,6 +868,7 @@ func (q *Queries) TasksInLists(ctx context.Context, listIds []pgtype.UUID) ([]Ta
 			&i.HeaderSortKey,
 			&i.GoalID,
 			&i.GoalSortKey,
+			&i.Pinned,
 		); err != nil {
 			return nil, err
 		}
@@ -809,7 +881,7 @@ func (q *Queries) TasksInLists(ctx context.Context, listIds []pgtype.UUID) ([]Ta
 }
 
 const tasksInListsOtherBatch = `-- name: TasksInListsOtherBatch :many
-SELECT id, workspace_id, list_id, parent_task_id, title, description_md, status, priority, sort_key, completed_at, schedule_kind, start_date, end_date, start_at, end_at, tz, created_at, updated_at, deleted_at, trash_batch_id, rrule, repeat_mode, exdates, reminders, cover, header_sort_key, goal_id, goal_sort_key FROM task
+SELECT id, workspace_id, list_id, parent_task_id, title, description_md, status, priority, sort_key, completed_at, schedule_kind, start_date, end_date, start_at, end_at, tz, created_at, updated_at, deleted_at, trash_batch_id, rrule, repeat_mode, exdates, reminders, cover, header_sort_key, goal_id, goal_sort_key, pinned FROM task
 WHERE list_id = ANY($1::uuid[]) AND trash_batch_id IS DISTINCT FROM $2::uuid
 ORDER BY id
 `
@@ -859,6 +931,7 @@ func (q *Queries) TasksInListsOtherBatch(ctx context.Context, arg TasksInListsOt
 			&i.HeaderSortKey,
 			&i.GoalID,
 			&i.GoalSortKey,
+			&i.Pinned,
 		); err != nil {
 			return nil, err
 		}
@@ -896,7 +969,8 @@ UPDATE task SET
     reminders      = $23,
     cover          = $24,
     goal_id        = $25,
-    goal_sort_key  = $26
+    goal_sort_key  = $26,
+    pinned         = $27
 WHERE id = $1
 `
 
@@ -927,6 +1001,7 @@ type UpdateTaskParams struct {
 	Cover         []byte
 	GoalID        pgtype.UUID
 	GoalSortKey   string
+	Pinned        bool
 }
 
 func (q *Queries) UpdateTask(ctx context.Context, arg UpdateTaskParams) error {
@@ -957,6 +1032,7 @@ func (q *Queries) UpdateTask(ctx context.Context, arg UpdateTaskParams) error {
 		arg.Cover,
 		arg.GoalID,
 		arg.GoalSortKey,
+		arg.Pinned,
 	)
 	return err
 }

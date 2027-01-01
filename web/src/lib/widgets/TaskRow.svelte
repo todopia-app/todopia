@@ -1,4 +1,5 @@
 <script lang="ts" module>
+  import { t } from "../core/i18n";
   import type { Subject } from "../commands";
   import { plainTitle } from "../core/title-links";
   import { seriesOf } from "../model/repeat";
@@ -13,17 +14,17 @@
     PRIORITIES.map((priority) => ({
       id: "task.setPriority" as const,
       args: { ...args, priority },
-      inline: "Priority",
+      inline: t("Priority"),
       ...(current === undefined ? {} : { checked: current === priority }),
     }));
 
   /** The quick bar, the first line of a task's or a set's menu: tiles with short words, whatever the commands' titles are for `args`. */
   const quickBar = (args: object, state: { complete: boolean; reopens: boolean; wontDo: boolean }) => {
-    const tile = { args, inline: "Quick actions" };
+    const tile = { args, inline: t("Quick actions") };
     return [
-      ...(state.complete ? [{ ...tile, id: "task.toggleDone" as const, short: state.reopens ? "Reopen" : "Complete", reopens: state.reopens }] : []),
-      { ...tile, id: "task.toggleWontDo" as const, short: state.wontDo ? "Reopen" : "Won't do", reopens: state.wontDo },
-      { ...tile, id: "task.duplicate" as const, short: "Duplicate" },
+      ...(state.complete ? [{ ...tile, id: "task.toggleDone" as const, short: state.reopens ? t("Reopen") : t("Complete"), reopens: state.reopens }] : []),
+      { ...tile, id: "task.toggleWontDo" as const, short: state.wontDo ? t("Reopen") : t("Won't do"), reopens: state.wontDo },
+      { ...tile, id: "task.duplicate" as const, short: t("Duplicate") },
     ];
   };
 
@@ -162,7 +163,7 @@
   const canAddSubtask = $derived(meta === undefined && commands.available("task.newSubtask", { id: task.id }));
   // A title can be empty (another client; the server allows it): the controls still need a name.
   const displayTitle = $derived(plainTitle(task.title));
-  const name = $derived(displayTitle.trim() === "" ? "Untitled task" : displayTitle);
+  const name = $derived(displayTitle.trim() === "" ? t("Untitled task") : displayTitle);
   // A series shows the repeat icon after its title (M5b A13: a row is the series; A11: a done or
   // trashed task that kept its rule is none).
   const repeats = $derived(seriesOf(task) !== undefined);
@@ -170,7 +171,7 @@
   // occurrence counts, code included: the same scan the server's reference diff makes). Memoised by
   // the task's description; one `includes`, no parse.
   const attached = $derived(task.descriptionMd.includes("](att:"));
-  const label = $derived(`${name}${repeats ? ", repeats" : ""}${attached ? ", has attachments" : ""}`);
+  const label = $derived([name, ...(repeats ? [t("repeats")] : []), ...(attached ? [t("has attachments")] : [])].join(", "));
   // The priority shows as the checkbox's border: High red, Medium amber, Low blue, None unchanged.
   const TONES = { 3: "red", 2: "amber", 1: "blue" } as const;
   const tone = $derived(TONES[task.priority as 1 | 2 | 3]);
@@ -284,7 +285,7 @@
       type="button"
       class="chevron"
       aria-expanded={!collapsed}
-      aria-label={collapsed ? `Expand ${name}` : `Collapse ${name}`}
+      aria-label={collapsed ? t("Expand {name}", { name }) : t("Collapse {name}", { name })}
       onclick={() => commands.run("sidebar.toggleCollapsed", { key: task.id })}
     >
       <Icon name={collapsed ? "chevron-right" : "chevron-down"} size={14} />
@@ -298,7 +299,7 @@
       mark={wontDo ? "cross" : "check"}
       flash={celebrating(task.id) && !done}
       {tone}
-      label={wontDo ? `Reopen ${name}` : done ? `Mark ${name} as not done` : `Complete ${name}`}
+      label={wontDo ? t("Reopen {name}", { name }) : done ? t("Mark {name} as not done", { name }) : t("Complete {name}", { name })}
       onchange={() => commands.run("task.toggleDone", { id: task.id })}
     />
   {/if}
@@ -307,7 +308,7 @@
       <input
         class="edit"
         data-task-title
-        aria-label="Task title"
+        aria-label={t("Task title")}
         bind:value={draft}
         use:focusInput
         onkeydown={onInputKeydown}
@@ -323,23 +324,23 @@
     {/if}
     <span class="actions">
       <span bind:this={moreAnchor} class="more">
-        <IconButton label={`More actions for ${name}`} onclick={toggleMore}>
+        <IconButton label={t("More actions for {name}", { name })} onclick={toggleMore}>
           <Icon name="more-horizontal" size={14} />
         </IconButton>
       </span>
       {#if canAddSubtask}
-        <IconButton label={`Add subtask to ${name}`} onclick={() => commands.run("task.newSubtask", { id: task.id })}>
+        <IconButton label={t("Add subtask to {name}", { name })} onclick={() => commands.run("task.newSubtask", { id: task.id })}>
           <Icon name="plus" size={14} />
         </IconButton>
       {/if}
-      <IconButton label={`Delete ${name}`} onclick={() => commands.run("task.delete", { id: task.id })}>
+      <IconButton label={t("Delete {name}", { name })} onclick={() => commands.run("task.delete", { id: task.id })}>
         <Icon name="trash-2" size={14} />
       </IconButton>
     </span>
   </span>
   {#if repeats && !editing}<span class="repeat" aria-hidden="true"><Icon name="repeat" size={14} /></span>{/if}
   {#if attached && !editing}<span class="attached" aria-hidden="true"><Icon name="paperclip" size={14} /></span>{/if}
-  {#if subtasks && !editing}<span class="subtask-ring" class:idle={subtasks.done === 0}><ProgressRing done={subtasks.done} total={subtasks.total} label="{subtasks.done} of {subtasks.total} subtasks done" title="{subtasks.done} of {subtasks.total} subtasks done" /></span>{/if}
+  {#if subtasks && !editing}<span class="subtask-ring" class:idle={subtasks.done === 0}><ProgressRing done={subtasks.done} total={subtasks.total} label={t("{done} of {total} subtasks done", subtasks)} title={t("{done} of {total} subtasks done", subtasks)} /></span>{/if}
 </div>
 
 <!-- An empty title gets its name from `aria-label` (an empty button would have none). `data-task-open`:

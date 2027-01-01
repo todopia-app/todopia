@@ -204,8 +204,8 @@ func TestMoveToTrashOneBatchWithSubtree(t *testing.T) {
 		{map[string]any{"tasks": ids(theirs)}, "Task 1: no task has the id “" + theirs.String() + "” (find_tasks and get_agenda give the ids)."},
 		{map[string]any{"tasks": ids(live), "lists": []string{"Old"}}, "List 1: no list is called or has the id “Old” (get_lists shows them)."},
 		{map[string]any{"lists": ids(old)}, "List 1 (“Old”): it is in Trash already (get_trash lists it)."},
-		{map[string]any{}, "Give at least one task or list to move to Trash."},
-		{map[string]any{"tasks": many}, "At most 50 tasks and lists in one call; this one has 51: send them in parts."},
+		{map[string]any{}, "Give at least one task, list or goal to move to Trash."},
+		{map[string]any{"tasks": many}, "At most 50 tasks, lists and goals in one call; this one has 51: send them in parts."},
 	} {
 		if got := e.refusal(cs, "move_to_trash", c.args); got != c.want {
 			t.Errorf("%v: %q, want %q", c.args, got, c.want)
@@ -513,7 +513,7 @@ func TestListsCreateNestReorder(t *testing.T) {
 		{map[string]any{"update": []map[string]any{{"list": "Work", "after": "Work"}}}, "List change 1 (“Work”): a list is not placed next to itself."},
 		{map[string]any{"update": []map[string]any{{"list": "Work", "before": "Alpha", "after": "Gamma"}}}, "List change 1 (“Work”): give before or after, not both."},
 		{map[string]any{"update": []map[string]any{{"list": "Work", "parent": "Alpha", "after": "Gamma"}}}, "List change 1 (“Work”): “Gamma” is not in “Alpha”."},
-		{map[string]any{"update": []map[string]any{{"list": "Work"}}}, "List change 1 (“Work”): nothing to change: give a name, color, parent, before or after."},
+		{map[string]any{"update": []map[string]any{{"list": "Work"}}}, "List change 1 (“Work”): nothing to change: give a name, color, parent, goal, before or after."},
 		// A list the call creates takes its name, colour and parent with it: an update of it is refused, nothing written.
 		{map[string]any{"create": []map[string]any{{"name": "Fresh"}}, "update": []map[string]any{{"list": "fresh", "color": "red"}}},
 			"List change 1 (“Fresh”): it is created in this call: give its name, color and parent with it."},
@@ -748,7 +748,7 @@ func TestMoveToTrashTakesTheWholeSeries(t *testing.T) {
 	}
 }
 
-// No tool deletes anything for good (spec §2 "Out of reach": Delete forever, Empty trash): across every write tool's
+// No tool but delete_forever deletes anything for good (ADR 0103): across the other write tools'
 // paths, undo_change's undo of each of them included, no push carries a PURGE of a task, a list or a tag. A link's
 // PURGE (update_tasks removing a tag, the web's unlink; the undo of a link it made) is the one purge a tool sends.
 func TestNoPurgeReachable(t *testing.T) {

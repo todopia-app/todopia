@@ -30,7 +30,9 @@
 // (`commands/goal-chunk.ts`) and the goal numbers (`model/goal-math.ts`) only through it or the `goals` chunk, the
 // trash commands' steps (`commands/trash-step.ts` with `model/trash.ts`) and `task.deleteRepeat`'s step
 // (`commands/repeat-delete-step.ts`) only through the lazy `rare-steps` chunk (`commands/rare-steps-chunk.ts`), the
-// UUIDv5 with its SHA-1 (`core/uuid5.ts`) only through the lazy `uuid5` chunk (`core/uuid5-chunk.ts`), the
+// UUIDv5 with its SHA-1 (`core/uuid5.ts`) only through the lazy `uuid5` chunk (`core/uuid5-chunk.ts`), a language's
+// catalogue (`core/i18n/catalogs/`) only through its lazy `i18n-<code>` chunk (`core/i18n/index.ts`), the pages beside the
+// calendar (`features/life/`, `lib/life/`, ADR 0097) only through the lazy `life` chunk (`app/life-chunk.ts`), the
 // questions of the commands that always ask first
 // (`commands/questions.ts`) only through the lazy `questions` chunk (`commands/questions-chunk.ts`), the TickTick import's client, wording and undo step (`lib/imports/`, `commands/import-step.ts`) only through the lazy `import` and `ImportSection` chunks (`commands/import-chunk.ts`, `SettingsScreen`), the AI assistants' client, catalogue, Settings section and steps (`lib/assistants/`, `features/assistants/`, `commands/assistants-step.ts`) only through the lazy `assistants`, `assistants-client`, `assistants-words` and `assistants-step` chunks (`app/assistants-chunk.ts`, `commands/assistants-chunk.ts`), the consent route's host and page (`app/ConnectHost.svelte`, `features/assistants/ConsentPage.svelte`) only through the lazy `consent` chunk (`Shell`); the service worker's modules
 // (`src/sw/`, M5c R17) never reach the app at all. Reads the hidden sourcemaps
@@ -244,6 +246,19 @@ export function uuid5Sources(/** @type {string[]} */ sources) {
   return sources.filter((s) => s.endsWith("src/lib/core/uuid5.ts"));
 }
 
+/** The languages' catalogues (`core/i18n/catalogs/`, ADR 0098) among a sourcemap's `sources`: an English start loads none. */
+export function catalogSources(/** @type {string[]} */ sources) {
+  return sources.filter((s) => /src\/lib\/core\/i18n\/catalogs\//.test(s));
+}
+
+/** What the shell keeps of the pages beside the calendar (ADR 0097): their names, the settings' values and a record's mutation. */
+const LIFE_IN_SHELL = /src\/lib\/life\/(?:pages|latest|mutations|preferences|domain\/currencies|records\/entries)\.ts$/;
+
+/** Modules of the pages beside the calendar (`features/life/`, `lib/life/`) among a sourcemap's `sources`: a start on the calendar loads none. */
+export function lifeSources(/** @type {string[]} */ sources) {
+  return sources.filter((s) => /src\/lib\/(?:features\/)?life\/|node_modules\/@lucide\//.test(s) && !LIFE_IN_SHELL.test(s));
+}
+
 /**
  * The questions of the commands that always ask first (`commands/questions.ts`) among a sourcemap's `sources`:
  * they reach the app only through the lazy `questions` chunk (`commands/questions-chunk.ts`).
@@ -372,6 +387,8 @@ export function entryProblems(maps) {
       ...goalStepSources(sources).map((s) => `${name}: the goal step or the goal numbers in the entry chunk: ${s}`),
       ...rareStepsSources(sources).map((s) => `${name}: the rare command steps in the entry chunk: ${s}`),
       ...uuid5Sources(sources).map((s) => `${name}: UUIDv5 and its SHA-1 in the entry chunk: ${s}`),
+      ...catalogSources(sources).map((s) => `${name}: a language's catalogue in the entry chunk: ${s}`),
+      ...lifeSources(sources).map((s) => `${name}: a module of the pages in the entry chunk: ${s}`),
       ...questionsSources(sources).map((s) => `${name}: ask-first questions in the entry chunk: ${s}`),
       ...importSources(sources).map((s) => `${name}: TickTick import module in the entry chunk: ${s}`),
       ...billingSources(sources).map((s) => `${name}: billing UI module in the entry chunk: ${s}`),
@@ -393,5 +410,5 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const problems = [...entryProblems(maps), ...swBuildProblems(sw)];
   for (const p of problems) console.error(`error ${p}`);
   if (problems.length) process.exit(1);
-  console.log(`entry chunk has no editor, Temporal polyfill, Floating UI, MiniSearch, palette, settings, auth, trash, goal page, task editor, list picker, cover picker, push, attachments effects, editor attachments, tree keys, tag group row, calendar draft, calendar band, calendar month menu, calendar task menu, calendar night strip, popover tab order, selection bar, full error messages, duplicate copy step, convert step, list set step, goal step, goal numbers, rare command steps, UUIDv5, ask-first questions, TickTick import, billing UI, AI assistants, consent route or service worker modules (${maps.map((m) => m.sources.length).join(", ")} sources); dist/app/sw.js is a classic script`);
+  console.log(`entry chunk has no editor, life page, Temporal polyfill, Floating UI, MiniSearch, palette, settings, auth, trash, goal page, task editor, list picker, cover picker, push, attachments effects, editor attachments, tree keys, tag group row, calendar draft, calendar band, calendar month menu, calendar task menu, calendar night strip, popover tab order, selection bar, full error messages, duplicate copy step, convert step, list set step, goal step, goal numbers, rare command steps, UUIDv5, ask-first questions, TickTick import, billing UI, AI assistants, consent route or service worker modules (${maps.map((m) => m.sources.length).join(", ")} sources); dist/app/sw.js is a classic script`);
 }

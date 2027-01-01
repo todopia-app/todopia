@@ -1,5 +1,6 @@
 # assistants/tools
 
+- **The planner's name** (`name.go`, ADR 0111): the words are written for todopia; for a site with another name (`Deps.Name`) one middleware renames what this server itself says: the instructions, descriptions and schemas, refusals outside “quotes”, and in an answer `undo`, `failed[].reason` and `only_by_the_person`. **A new field with the planner's name in it goes into `ours`.** The person's own words are never touched (`name_integration_test.go`).
 - **What:** the AI assistants' tools (spec `docs/specs/2026-12-13-ai-assistants-design.md` §2, §3.3): the MCP server
   `api/mcpapi` serves at `/mcp`. `NewServer(Deps{DB, Engine, Limits, Log, Now})` returns the `*mcp.Server` (go-sdk
   v1.8.0) with `ServerOptions.Instructions = Instructions` (the server instructions: read before writing, ask before
@@ -24,9 +25,9 @@
 - **Layer:** 5 (block `assistants`).
 - **May import:** `planner` (`LoadZone`, `KeyBetween`), `planner/{recurrence,reminder,series,task,attachment}` (a
   series' occurrences, rules and reminders in words, attachment references, `series.AtWall`, the task rules),
-  `planner/{list,repeat,settings,tag,tasktag}` (a new list's or tag's hue and the list and tag rules, the repeat builders — `SetRepeat`, `SetSchedule`, `CloseTree`, `CloseOccurrence`, `DetachOccurrence`, `EndBefore` —, the settings' defaults, link ids),
+  `planner/{calendar,goal,goalcheckin,life,list,repeat,settings,tag,tasktag}` (a new list's or tag's hue and the list and tag rules, the repeat builders — `SetRepeat`, `SetSchedule`, `CloseTree`, `CloseOccurrence`, `DetachOccurrence`, `EndBefore` —, the settings' defaults, link ids),
   `assistants/actions` (`WithMeta`, `Undo`, `Only`, `Window`), `sync/engine` (`MaxMutations`), `sync/entity` (`TaskFromDB`, `ToPBTask`, the
-  settings row's decoding), `platform/db/q`, `platform/pb`, `platform/ratelimit`, the go-sdk's `mcp`. Its tests also
+  settings row's decoding), `platform/db/q`, `platform/pb`, `platform/ratelimit`, `platform/{metno,places,safehttp,unsplash}`, `sync/{attachments,lifephotos}`, the go-sdk's `mcp`. Its tests also
   import `sync/hub`, `platform/db/dbtest` and the go-sdk's `auth`.
 - **Must not import:** `api` (tests included: the layering check reads test imports), another layer-5 block.
 - **Tools:**
@@ -77,7 +78,7 @@
     (50), `page` from 1; answers `{"zone","zone_note"?,"tasks":[TaskOut],"page","next_page"?}` (`next_page` from one
     extra row: `TestFindTasksPages`). Live tasks only, subtasks included with `parent_id`.
   - `get_task` (`task.go`, read): `{id, zone?}`. Answers `{"zone","zone_note"?,"task":TaskOut (with "description"),
-    "subtasks":[TaskOut],"attachments":[names]}`: the live subtasks in `sort_key` order, the names of the attachments
+    "subtasks":[TaskOut],"attachments":[FileOut]}`: the live subtasks in `sort_key` order, the id, name, type and size of the attachments
     its description refers to (`attachment.Refs`, ADR 0022), the workspace's only. An id that is malformed, made up or
     another account's is "No task has that id. find_tasks and get_agenda give the ids." alike
     (`TestGetTaskOtherWorkspaceNotFound`); a trashed task "That task is in Trash: get_trash lists what can be restored."
@@ -275,17 +276,14 @@
     restore re-emits them), so a delete is one recorded step and needs no link PURGE. A tag named by a name two live
     tags share is refused, asking for the id; a tag created, or changed, earlier in the call is refused as a target.
     Summary: `summarize`'s `Created N tags, changed M tags and deleted K tags`.
-  - `undo_change` (`undo.go`, write, not destructive): `{action}` (an action id a write's answer gave). Undoes it with
+  - `undo_change` (`undo.go`, write, not destructive): `{action}` (an action id a write's answer or `get_changes` gave). Undoes it with
     `actions.Undo` (spec §4; that package's AGENTS.md section has the rules: by field group, what the person changed
-    since kept and counted, a create to Trash, a unit for a repeat's completed occurrence) as of `Deps.Now`, only the
-    caller's own: `Only{ClientID, Known}` for a hosted assistant (`Caller.Hosted`: every connection of its client, a
-    reconnect's replaced grant included, and with `Caller.Known` any client's recorded under that known assistant's
-    key, as a vendor may register a new client on each connection, ruling R51: `TestUndoChangeKnownAssistantEveryClient`),
-    `Only{ClientID, GrantID}` for one on a computer (its own connection only; `TestUndoChangeOnlyOwnClient`). Answers `UndoOut` `{"summary","undone","kept","kept_titles"}`, `summary` from
+    since kept and counted, a create to Trash, a unit for a repeat's completed occurrence) as of `Deps.Now`, whichever
+    assistant made it (ADR 0103, `TestUndoChangeOfAnyAssistant`), unless it touched a closed page (`doors.allowUndo`). Answers `UndoOut` `{"summary","undone","kept","kept_titles"}`, `summary` from
     `undoSummary`: "Undone." / "Undone. 2 tasks kept the changes you made afterwards." / "Nothing was undone: 1 task
     kept …" (the noun the kept items' kind: task, list, tag, item when mixed). Refusals: a malformed, unknown, another
-    account's or another assistant's id alike `errNoAction` ("This assistant made no change with that id: each
-    change's answer gives its action_id."), `errUndone` (also the loser of two undos at once), `errTooOld`, `errUndoPaid` (§3.3's message, "changes are
+    account's id alike `errNoAction` ("No assistant made a change with that id: each
+    change's answer and get_changes give its action_id."), `errFinal` (`delete_forever`'s), `errUndone` (also the loser of two undos at once), `errTooOld`, `errUndoPaid` (§3.3's message, "changes are
     paused, undoing one too": nothing changed, the action stays undoable), `errTooLarge`, and an undo the engine refused
     whole (`actions.ErrRefused`, ruling R35: nothing changed, the change still undoable) as `refusedUndo` — "todopia
     could not undo that change right now, so nothing was changed: “Step” is in a list or task that is in Trash now
@@ -293,7 +291,7 @@
     the engine's messages, which carry ids, go to one log line `assistants: undo refused` (tool, user, `rejects`),
     never to the answer, never a title (`TestUndoChangeRefusedWholeStaysUndoable`). Its push is `actions.Undo`'s,
     not `push`'s (no new action: there is no redo); the handler's write checks (`tasks:write`, the write limit) apply.
-  - **None of the tools purges** a task, a list or a tag (spec §2 "Out of reach": Delete forever, Empty trash): every
+  - **None of the tools but `delete_forever` purges** a task, a list, a tag or a goal (ADR 0103): every other
     removal is a DELETE into Trash — an undo's of a create too; the one PURGE a tool sends is a link's (update_tasks'
     `remove_tags`, the web's unlink; undo_change's of a link the action made), a recorded step of a change
     (`TestNoPurgeReachable` walks every write tool's paths, then undoes each).
@@ -379,7 +377,7 @@
   - A tool reads and writes the caller's `WorkspaceID` (the grant's) only (`TestGetListsOwnWorkspaceOnly`: two
     accounts, each sees its own).
   - Annotations (spec §2; the directories reject a tool without them): a read tool `readOnly(title)` —
-    `readOnlyHint: true`, `openWorldHint: false` (its world is the person's plan); a write tool `writeTool` —
+    `readOnlyHint: true`, `openWorldHint: false` (its world is the person's plan; true for the two that ask outside, ADR 0103); a write tool `writeTool` —
     `readOnlyHint: false`, `destructiveHint` always written (absent means true), `openWorldHint: false`; every tool a
     `Title` and a `Description`. `TestMCPToolAnnotations` lists every tool by kind (the writes with whether they are
     destructive: `move_to_trash` and `manage_tags` are; `create_tasks`, `update_tasks`, `restore_from_trash`,
@@ -426,6 +424,49 @@
   every goal's, Trash included; milestones are rounded, sorted toward the target and kept once; numbers keep 2 decimals as the
   web's `roundValue`; an update masks only what changes). `goalBook.find` names a goal by id or title, as `listBook` a list; `create_tasks` and
   `update_tasks` read the book only when a task names a `goal`, which wins over its list's default (ADR 0076). A note is
-  never a step. Check-ins, order and a list's goal are the app's. Undo: `actions.Groups` has the goal's (its three numbers one group, its
+  never a step. Its numbers, order, pins and a list's goal: ADR 0103, below. Undo: `actions.Groups` has the goal's (its three numbers one group, its
   two dates another); a goal the action created is kept when it holds a live check-in (`AssistantUndoGoalHolding`), its tasks
   never hold it: they stay. `goals_integration_test.go`.
+
+- **Goals by steps (ADR 0100):** `manage_goals` takes `measure`, `why`, `area` and a new goal's `steps` (tasks of the Inbox in the same push and action); without a target a goal is by steps. A number for a goal by steps is refused with what to do instead. `get_goals` counts steps as its numbers. A completed occurrence of a repeating step gets no link (`closeOccurrence`). `TestGoalBySteps`.
+
+- **Life pages (`life*.go`; spec `docs/specs/2027-01-01-assistants-life-design.md`, ADR 0101):** `get_habits`, `update_habits`, `get_money`, `record_money`,
+  `manage_money`, `get_journal`, `write_journal`, `get_books`, `manage_books`, `get_life_pages`, `manage_life_pages`, `remove_life_items` (the only
+  destructive one). Their meaning is `planner/life`'s; goals have their own tools, notes are tasks.
+  - **Doors:** `openLife` (a read) and `startLife` (a write) check `door`s before they look at anything of the call; `writeLife` checks again in
+    the push; `doors.allowUndo` for `undo_change`; keepsakes of a closed page are left out (`TestLifeDoorsAreClosed`,
+    `TestLifeUndoBehindAClosedDoor`). A new tool that reads `accounts`, `moves`, `tx`, `budgets`, `moods` or `doc/rates` passes its door, and a new
+    collection gets its line in `doorOf`.
+  - **Writes:** `writeLife(lifeCall, change)`: `change` runs over `life.Records` under the lock and may be told from its refusals alone; only
+    what it changed is written. Nothing slow in it: rates (`market`, at most 4 s, none → refused, never guessed) and pictures (`fetchPictures`,
+    checked for access and the hourly limit first) come before.
+  - **record_money** (`writeEntries`): duplicates count as a multiset of kind, account, day, sum and name; `at` follows the call's order and is
+    never later than now; `known` tells a check that would change nothing; a look-alike is written and named
+    (`TestStatementFiledTwice`).
+  - **Closed accounts, removed categories:** an account with a history is closed (`closed`), a category marked (`gone`), never purged. Writes pick
+    among `Money.Open()` and `Money.Budgets`; reading the past by name knows the closed ones, and `categoryName` the removed ones. A limit is
+    written with its month by `life.PutLimit` alone (`TestAccountsAreManaged`, `TestCategoriesAreManaged`).
+  - **Tests** (`life_integration_test.go`): `env.money` moves the clock a second a call, since what is written in the moment of a check is in its sum.
+
+- **What ADR 0103 added** (`everything_integration_test.go`; the inventory of the app's actions is in the ADR):
+  - **`get_settings`, `update_settings`** (`settings.go`): `Preferences` is both the answer and the input, a closed list of words. The row is read under
+    the lock (`lifeCall.read`), changed as a copy, and `settingsMutation` sends `actions.Changed` of the two; the life pages' documents
+    (name, currency, sky) go in the same push. `elsewhere` is what only the person can do and where: a new thing of that kind gets its
+    line there. Themes, languages and the countdown's pictures are the web's (`TestTheToolsWordsAreTheWebs`).
+  - **`writeLife` with `also`**: a push of life records and other rows is one change (settings, an attachment with its description).
+  - **`needAccess`** before a push that mixes settings, which the engine takes without access, with what it refuses, and before anything
+    is fetched or stored.
+  - **`get_changes`** (`changes.go`): every assistant's actions of 30 days. Of one that touched a closed page nothing is listed
+    (`AssistantChanges` tells by the steps' collections: a new collection behind a door goes there and into `doorOf`).
+  - **`delete_forever`**: `confirm`, then a PURGE a batch through `pushAs` with the titles; `actions.Final`.
+  - **`find_cover_photos`, `set_covers`** (`covers.go`): `Covers` is `platform/unsplash`; the limits are the picker's buckets. Only Unsplash's
+    photos (ADR 0020), by id or page link, each told to Unsplash after the push.
+  - **`read_attachment`, `manage_attachments`** (`attachments.go`): the object is stored first, then the row and the description's link in one
+    push, then `Uploads.Complete`; what was stored for nothing is queued for deletion. A body is at most 4 MB here (the SDK's limit), so
+    larger files come by link, fetched by `platform/safehttp`.
+  - **`update_calendars`** (`calendars.go`): **no answer, refusal, title or log names a calendar the call did not** (`/privacy`, R49).
+  - **`get_weather`** (`weather.go`): `platform/metno.Days` of the person's place, or of a city (`findPlace`).
+  - **Order** (`order.go`): `before` / `after` of a task, a goal, a list, a habit, a book, a category, an account. `dropKeys` is the web's `keyForDrop`:
+    one key, or the whole set's when there is no room. `placeLife` and `life.PlaceCategory` go through `Arrange`.
+  - **`update_tasks` `skip`** is `repeat.SkipOccurrence` / `EndBefore`; where nothing would be left it refuses and names `move_to_trash`.
+  - `find_cover_photos` and `get_weather` say `openWorldHint: true`: they go outside todopia for their answer.

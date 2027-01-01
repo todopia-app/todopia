@@ -43,6 +43,10 @@ type Recorder struct {
 	log *slog.Logger
 	now func() time.Time
 
+	// Hosts are the sites' hosts by app_user.site, so a goal is counted under the site its account was made on (ADR 0111);
+	// nil, or a site that is not in it = the sender's own host.
+	Hosts map[string]string
+
 	// activated holds the workspaces whose owner is known to be activated, so Hook writes nothing
 	// for them again.
 	activated sync.Map
@@ -134,8 +138,24 @@ func (r *Recorder) Track(ctx context.Context, userID *uuid.UUID, e umami.Event) 
 	r.s.Send(e)
 }
 
+// At is the recorder for the browsers of one site: their events are counted under its host, whoever is signed in.
+func (r *Recorder) At(host string) *SiteTracker { return &SiteTracker{r, host} }
+
+// SiteTracker is a Recorder's collector side on one site.
+type SiteTracker struct {
+	r    *Recorder
+	host string
+}
+
+// Track forwards a browser event of the site.
+func (t *SiteTracker) Track(ctx context.Context, userID *uuid.UUID, e umami.Event) {
+	e.Hostname = t.host
+	t.r.Track(ctx, userID, e)
+}
+
 type account struct {
 	channel string
+	site    string
 	touch   attribution.Touch
 }
 
@@ -145,7 +165,7 @@ func (r *Recorder) account(ctx context.Context, db q.DBTX, userID uuid.UUID) (ac
 		r.log.Warn("funnel: load account", "user", userID, "err", err)
 		return account{}, false
 	}
-	a := account{channel: row.SignupChannel}
+	a := account{channel: row.SignupChannel, site: row.Site}
 	if len(row.SignupUtm) > 0 {
 		if err := json.Unmarshal(row.SignupUtm, &a.touch); err != nil {
 			r.log.Warn("funnel: decode signup_utm", "user", userID, "err", err)
@@ -172,7 +192,7 @@ func (r *Recorder) goal(ctx context.Context, db q.DBTX, userID uuid.UUID, name s
 	if qs := acc.touch.Query(); len(qs) > 0 {
 		u += "?" + qs.Encode()
 	}
-	e := umami.Event{Name: name, URL: u, Data: data}
+	e := umami.Event{Name: name, URL: u, Data: data, Hostname: r.Hosts[acc.site]}
 	if v, ok := VisitorFrom(ctx); ok {
 		e.IP, e.UserAgent = v.IP, v.UserAgent
 	}

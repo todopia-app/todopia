@@ -1,5 +1,6 @@
 <script lang="ts">
   import { tick } from "svelte";
+  import { t, tn } from "../../../core/i18n";
   import type { Commands } from "../../../commands";
   import { formatTime } from "../../../core/time";
   import { Icon } from "../../../ui";
@@ -63,8 +64,8 @@
     return totalHidden(hiddenCounts(days, axis));
   });
   const rangeText = $derived(nightLabel(start, end, hour12));
-  const name = $derived(`Show night hours, ${formatTime(start, hour12)}–${formatTime(end, hour12)}, ${hidden} ${hidden === 1 ? "item" : "items"} hidden`);
-  const tip = $derived(hidden > 0 ? `Show night hours · ${rangeText} (${hidden} hidden)` : `Show night hours · ${rangeText}`);
+  const name = $derived(tn(hidden, "Show night hours, {range}, {n} item hidden", "Show night hours, {range}, {n} items hidden", { range: `${formatTime(start, hour12)}–${formatTime(end, hour12)}` }));
+  const tip = $derived(hidden > 0 ? t("Show night hours · {range} ({n} hidden)", { range: rangeText, n: hidden }) : t("Show night hours · {range}", { range: rangeText }));
   /** The wake handle's line: a night ending at 00:00 wakes at the day's bottom line (24:00), not its top. */
   const wake = $derived(end === 0 && nightPieces(start, end).length === 1 ? 1440 : end);
 
@@ -204,7 +205,7 @@
         class="handle"
         role="slider"
         tabindex="0"
-        aria-label="Night starts"
+        aria-label={t("Night starts")}
         aria-orientation="vertical"
         aria-valuemin={0}
         aria-valuemax={1425}
@@ -221,7 +222,7 @@
         class="handle"
         role="slider"
         tabindex="0"
-        aria-label="Night ends"
+        aria-label={t("Night ends")}
         aria-orientation="vertical"
         aria-valuemin={0}
         aria-valuemax={1425}
@@ -232,7 +233,7 @@
       >
         <span aria-hidden="true">☀</span> {short(end)}
       </div>
-      <button type="button" class="fold" data-no-gesture aria-label="Collapse night hours" onclick={toggle} {@attach takeFocus}>
+      <button type="button" class="fold" data-no-gesture aria-label={t("Collapse night hours")} onclick={toggle} {@attach takeFocus}>
         <Icon name="chevron-up" size={16} />
       </button>
     </div>

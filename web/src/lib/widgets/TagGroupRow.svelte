@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t as tr, tc } from "../core/i18n";
   import type { Commands } from "../commands";
   import { HUES, hueOf } from "../model/list";
   import { tagGroupKey } from "../model/sidebar";
@@ -20,7 +21,7 @@
     commands,
   }: { tag: Tag | null; collapsed: boolean; openCount: number; commands: Commands } = $props();
 
-  const name = $derived(tag?.name ?? "No tags");
+  const name = $derived(tag?.name ?? tr("No tags"));
   const hue = $derived(tag ? hueOf(tag.color) : undefined);
   let editing = $state(false);
   let draft = $state("");
@@ -100,7 +101,7 @@
     return [
       { id: "tag.startRename" as const, args: { id: t.id } },
       { divider: true } as const,
-      ...HUES.map((h) => ({ id: "tag.setColor" as const, args: { id: t.id, color: h }, dot: `var(--pop-${h}-ink)`, checked: h === hue, inline: "Colour" })),
+      ...HUES.map((h) => ({ id: "tag.setColor" as const, args: { id: t.id, color: h }, dot: `var(--pop-${h}-ink)`, checked: h === hue, inline: tr("Colour") })),
       { divider: true } as const,
       { id: "tag.delete" as const, args: { id: t.id } },
     ];
@@ -120,21 +121,21 @@
     type="button"
     class="chevron"
     aria-expanded={!collapsed}
-    aria-label={collapsed ? `Expand ${name}` : `Collapse ${name}`}
+    aria-label={collapsed ? tr("Expand {name}", { name }) : tr("Collapse {name}", { name })}
     onclick={toggle}
   >
     <Icon name={collapsed ? "chevron-right" : "chevron-down"} size={16} />
   </button>
   <span class="dot" class:none={!tag} aria-hidden="true"></span>
   {#if editing}
-    <input class="edit" aria-label="Tag name" bind:value={draft} use:focusInput onkeydown={onInputKeydown} onblur={() => finish(true)} />
+    <input class="edit" aria-label={tr("Tag name")} bind:value={draft} use:focusInput onkeydown={onInputKeydown} onblur={() => finish(true)} />
   {:else}
     <button bind:this={nameButton} type="button" class="name" class:toggles={!tag} aria-expanded={tag ? undefined : !collapsed} onclick={onNameClick}>{name}</button>
   {/if}
-  {#if openCount > 0}<span class="count">{openCount}<span class="sr-only"> open</span></span>{/if}
+  {#if openCount > 0}<span class="count">{openCount}<span class="sr-only"> {tc("count", "open")}</span></span>{/if}
   {#if tag}
     <span bind:this={moreAnchor} class="more">
-      <IconButton label={`More actions for ${name}`} onclick={toggleMore}>
+      <IconButton label={tr("More actions for {name}", { name })} onclick={toggleMore}>
         <Icon name="more-horizontal" />
       </IconButton>
     </span>

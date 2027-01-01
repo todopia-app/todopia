@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { Snippet } from "svelte";
+  import { t as tr } from "../core/i18n";
   import type { Commands } from "../commands";
   import { Button, Icon, resolveTheme, Segmented, THEMES, type ThemeChoice, type ThemeInfo, type ThemeScheme } from "../ui";
   import { TILES } from "../ui/themes/tiles";
@@ -35,8 +36,8 @@
 
   type Mode = "single" | "system";
   const MODE_OPTIONS: readonly { value: Mode; label: string; title: string }[] = [
-    { value: "single", label: "Single theme", title: "One theme, always" },
-    { value: "system", label: "Match system", title: "One theme for light mode, one for dark: your system picks" },
+    { value: "single", label: tr("Single theme"), title: tr("One theme, always") },
+    { value: "system", label: tr("Match system"), title: tr("One theme for light mode, one for dark: your system picks") },
   ];
   // When the stored choice is an explicit Single theme, mode is "single".
   // When a Match system pair has been customised (light or dark pick set), mode is "system".
@@ -52,8 +53,8 @@
   );
 
   const groups: { scheme: ThemeScheme; label: string; themes: ThemeInfo[] }[] = [
-    { scheme: "dark", label: "Dark", themes: inOrder("dark") },
-    { scheme: "light", label: "Light", themes: inOrder("light") },
+    { scheme: "dark", label: tr("Dark"), themes: inOrder("dark") },
+    { scheme: "light", label: tr("Light"), themes: inOrder("light") },
   ];
   function inOrder(scheme: ThemeScheme): ThemeInfo[] {
     const rank = Object.keys(TILES);
@@ -133,20 +134,20 @@
   <div class={layout === "swatches" ? "head" : "mode"}>
     {#if layout === "swatches"}
       <span class="head-text">
-        <span class="head-title">Theme</span>
-        {#if mode === "system"}<span class="head-hint">Picks one light and one dark theme to follow your system.</span>{/if}
+        <span class="head-title">{tr("Theme")}</span>
+        {#if mode === "system"}<span class="head-hint">{tr("Picks one light and one dark theme to follow your system.")}</span>{/if}
       </span>
     {/if}
-    <Segmented label="Theme mode" value={mode} options={MODE_OPTIONS} onselect={setMode} />
+    <Segmented label={tr("Theme mode")} value={mode} options={MODE_OPTIONS} onselect={setMode} />
   </div>
 
-  <div class="grid" role="group" aria-label="Themes" onpointerleave={() => onpreview(null)} {onfocusout}>
+  <div class="grid" role="group" aria-label={tr("Themes")} onpointerleave={() => onpreview(null)} {onfocusout}>
     {#each groups as g (g.scheme)}
       <div class="group" role="group" aria-label={g.label}>
         <span class="group-label" aria-hidden="true">
           <Icon paths={g.scheme === "light" ? SUN : MOON} size={12} />
           {g.label}
-          {#if mode === "system" && g.scheme === active}<span class="now">· on now</span>{/if}
+          {#if mode === "system" && g.scheme === active}<span class="now">· {tr("on now")}</span>{/if}
         </span>
         <div class="tiles">
           {#each g.themes as t (t.id)}
@@ -194,8 +195,8 @@
   {#if waiting}
     <div class="note" role="status">
       <span class="note-icon"><Icon paths={waiting.scheme === "light" ? SUN : MOON} size={14} /></span>
-      <span class="note-text">{waiting.title} turns on when your system switches to {waiting.scheme} mode.</span>
-      <Button variant="primary" onclick={() => turnOnNow(waiting!)}>Turn on now</Button>
+      <span class="note-text">{waiting.scheme === "light" ? tr("{title} turns on when your system switches to light mode.", { title: waiting.title }) : tr("{title} turns on when your system switches to dark mode.", { title: waiting.title })}</span>
+      <Button variant="primary" onclick={() => turnOnNow(waiting!)}>{tr("Turn on now")}</Button>
     </div>
   {/if}
 </div>

@@ -1,0 +1,6 @@
+# chillplanner.com (served as /robots.txt there); todopia.app has its own.
+User-agent: *
+Disallow: /api/
+Disallow: /app/
+Disallow: /sync/
+Disallow: /chill/day/

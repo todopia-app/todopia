@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from "../lib/core/i18n";
   import type { Commands } from "../lib/commands";
   import type { SyncEngine } from "../lib/sync";
   import { loadedTrash, loadTrash } from "./trash-chunk";
@@ -60,9 +61,9 @@
 {:else}
   <div class="slot" {hidden} style:--sidebar-w={width}>
     {#if failed}
-      <p role="alert">Trash could not load.</p>
+      <p role="alert">{t("Trash could not load.")}</p>
     {:else}
-      <p role="status">Loading…</p>
+      <p role="status">{t("Loading…")}</p>
     {/if}
   </div>
 {/if}

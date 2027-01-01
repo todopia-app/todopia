@@ -612,11 +612,22 @@ func TestInverseReversesTheAction(t *testing.T) {
 
 // The groups are the web's masks (spec §4): every field of a task, a list and a tag that a mutation can write is in
 // exactly one group, so a field a later proto adds fails here until it is given one.
+// notUndone are the fields no tool writes: fixed at create, the service's own, no preference, or, of the settings, the two
+// that say what assistants see (ADR 0103: no undo may open them either) and nav_hidden, which nobody reads since life_pages
+// (ADR 0111).
+var notUndone = map[pb.EntityKind][]string{
+	pb.EntityKind_ENTITY_KIND_GOAL_CHECKIN:      {"goal_id", "source"},
+	pb.EntityKind_ENTITY_KIND_EXTERNAL_CALENDAR: {"account_id", "primary", "access", "load_state", "sort_key"},
+	pb.EntityKind_ENTITY_KIND_USER_SETTINGS: {"user_id", "onboarding_pending", "done_keeps_date", "lifetime_offer_seen",
+		"assistants_money", "assistants_journal", "nav_hidden"},
+}
+
 func TestGroupsCoverEveryField(t *testing.T) {
 	owned := map[string]bool{"id": true, "workspace_id": true, "created_at": true, "updated_at": true, "deleted_at": true, "trash_batch_id": true}
 	for kind, m := range map[pb.EntityKind]proto.Message{
 		pb.EntityKind_ENTITY_KIND_TASK: &pb.Task{}, pb.EntityKind_ENTITY_KIND_LIST: &pb.List{}, pb.EntityKind_ENTITY_KIND_TAG: &pb.Tag{},
-		pb.EntityKind_ENTITY_KIND_GOAL: &pb.Goal{},
+		pb.EntityKind_ENTITY_KIND_GOAL: &pb.Goal{}, pb.EntityKind_ENTITY_KIND_USER_SETTINGS: &pb.UserSettings{},
+		pb.EntityKind_ENTITY_KIND_GOAL_CHECKIN: &pb.GoalCheckin{}, pb.EntityKind_ENTITY_KIND_EXTERNAL_CALENDAR: &pb.ExternalCalendar{},
 	} {
 		seen := map[string]int{}
 		for _, g := range actions.Groups[kind] {
@@ -628,7 +639,7 @@ func TestGroupsCoverEveryField(t *testing.T) {
 		for i := range fields.Len() {
 			name := string(fields.Get(i).Name())
 			switch {
-			case owned[name] || (kind == pb.EntityKind_ENTITY_KIND_LIST && name == "kind"):
+			case owned[name] || (kind == pb.EntityKind_ENTITY_KIND_LIST && name == "kind") || slices.Contains(notUndone[kind], name):
 				if seen[name] != 0 {
 					t.Errorf("%v: %s is the server's (or fixed at create), in no group", kind, name)
 				}

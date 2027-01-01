@@ -1,3 +1,4 @@
+import { t, tn, formatList } from "../core/i18n";
 import type { ProviderName } from "../auth";
 import type { List, Tag } from "../core/pb/todopia/sync/v1/entities_pb";
 import { END_INDEX } from "../model/drop";
@@ -18,18 +19,19 @@ import type { CommandContext, EffectOutcome } from "./types";
 
 const cancelled: EffectOutcome = { ok: false, error: "cancelled" };
 
-const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+const sublistsAndTasks = (lists: number, tasks: number): string =>
+  formatList([...(lists > 0 ? [tn(lists, "{n} sublist", "{n} sublists")] : []), ...(tasks > 0 ? [tn(tasks, "{n} task", "{n} tasks")] : [])]);
 
 /** The confirm's "what goes with it" sentence: a list's lists and tasks, a task's subtasks, nothing for a tag. */
 function holds(info: BatchInfo, r: TrashRoot): string {
   if (r.kind === "list") {
     const parts = [
-      ...(info.rows.lists.length > 1 ? [plural(info.rows.lists.length - 1, "list", "lists")] : []),
-      ...(info.rows.tasks.length > 0 ? [plural(info.rows.tasks.length, "task", "tasks")] : []),
+      ...(info.rows.lists.length > 1 ? [tn(info.rows.lists.length - 1, "{n} list", "{n} lists")] : []),
+      ...(info.rows.tasks.length > 0 ? [tn(info.rows.tasks.length, "{n} task", "{n} tasks")] : []),
     ];
-    return parts.length === 0 ? "" : `It holds ${parts.join(" and ")}. `;
+    return parts.length === 0 ? "" : `${t("It holds {what}.", { what: formatList(parts) })} `;
   }
-  if (r.kind === "task" && info.rows.tasks.length > 1) return `It has ${plural(info.rows.tasks.length - 1, "subtask", "subtasks")}. `;
+  if (r.kind === "task" && info.rows.tasks.length > 1) return `${tn(info.rows.tasks.length - 1, "It has {n} subtask.", "It has {n} subtasks.")} `;
   return "";
 }
 
@@ -38,9 +40,9 @@ export async function purge(ctx: CommandContext, a: TrashRoot): Promise<EffectOu
   // The step is a lazy chunk (preloaded at idle): loaded before the question, so a failed load asks nothing and the answer runs it at once.
   if (!(await loadRareSteps().then(() => true, () => false))) return cancelled;
   const info = batchInfo(ctx.engine, a.batch);
-  const nested = hasNested(ctx.engine, a.batch) ? "Items deleted from it before go too. " : "";
-  const body = `${holds(info, a)}${nested}This cannot be undone.`;
-  const yes = await ctx.ui.confirm({ title: `Delete “${rootName(ctx.engine, a)}” forever?`, body, confirmLabel: "Delete forever", danger: true });
+  const nested = hasNested(ctx.engine, a.batch) ? `${t("Items deleted from it before go too.")} ` : "";
+  const body = `${holds(info, a)}${nested}${t("This cannot be undone.")}`;
+  const yes = await ctx.ui.confirm({ title: t("Delete “{name}” forever?", { name: rootName(ctx.engine, a) }), body, confirmLabel: t("Delete forever"), danger: true });
   if (!yes) return cancelled;
   // `when` is re-checked: a batch restored or purged meanwhile is 'unavailable'.
   return ctx.run("trash.purgeNow", a) === "ran" ? { ok: true } : cancelled;
@@ -60,19 +62,18 @@ function listedEntries(ctx: CommandContext): number {
 export async function empty(ctx: CommandContext): Promise<EffectOutcome> {
   if (!(await loadRareSteps().then(() => true, () => false))) return cancelled;
   const n = listedEntries(ctx);
-  const body = `${n} ${n === 1 ? "item is" : "items are"} deleted forever. This cannot be undone.`;
-  const yes = await ctx.ui.confirm({ title: "Empty the trash?", body, confirmLabel: "Empty trash", danger: true });
+  const body = tn(n, "{n} item is deleted forever. This cannot be undone.", "{n} items are deleted forever. This cannot be undone.");
+  const yes = await ctx.ui.confirm({ title: t("Empty the trash?"), body, confirmLabel: t("Empty trash"), danger: true });
   if (!yes) return cancelled;
   return ctx.run("trash.emptyNow") === "ran" ? { ok: true } : cancelled;
 }
 
 /** `list.delete` of a list with sublists or tasks (`lists`, `tasks`: what goes to the trash with it), then `list.trash`. */
 export async function deleteList(ctx: CommandContext, l: List, lists: number, tasks: number): Promise<EffectOutcome> {
-  const parts = [...(lists > 0 ? [plural(lists, "sublist", "sublists")] : []), ...(tasks > 0 ? [plural(tasks, "task", "tasks")] : [])];
   const yes = await ctx.ui.confirm({
-    title: `Delete "${l.name}"?`,
-    body: `Its ${parts.join(" and ")} ${lists + tasks === 1 ? "goes" : "go"} to the trash.`,
-    confirmLabel: "Delete",
+    title: t("Delete \"{name}\"?", { name: l.name }),
+    body: tn(lists + tasks, "Its {what} goes to the trash.", "Its {what} go to the trash.", { what: sublistsAndTasks(lists, tasks) }),
+    confirmLabel: t("Delete"),
     danger: true,
   });
   if (!yes) return cancelled;
@@ -84,11 +85,12 @@ export async function deleteList(ctx: CommandContext, l: List, lists: number, ta
  * `lists` sublists that are not selected themselves, `tasks`), then `list.trash` for the set.
  */
 export async function deleteLists(ctx: CommandContext, ids: readonly string[], counts: { selected: number; lists: number; tasks: number }): Promise<EffectOutcome> {
-  const parts = [...(counts.lists > 0 ? [plural(counts.lists, "sublist", "sublists")] : []), ...(counts.tasks > 0 ? [plural(counts.tasks, "task", "tasks")] : [])];
+  const what = sublistsAndTasks(counts.lists, counts.tasks);
+  const n = counts.lists + counts.tasks;
   const yes = await ctx.ui.confirm({
-    title: `Delete ${plural(counts.selected, "list", "lists")}?`,
-    body: `${counts.selected === 1 ? "Its" : "Their"} ${parts.join(" and ")} ${counts.lists + counts.tasks === 1 ? "goes" : "go"} to the trash.`,
-    confirmLabel: "Delete",
+    title: tn(counts.selected, "Delete {n} list?", "Delete {n} lists?"),
+    body: counts.selected === 1 ? tn(n, "Its {what} goes to the trash.", "Its {what} go to the trash.", { what }) : tn(n, "Their {what} goes to the trash.", "Their {what} go to the trash.", { what }),
+    confirmLabel: t("Delete"),
     danger: true,
   });
   if (!yes) return cancelled;
@@ -99,9 +101,9 @@ export async function deleteLists(ctx: CommandContext, ids: readonly string[], c
 /** `tag.delete` of a tag on `n` live tasks, then `tag.trash`. */
 export async function deleteTag(ctx: CommandContext, tag: Tag, n: number): Promise<EffectOutcome> {
   const yes = await ctx.ui.confirm({
-    title: `Delete tag "${tag.name}"?`,
-    body: `It is removed from ${n} ${n === 1 ? "task" : "tasks"}.`,
-    confirmLabel: "Delete",
+    title: t("Delete tag \"{name}\"?", { name: tag.name }),
+    body: tn(n, "It is removed from {n} task.", "It is removed from {n} tasks."),
+    confirmLabel: t("Delete"),
     danger: true,
   });
   if (!yes) return cancelled;
@@ -112,9 +114,9 @@ export async function deleteTag(ctx: CommandContext, tag: Tag, n: number): Promi
 /** `account.unlink`: asks, unlinks (a failure's notice from the lazy `messages`), then refreshes `Me`. */
 export async function unlink(ctx: CommandContext, provider: ProviderName, name: string): Promise<EffectOutcome> {
   const yes = await ctx.ui.confirm({
-    title: `Unlink ${name}?`,
-    body: `You will no longer be able to sign in with ${name}.`,
-    confirmLabel: "Unlink",
+    title: t("Unlink {name}?", { name }),
+    body: t("You will no longer be able to sign in with {name}.", { name }),
+    confirmLabel: t("Unlink"),
     danger: true,
   });
   if (!yes) return cancelled;
@@ -123,13 +125,17 @@ export async function unlink(ctx: CommandContext, provider: ProviderName, name: 
     ctx.ui.notify({ tone: "error", message: (await import("./messages")).messageFor(r.error.code, r.error.retryAfter) });
     return outcome(r);
   }
-  ctx.ui.notify({ message: `${name} unlinked` });
+  ctx.ui.notify({ message: t("{name} unlinked", { name }) });
   await ctx.account.refreshMe();
   return { ok: true };
 }
 
 function unsyncedSentence(n: number): string {
-  return `${n === 1 ? "1 change hasn't" : `${n} changes haven't`} synced yet and will be lost. Stay online until they sync to keep them.`;
+  return tn(
+    n,
+    "{n} change hasn't synced yet and will be lost. Stay online until they sync to keep them.",
+    "{n} changes haven't synced yet and will be lost. Stay online until they sync to keep them.",
+  );
 }
 
 /**
@@ -141,7 +147,7 @@ async function lossSentence(ctx: CommandContext): Promise<string> {
   const n = ctx.account.pendingChanges();
   const files = await ctx.attachments.pendingUploads();
   const parts = n > 0 ? [unsyncedSentence(n)] : [];
-  if (files > 0) parts.push(`${files === 1 ? "1 file has" : `${files} files have`} not uploaded yet and will be lost.`);
+  if (files > 0) parts.push(tn(files, "{n} file has not uploaded yet and will be lost.", "{n} files have not uploaded yet and will be lost."));
   return parts.join(" ");
 }
 
@@ -151,9 +157,9 @@ export async function signOut(ctx: CommandContext): Promise<EffectOutcome> {
   if (
     loss !== "" &&
     !(await ctx.ui.confirm({
-      title: "Sign out?",
+      title: t("Sign out?"),
       body: loss,
-      confirmLabel: "Sign out anyway",
+      confirmLabel: t("Sign out anyway"),
       danger: true,
     }))
   ) {
@@ -166,11 +172,11 @@ export async function signOut(ctx: CommandContext): Promise<EffectOutcome> {
 /** `account.signOutAll`: asks (with what sign-out would lose, if anything), then signs out everywhere. */
 export async function signOutAll(ctx: CommandContext): Promise<EffectOutcome> {
   const loss = await lossSentence(ctx);
-  const base = "You will be signed out on every device, and AI assistants will be disconnected.";
+  const base = t("You will be signed out on every device, and AI assistants will be disconnected.");
   const yes = await ctx.ui.confirm({
-    title: "Sign out of all devices?",
+    title: t("Sign out of all devices?"),
     body: loss !== "" ? `${base} ${loss}` : base,
-    confirmLabel: "Sign out everywhere",
+    confirmLabel: t("Sign out everywhere"),
     danger: true,
   });
   if (!yes) return cancelled;
@@ -181,7 +187,7 @@ export async function signOutAll(ctx: CommandContext): Promise<EffectOutcome> {
 /** `list.pickParent`: picks a target parent list, then runs `list.move`. */
 export async function pickParent(ctx: CommandContext, id: string): Promise<EffectOutcome> {
   const parentId = await ctx.ui.pickList({
-    title: "Move list to…",
+    title: t("Move list to…"),
     disabled: (target) => !canMoveList(ctx.engine, id, target),
     allowTop: true,
     current: ctx.engine.lists.get(id)?.parentId || null,

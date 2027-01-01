@@ -12,8 +12,10 @@ dir="${1:?usage: fill-legal.sh <web-dist-dir>}"
 : "${TP_LEGAL_IDNO:?TP_LEGAL_IDNO is not set (LEGAL_IDNO in .env)}"
 : "${TP_LEGAL_ADDRESS:?TP_LEGAL_ADDRESS is not set (LEGAL_ADDRESS in .env)}"
 
-for page in privacy terms refund; do
+# The second site's own pages (chill/, ADR 0111) come with its page; a build without them has nothing to fill there.
+for page in privacy terms refund chill/privacy chill/terms chill/refund; do
   file="$dir/$page/index.html"
+  case "$page" in chill/*) [ -d "$dir/chill" ] || continue ;; esac
   [ -f "$file" ] || { echo "fill-legal: $file is missing" >&2; exit 1; }
   # perl reads the values from the environment, so no character in them is interpreted by the shell or a regex;
   # they are HTML-escaped because they land in text nodes.

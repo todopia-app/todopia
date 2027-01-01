@@ -776,3 +776,17 @@ func TestPassMailNotAfterLifetime(t *testing.T) {
 		t.Fatalf("pass mail after a Lifetime: %d, want none", len(got))
 	}
 }
+
+// The mail's words are todopia's: an account made on the other site gets none of it, whatever its state (ADR 0111).
+func TestAccountOfAnotherSiteGetsNoMail(t *testing.T) {
+	e := newEnv(t)
+	user, _ := e.signUp("chill@example.test")
+	e.exec(`UPDATE app_user SET site = 'chill' WHERE id = $1`, user)
+	start := e.clk.now()
+	for d := range 20 {
+		e.tickAt(start.Add(time.Duration(d) * 24 * time.Hour))
+	}
+	if got := e.kinds("chill@example.test"); len(got) != 0 {
+		t.Fatalf("mail = %v, want none", got)
+	}
+}

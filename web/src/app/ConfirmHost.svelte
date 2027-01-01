@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onDestroy } from "svelte";
+  import { t } from "../lib/core/i18n";
   import type { AskOptions, ConfirmOptions } from "../lib/commands";
   import { Button, Dialog } from "../lib/ui";
 
@@ -33,7 +34,7 @@
   }
 </script>
 
-{#snippet cancel()}<Button onclick={() => answer(undefined)}>Cancel</Button>{/snippet}
+{#snippet cancel()}<Button onclick={() => answer(undefined)}>{t("Cancel")}</Button>{/snippet}
 
 <!-- Keyed by the question: a second one remounts the dialog, so its opening focus runs again. -->
 {#key open}

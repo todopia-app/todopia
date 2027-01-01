@@ -17,10 +17,12 @@
   import { flushSync, onDestroy, onMount, tick, untrack } from "svelte";
   import { SvelteSet } from "svelte/reactivity";
   import type { Commands, SelectionGroup, SelectionItem } from "../../commands";
+  import { t, tc } from "../../core/i18n";
   import { deviceZone } from "../../core/time";
   import { groupItems, liftedRows, resolveDrop, type DragItem, type DropIndicator, type DropRules, type DropTarget } from "../../model/drop";
   import { goalsInOrder } from "../../model/goal";
   import { canMoveList, hueOf, listTreeOrder } from "../../model/list";
+  import { listDisplayName } from "../../model/list-name";
   import { addTargetKey, priorityKey, sameAddTarget, tagGroupKey, type AddTarget, type GroupBy, type Row } from "../../model/sidebar";
   import { preferences } from "../../model/settings";
   import { createSidebarRows } from "../../model/sidebar.svelte";
@@ -113,9 +115,9 @@
   const groupClosed = $derived(group && closedSet(group.items.map((i) => e.tasks.get(i.id))));
   const v = untrack(() => view);
   /** The panel's accessible name: "Lists" or "Backlog", whatever the grouping (the region stays one landmark). */
-  const panelName = $derived(backlog ? "Backlog" : "Lists");
+  const panelName = $derived(backlog ? t("Backlog") : t("Lists"));
   /** The visible heading; in the lists it names the grouping too (UX polish 2026-11-19: the switch moved to ⋯). */
-  const title = $derived(backlog ? "Backlog" : v.groupBy === "priority" ? "Priority" : v.groupBy === "tag" ? "Tags" : "Lists");
+  const title = $derived(backlog ? t("Backlog") : v.groupBy === "priority" ? t("Priority") : v.groupBy === "tag" ? t("Tags") : t("Lists"));
 
   const inbox = $derived(inboxId(e));
   // Tasks completed in this tab whose rows still linger among the open ones (see below).
@@ -935,28 +937,31 @@
   };
   const liftedOut = (i: number): boolean => room !== undefined && i >= room.lifted.start && i < room.end;
 
-  const PRIORITY_LABELS: Record<Priority, string> = { 3: "High", 2: "Medium", 1: "Low", 0: "None" };
-  /** A group's name for its add row's accessible name: the list's, the priority's, the tag's or "No tags". */
+  const PRIORITY_LABELS: Record<Priority, string> = { 3: t("High"), 2: t("Medium"), 1: t("Low"), 0: tc("priority", "None") };
+  /** A group's name for its add row's accessible name: the list's (the Inbox in the UI language), the priority's, the tag's or "No tags". */
   function groupLabel(g: AddTarget): string {
-    if (g.by === "list") return e.lists.get(g.listId)?.name ?? "";
+    if (g.by === "list") {
+      const l = e.lists.get(g.listId);
+      return l === undefined ? "" : listDisplayName(l, inbox);
+    }
     if (g.by === "priority") return PRIORITY_LABELS[g.priority];
-    return g.tagId === null ? "No tags" : (e.tags.get(g.tagId)?.name ?? "");
+    return g.tagId === null ? t("No tags") : (e.tags.get(g.tagId)?.name ?? "");
   }
-  const addName = (g: AddTarget) => `${backlog ? "Add backlog task" : "Add task"} to ${groupLabel(g)}`;
+  const addName = (g: AddTarget) => (backlog ? t("Add backlog task to {group}", { group: groupLabel(g) }) : t("Add task to {group}", { group: groupLabel(g) }));
 
   // The header (M5a A4, A5): ⋯ "More" opens the panel menu; the backlog adds its × (`nav.backlog`). The
   // grouping is in it (UX polish 2026-11-19: the List / Priority / Tag switch crowded the header): the two
   // groupings not shown (the current one's command is unavailable, so the menu drops it).
   const GROUPINGS: GroupBy[] = ["list", "priority", "tag"];
   const PANEL_MENU = [
-    { header: "Group by" },
+    { header: t("Group by") },
     ...GROUPINGS.map((by) => ({ id: "sidebar.groupBy" as const, args: { by } })),
-    { header: "View" },
+    { header: t("View") },
     { id: "sidebar.toggleScheduled" as const },
     { id: "sidebar.toggleCompleted" as const },
     { id: "sidebar.toggleNotes" as const },
     { id: "sidebar.toggleCompletedSubtasks" as const },
-    { header: "Panels" },
+    { header: t("Panels") },
     { id: "nav.backlog" as const },
     { id: "nav.trash" as const },
   ];
@@ -965,7 +970,7 @@
   // Hiding the panel is the calendar toolbar's button (one place whether the panel is open or hidden, UX polish 2026-11-19).
   const collapseLabel = $derived(backlog ? "" : commands.title("sidebar.toggleCollapseAll"));
   let tools = $state<HTMLElement>();
-  const moreButton = () => (tools?.querySelector('[aria-label="More"]') as HTMLElement | null) ?? undefined;
+  const moreButton = () => (tools?.firstElementChild as HTMLElement | null) ?? undefined;
   /** `app`'s focus port for `{kind: "panel"}` (A4): the × in the backlog, else ⋯ "More" (the last button either way). */
   export function focusHeader(): void {
     (tools?.lastElementChild as HTMLElement | null)?.focus();
@@ -977,7 +982,7 @@
     <header class="head">
       <h2 class="title">{title}</h2>
       <span bind:this={tools} class="tools">
-        <IconButton label="More" onclick={() => (moreOpen = !moreOpen)}><Icon name="more-horizontal" size={14} /></IconButton>
+        <IconButton label={t("More")} onclick={() => (moreOpen = !moreOpen)}><Icon name="more-horizontal" size={14} /></IconButton>
         <IconButton label={commands.title("nav.backlog")} onclick={() => commands.run("nav.backlog")}><Icon name="x" size={14} /></IconButton>
       </span>
     </header>
@@ -1012,9 +1017,9 @@
         onfield={() => field?.focus()}
       />
     {:else if chunkFailed}
-      <p class="status" role="status">Search could not load. Type to try again.</p>
+      <p class="status" role="status">{t("Search could not load. Type to try again.")}</p>
     {:else}
-      <p class="status" role="status">Searching…</p>
+      <p class="status" role="status">{t("Searching…")}</p>
     {/if}
   {/if}
   <!-- Hidden, not unmounted, while Backlog results show; in Lists mode the tree and goals hide inside while the header stays mounted. -->
@@ -1051,9 +1056,9 @@
           </div>
           <span bind:this={tools} class="tools">
             <IconButton label={collapseLabel} onclick={() => commands.run("sidebar.toggleCollapseAll")}>
-              <Icon name={collapseLabel === "Expand all" ? "chevrons-up-down" : "chevrons-down-up"} size={14} />
+              <Icon name={collapseLabel === t("Expand all") ? "chevrons-up-down" : "chevrons-down-up"} size={14} />
             </IconButton>
-            <IconButton label="More" onclick={() => (moreOpen = !moreOpen)}><Icon name="more-horizontal" size={14} /></IconButton>
+            <IconButton label={t("More")} onclick={() => (moreOpen = !moreOpen)}><Icon name="more-horizontal" size={14} /></IconButton>
           </span>
         </header>
       </div>
@@ -1075,9 +1080,9 @@
             onfield={() => field?.focus()}
           />
         {:else if chunkFailed}
-          <p class="status" role="status">Search could not load. Type to try again.</p>
+          <p class="status" role="status">{t("Search could not load. Type to try again.")}</p>
         {:else}
-          <p class="status" role="status">Searching…</p>
+          <p class="status" role="status">{t("Searching…")}</p>
         {/if}
       {/if}
       <div bind:this={goals} class="goals" hidden={searching || bare} bind:offsetHeight={goalsHeight}>
@@ -1088,7 +1093,7 @@
       <!-- Before the Inbox arrives: the tree's shape in grey (lists and their tasks), shown only after 300 ms so a load from
            the device's cache never flashes it; the words stay for a screen reader (UX polish 2026-12-21). -->
       <div class="skeleton" role="status" hidden={!backlog && searching}>
-        <span class="sr-only">Syncing…</span>
+        <span class="sr-only">{t("Syncing…")}</span>
         {#each SKELETON as { list, tasks }, i (i)}
           <div class="sk-row sk-list" aria-hidden="true"><span class="sk-dot"></span><span class="sk-bar" style:width="{list}%"></span></div>
           {#each tasks as width, j (j)}
@@ -1097,8 +1102,8 @@
         {/each}
       </div>
     {:else if backlog && rows.length === 0}
-      <p class="status" role="status">The backlog is empty</p>
-      <p class="status">Press B on a task to move it here.</p>
+      <p class="status" role="status">{t("The backlog is empty")}</p>
+      <p class="status">{t("Press B on a task to move it here.")}</p>
     {:else}
       <div
         class="rows"
@@ -1186,7 +1191,7 @@
                 onclick={() => commands.run("sidebar.toggleDone", { listId: r.listId })}
               >
                 <span class="chevron" class:open={r.open}><Icon name="chevron-right" size={14} /></span>
-                Completed ({r.count})
+                {t("Completed ({n})", { n: r.count })}
               </button>
             </div>
           {:else if r.kind === "group"}
@@ -1210,10 +1215,10 @@
                     {commands}
                   />
                 {:else if tag !== undefined && tagFailed}
-                  <span class="slot-note">Tags could not load.</span>
-                  <button type="button" class="slot-note retry" onclick={() => (tagFailed = false)}>Retry</button>
+                  <span class="slot-note">{t("Tags could not load.")}</span>
+                  <button type="button" class="slot-note retry" onclick={() => (tagFailed = false)}>{t("Retry")}</button>
                 {:else if tag !== undefined}
-                  <span class="slot-note">Loading…</span>
+                  <span class="slot-note">{t("Loading…")}</span>
                 {/if}
               {:else}
                 <button
@@ -1224,7 +1229,7 @@
                 >
                   <span class="chevron" class:open={!r.collapsed}><Icon name="chevron-right" size={14} /></span>
                   <span class="label">{PRIORITY_LABELS[g.priority]}</span>
-                  {#if r.openCount > 0}<span class="count">{r.openCount}<span class="sr-only"> open</span></span>{/if}
+                  {#if r.openCount > 0}<span class="count">{r.openCount}<span class="sr-only"> {tc("count", "open")}</span></span>{/if}
                 </button>
               {/if}
             </div>
@@ -1259,7 +1264,7 @@
             <div class="slot" style:top="{s.index * rowHeight}px" style:translate={slideOf(s.index)} class:lifted={liftedOut(s.index)} style:height="{rowHeight}px" data-key={r.key}>
               <button type="button" class="toggle new-list" onclick={() => commands.run("list.new", {})}>
                 <Icon name="plus" size={14} />
-                New list
+                {t("New list")}
               </button>
             </div>
           {/if}

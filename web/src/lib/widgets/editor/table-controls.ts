@@ -1,4 +1,5 @@
 import { Extension, type Editor, type NodeViewRendererProps, type Range } from "@tiptap/core";
+import { t as tr } from "../../core/i18n";
 import { TableView } from "@tiptap/extension-table";
 import type { Node as PMNode, NodeType } from "@tiptap/pm/model";
 import { Plugin, PluginKey, TextSelection, type Transaction } from "@tiptap/pm/state";
@@ -36,8 +37,8 @@ export type Op = "before" | "after" | "delete" | "table";
 
 /** The menus, by grip; `null` is a separator. The labels are the `/` items' (`TABLE_BLOCKS`). */
 const MENUS: Record<Axis, readonly ([Op, string] | null)[]> = {
-  row: [["before", "Add row above"], ["after", "Add row below"], ["delete", "Delete row"], null, ["table", "Delete table"]],
-  col: [["before", "Add column left"], ["after", "Add column right"], ["delete", "Delete column"], null, ["table", "Delete table"]],
+  row: [["before", tr("Add row above")], ["after", tr("Add row below")], ["delete", tr("Delete row")], null, ["table", tr("Delete table")]],
+  col: [["before", tr("Add column left")], ["after", tr("Add column right")], ["delete", tr("Delete column")], null, ["table", tr("Delete table")]],
 };
 
 /** The rect of the whole table at `pos` in `tr`'s document, else null. */
@@ -147,7 +148,7 @@ class TableGrips {
     private readonly view: EditorView,
   ) {
     const make = (axis: Axis) => {
-      const g = button(axis === "row" ? "Row actions" : "Column actions", dots(axis), `table-grip table-grip-${axis}`);
+      const g = button(axis === "row" ? tr("Row actions") : tr("Column actions"), dots(axis), `table-grip table-grip-${axis}`);
       g.hidden = true;
       g.tabIndex = -1;
       g.setAttribute("aria-haspopup", "menu");
@@ -434,7 +435,7 @@ export class GfmTableView extends TableView {
     super(node, cellMinWidth, props.view, props.HTMLAttributes);
     if (!props.editor.isEditable) return;
     for (const axis of ["col", "row"] as const) {
-      const b = button(axis === "col" ? "Add column" : "Add row", PLUS, `table-add table-add-${axis}`);
+      const b = button(axis === "col" ? tr("Add column") : tr("Add row"), PLUS, `table-add table-add-${axis}`);
       b.contentEditable = "false";
       b.tabIndex = -1;
       b.addEventListener("click", () => {

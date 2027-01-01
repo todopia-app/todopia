@@ -1,3 +1,4 @@
+import { t, tk, tn } from "../../core/i18n";
 import { DEFAULT_PX_PER_MIN, isValidDays, MAX_DAYS, MIN_DAYS, type CalendarViewKind } from "../../model/calendar-view";
 import { setDayProgressTodayOnly, setHighlightWeekends, setNightHidden, setNightHours, setStrongerGrid } from "../../model/settings";
 import type { Command, CommandContext, EffectOutcome } from "../types";
@@ -31,12 +32,12 @@ const VIEWS: readonly CalendarViewKind[] = ["day", "week", "days"];
 // three variants and the keys `d` / `w` / `m` (ADR 0015 folds ruling P17's three void commands back).
 export const view: Command<"calendar.view"> = {
   id: "calendar.view",
-  title: (ctx, a) => (a.view === "day" ? "Day view" : a.view === "week" ? "Week view" : `${ctx.calendar.days} days view`),
+  title: (ctx, a) => (a.view === "day" ? t("Day view") : a.view === "week" ? t("Week view") : tn(ctx.calendar.days, "{n} days view", "{n} days view")),
   variants: () => VIEWS.map((v) => ({ view: v })),
   keys: [
-    { shortcut: "d", title: "Day view", args: () => ({ view: "day" }) },
-    { shortcut: "w", title: "Week view", args: () => ({ view: "week" }) },
-    { shortcut: "m", title: "Several days view", args: () => ({ view: "days" }) },
+    { shortcut: "d", title: t("Day view"), args: () => ({ view: "day" }) },
+    { shortcut: "w", title: t("Week view"), args: () => ({ view: "week" }) },
+    { shortcut: "m", title: t("Several days view"), args: () => ({ view: "days" }) },
   ],
   when: (ctx, a) => calendarArea(ctx) && a !== undefined && VIEWS.includes(a.view),
   run: (ctx, a) => {
@@ -49,7 +50,7 @@ export const view: Command<"calendar.view"> = {
 export const setDays: Command<"calendar.setDays"> = {
   id: "calendar.setDays",
   searchOnly: true,
-  title: (_ctx, a) => `${a.n} days view`,
+  title: (_ctx, a) => tn(a.n, "{n} days view", "{n} days view"),
   // Every N but the current one: that row is `calendar.view {view: "days"}` ("3 days view" listed once).
   variants: (ctx) =>
     Array.from({ length: MAX_DAYS - MIN_DAYS + 1 }, (_, i) => ({ n: MIN_DAYS + i })).filter((v) => v.n !== ctx.calendar.days),
@@ -64,7 +65,7 @@ export const setDays: Command<"calendar.setDays"> = {
 
 export const today: Command<"calendar.today"> = {
   id: "calendar.today",
-  title: "Go to today",
+  title: t("Go to today"),
   shortcut: "t",
   when: calendarArea,
   run: (ctx) => {
@@ -79,9 +80,9 @@ export const today: Command<"calendar.today"> = {
 // scrolled to (Week aligns to its week start in the calendar) and the calendar takes focus.
 export const goToDate: Command<"calendar.goToDate"> = {
   id: "calendar.goToDate",
-  title: "Go to date…",
+  title: t("Go to date…"),
   shortcut: "g d",
-  keywords: ["jump", "day", "date", "calendar", "month"],
+  keywords: tk("jump, day, date, calendar, month"),
   // A picked day must be a whole epoch day; nothing runs otherwise (no route or pane change either).
   when: (_ctx, a) => a === undefined || Number.isInteger(a.day),
   run: (ctx, a) => {
@@ -98,7 +99,7 @@ export const goToDate: Command<"calendar.goToDate"> = {
     return {
       kind: "effect",
       done: (async (): Promise<EffectOutcome> => {
-        const day = await ctx.ui.pickDate({ title: "Go to date" });
+        const day = await ctx.ui.pickDate({ title: t("Go to date") });
         if (day === undefined) return { ok: false, error: "cancelled" };
         ctx.calendar.scrollTo({ day });
         ctx.ui.focus({ kind: "calendar" });
@@ -113,9 +114,9 @@ export const goToDate: Command<"calendar.goToDate"> = {
 export const newTask: Command<"calendar.newTask"> = {
   id: "calendar.newTask",
   input: true,
-  title: "New task in calendar",
+  title: t("New task in calendar"),
   shortcut: "shift+c",
-  keywords: ["create", "add", "schedule", "slot"],
+  keywords: tk("create, add, schedule, slot"),
   when: (ctx) => ctx.ui.route().name === "home" && ctx.inboxId() !== undefined,
   run: (ctx) => {
     leaveGoal(ctx);
@@ -130,7 +131,7 @@ export const newTask: Command<"calendar.newTask"> = {
 
 export const prev: Command<"calendar.prev"> = {
   id: "calendar.prev",
-  title: "Previous period",
+  title: t("Previous period"),
   shortcut: "ArrowLeft",
   // A held arrow keeps jumping (the calendar accumulates the jumps, R8).
   repeat: true,
@@ -144,7 +145,7 @@ export const prev: Command<"calendar.prev"> = {
 
 export const next: Command<"calendar.next"> = {
   id: "calendar.next",
-  title: "Next period",
+  title: t("Next period"),
   shortcut: "ArrowRight",
   repeat: true,
   when: calendarArea,
@@ -157,7 +158,7 @@ export const next: Command<"calendar.next"> = {
 
 export const zoomIn: Command<"calendar.zoomIn"> = {
   id: "calendar.zoomIn",
-  title: "Zoom in",
+  title: t("Zoom in"),
   when: calendarShown,
   run: (ctx) => {
     ctx.calendar.setPxPerMin(ctx.calendar.pxPerMin * ZOOM_STEP);
@@ -167,7 +168,7 @@ export const zoomIn: Command<"calendar.zoomIn"> = {
 
 export const zoomOut: Command<"calendar.zoomOut"> = {
   id: "calendar.zoomOut",
-  title: "Zoom out",
+  title: t("Zoom out"),
   when: calendarShown,
   run: (ctx) => {
     ctx.calendar.setPxPerMin(ctx.calendar.pxPerMin / ZOOM_STEP);
@@ -177,7 +178,7 @@ export const zoomOut: Command<"calendar.zoomOut"> = {
 
 export const zoomReset: Command<"calendar.zoomReset"> = {
   id: "calendar.zoomReset",
-  title: "Reset zoom",
+  title: t("Reset zoom"),
   when: calendarShown,
   run: (ctx) => {
     ctx.calendar.setPxPerMin(DEFAULT_PX_PER_MIN);
@@ -187,7 +188,7 @@ export const zoomReset: Command<"calendar.zoomReset"> = {
 
 export const toggleHeader: Command<"calendar.toggleHeader"> = {
   id: "calendar.toggleHeader",
-  title: (ctx) => (ctx.calendar.headerExpanded ? "Collapse all-day lane" : "Expand all-day lane"),
+  title: (ctx) => (ctx.calendar.headerExpanded ? t("Collapse all-day lane") : t("Expand all-day lane")),
   when: calendarShown,
   run: (ctx) => {
     ctx.calendar.toggleHeader();
@@ -198,8 +199,8 @@ export const toggleHeader: Command<"calendar.toggleHeader"> = {
 // The date cells' day progress rings (UX polish 2026-11-19): on by default, a per-device display choice.
 export const toggleDayProgress: Command<"calendar.toggleDayProgress"> = {
   id: "calendar.toggleDayProgress",
-  title: (ctx) => (ctx.calendar.dayProgress ? "Hide day progress" : "Show day progress"),
-  keywords: ["ring", "progress", "done", "day", "gamification", "celebrate"],
+  title: (ctx) => (ctx.calendar.dayProgress ? t("Hide day progress") : t("Show day progress")),
+  keywords: tk("ring, progress, done, day, gamification, celebrate"),
   run: (ctx) => {
     ctx.calendar.toggleDayProgress();
     return done;
@@ -210,8 +211,8 @@ export const toggleDayProgress: Command<"calendar.toggleDayProgress"> = {
 // trackpad under the hand.
 export const toggleFreeScroll: Command<"calendar.toggleFreeScroll"> = {
   id: "calendar.toggleFreeScroll",
-  title: (ctx) => (ctx.calendar.freeScroll ? "Stop calendar scroll on whole days" : "Scroll calendar freely"),
-  keywords: ["scroll", "snap", "swipe", "trackpad", "free", "day"],
+  title: (ctx) => (ctx.calendar.freeScroll ? t("Stop calendar scroll on whole days") : t("Scroll calendar freely")),
+  keywords: tk("scroll, snap, swipe, trackpad, free, day"),
   run: (ctx) => {
     ctx.calendar.toggleFreeScroll();
     return done;
@@ -225,7 +226,7 @@ export const toggleFreeScroll: Command<"calendar.toggleFreeScroll"> = {
 export const dayProgressDays: Command<"calendar.dayProgressDays"> = {
   id: "calendar.dayProgressDays",
   searchOnly: true,
-  title: (_ctx, a) => (a === undefined || typeof a.todayOnly !== "boolean" ? "Day progress" : `Day progress: ${a.todayOnly ? "today only" : "every day"}`),
+  title: (_ctx, a) => (a === undefined || typeof a.todayOnly !== "boolean" ? t("Day progress") : a.todayOnly ? t("Day progress: today only") : t("Day progress: every day")),
   variants: () => [{ todayOnly: false }, { todayOnly: true }],
   when: (ctx, a) => typeof a.todayOnly === "boolean" && ctx.calendar.dayProgress && row(ctx) !== undefined,
   run(ctx, a) {
@@ -240,8 +241,8 @@ export const dayProgressDays: Command<"calendar.dayProgressDays"> = {
 export const toggleWeekends: Command<"calendar.toggleWeekends"> = {
   id: "calendar.toggleWeekends",
   searchOnly: true,
-  title: (ctx) => (row(ctx)?.highlightWeekends ? "Stop highlighting weekends" : "Highlight weekends"),
-  keywords: ["weekend", "saturday", "sunday", "shade", "calendar"],
+  title: (ctx) => (row(ctx)?.highlightWeekends ? t("Stop highlighting weekends") : t("Highlight weekends")),
+  keywords: tk("weekend, saturday, sunday, shade, calendar"),
   when: (ctx) => row(ctx) !== undefined,
   run(ctx) {
     const s = row(ctx)!;
@@ -254,8 +255,8 @@ export const toggleWeekends: Command<"calendar.toggleWeekends"> = {
 // them clearly; a data command like `toggleWeekends` (`undo: false`, ADR 0011), unavailable until the row has arrived.
 export const toggleStrongerGrid: Command<"calendar.toggleStrongerGrid"> = {
   id: "calendar.toggleStrongerGrid",
-  title: (ctx) => (row(ctx)?.strongerGrid ? "Show grid lines quietly" : "Show grid lines more clearly"),
-  keywords: ["grid", "lines", "stronger", "contrast", "hour", "separator", "calendar"],
+  title: (ctx) => (row(ctx)?.strongerGrid ? t("Show grid lines quietly") : t("Show grid lines more clearly")),
+  keywords: tk("grid, lines, stronger, contrast, hour, separator, calendar"),
   when: (ctx) => row(ctx) !== undefined,
   run(ctx) {
     const s = row(ctx)!;
@@ -270,8 +271,8 @@ export const toggleStrongerGrid: Command<"calendar.toggleStrongerGrid"> = {
 // (the demo has no settings screen, so it is not offered there).
 export const toggleNight: Command<"calendar.toggleNight"> = {
   id: "calendar.toggleNight",
-  title: (ctx) => (row(ctx)?.nightHidden ? "Show night hours" : "Hide night hours"),
-  keywords: ["sleep", "night", "hours", "hide", "collapse"],
+  title: (ctx) => (row(ctx)?.nightHidden ? t("Show night hours") : t("Hide night hours")),
+  keywords: tk("sleep, night, hours, hide, collapse"),
   when: (ctx) => row(ctx) !== undefined,
   run(ctx) {
     const s = row(ctx)!;
@@ -282,8 +283,8 @@ export const toggleNight: Command<"calendar.toggleNight"> = {
 
 export const nightHours: Command<"calendar.nightHours"> = {
   id: "calendar.nightHours",
-  title: "Set night hours…",
-  keywords: ["sleep", "night", "hours", "range", "calendar"],
+  title: t("Set night hours…"),
+  keywords: tk("sleep, night, hours, range, calendar"),
   when: (ctx, a) => (a === undefined ? !ctx.demo : row(ctx) !== undefined),
   run(ctx, a) {
     if (a === undefined) {
@@ -298,8 +299,8 @@ export const nightHours: Command<"calendar.nightHours"> = {
 // Expand or collapse the hidden night on this device (a view state, not a preference): offered only while the night is hidden.
 export const toggleNightOpen: Command<"calendar.toggleNightOpen"> = {
   id: "calendar.toggleNightOpen",
-  title: (ctx) => (ctx.calendar.nightOpen ? "Collapse night" : "Expand night"),
-  keywords: ["sleep", "night", "hours", "expand", "collapse"],
+  title: (ctx) => (ctx.calendar.nightOpen ? t("Collapse night") : t("Expand night")),
+  keywords: tk("sleep, night, hours, expand, collapse"),
   when: (ctx) => row(ctx)?.nightHidden === true,
   run: (ctx) => {
     ctx.calendar.setNightOpen(!ctx.calendar.nightOpen);
@@ -309,7 +310,7 @@ export const toggleNightOpen: Command<"calendar.toggleNightOpen"> = {
 
 export const setHeaderLanes: Command<"calendar.setHeaderLanes"> = {
   id: "calendar.setHeaderLanes",
-  title: "Set all-day lane height",
+  title: t("Set all-day lane height"),
   // Refuses a call without arguments: the palette offers a command without `variants` when it is
   // available with none (spec M4a §4.1; guarded in defs.test.ts).
   when: (ctx, a) => a !== undefined && calendarShown(ctx),

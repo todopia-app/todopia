@@ -7,6 +7,7 @@
 
 <script lang="ts">
   import { onDestroy, tick, untrack } from "svelte";
+  import { t as tr } from "../core/i18n";
   import { toggleKey, type Commands } from "../commands";
   import { plainTitle } from "../core/title-links";
   import type { DragItem, DropTarget } from "../model/drop";
@@ -199,7 +200,7 @@
   // A title can be empty (another client, the server allows it): the controls still need a name.
   const accessibleName = (t: Task) => {
     const clean = plainTitle(t.title);
-    return clean.trim() === "" ? "Untitled task" : clean;
+    return clean.trim() === "" ? tr("Untitled task") : clean;
   };
 
   function onAddKeydown(e: KeyboardEvent) {
@@ -273,18 +274,18 @@
 <svelte:window onpointerdowncapture={() => (pressed = true)} onpointerupcapture={() => (pressed = false)} onpointercancelcapture={() => (pressed = false)} />
 
 <!-- The heading shows with the first subtask; until then only "Add subtask" does, and the region keeps its name. -->
-<section bind:this={sectionEl} class="subtasks" aria-labelledby={rows.length > 0 ? headingId : undefined} aria-label={rows.length > 0 ? undefined : "Subtasks"}>
+<section bind:this={sectionEl} class="subtasks" aria-labelledby={rows.length > 0 ? headingId : undefined} aria-label={rows.length > 0 ? undefined : tr("Subtasks")}>
   {#if rows.length > 0}
     <div class="head">
       <h3 id={headingId} class="heading">
         <button bind:this={toggleEl} type="button" class="toggle" aria-expanded={!closed} onclick={() => commands.run("task.toggleSubtasks", { id: parentId })}>
           <Icon name={closed ? "chevron-right" : "chevron-down"} size={14} />
-          Subtasks
+          {tr("Subtasks")}
           {#if total > 0}<span class="count">{doneCount}/{total}</span>{/if}
         </button>
       </h3>
       {#if nested && !closed}
-        <button type="button" class="fold-all" aria-label={anyOpen ? "Collapse all subtasks" : "Expand all subtasks"} title={anyOpen ? "Collapse all" : "Expand all"} onclick={foldAll}>
+        <button type="button" class="fold-all" aria-label={anyOpen ? tr("Collapse all subtasks") : tr("Expand all subtasks")} title={anyOpen ? tr("Collapse all") : tr("Expand all")} onclick={foldAll}>
           <Icon name={anyOpen ? "chevrons-down-up" : "chevrons-up-down"} size={16} />
         </button>
       {/if}
@@ -303,15 +304,15 @@
                   class="add-input"
                   use:focusField
                   data-task-title
-                  aria-label={`New subtask of ${name}`}
-                  placeholder="Add subtask"
+                  aria-label={tr("New subtask of {name}", { name })}
+                  placeholder={tr("Add subtask")}
                   autocomplete="off"
                   onkeydown={onAddingKeydown}
                   onblur={onAddingBlur}
                 />
               {:else}
-                <button type="button" class="add-here" aria-label={`Add another subtask to ${name}`} onclick={() => addInto(r.into.id)}>
-                  <span class="plus"><Icon name="plus" size={14} /></span>Add subtask
+                <button type="button" class="add-here" aria-label={tr("Add another subtask to {name}", { name })} onclick={() => addInto(r.into.id)}>
+                  <span class="plus"><Icon name="plus" size={14} /></span>{tr("Add subtask")}
                 </button>
               {/if}
             </li>
@@ -332,7 +333,7 @@
               use:drag.source={{ item: { kind: "task", id: t.id }, enabled: commands.canEdit && depth === 0 }}
             >
               {#if kids}
-                <button type="button" class="fold" aria-label={`${folded.has(t.id) ? "Expand" : "Collapse"} ${name}`} aria-expanded={!folded.has(t.id)} onclick={() => fold(t.id)}>
+                <button type="button" class="fold" aria-label={`${folded.has(t.id) ? tr("Expand") : tr("Collapse")} ${name}`} aria-expanded={!folded.has(t.id)} onclick={() => fold(t.id)}>
                   <Icon name={folded.has(t.id) ? "chevron-right" : "chevron-down"} size={14} />
                 </button>
               {:else if nested}
@@ -344,7 +345,7 @@
                 <Checkbox
                   checked={isDone}
                   mark={wontDo ? "cross" : "check"}
-                  label={wontDo ? `Reopen ${name}` : isDone ? `Mark ${name} as not done` : `Complete ${name}`}
+                  label={wontDo ? tr("Reopen {name}", { name }) : isDone ? tr("Mark {name} as not done", { name }) : tr("Complete {name}", { name })}
                   onchange={() => commands.run("task.toggleDone", { id: t.id })}
                 />
               {/if}
@@ -363,11 +364,11 @@
               {#if commands.canEdit}
                 <span class="actions">
                   {#if canAdd(t)}
-                    <IconButton label={`Add subtask to ${name}`} onclick={() => addInto(t.id)}>
+                    <IconButton label={tr("Add subtask to {name}", { name })} onclick={() => addInto(t.id)}>
                       <Icon name="plus" size={14} />
                     </IconButton>
                   {/if}
-                  <IconButton label={`Delete ${name}`} onclick={() => commands.run("task.delete", { id: t.id })}>
+                  <IconButton label={tr("Delete {name}", { name })} onclick={() => commands.run("task.delete", { id: t.id })}>
                     <Icon name="trash-2" size={14} />
                   </IconButton>
                 </span>
@@ -393,7 +394,7 @@
   {#if commands.canEdit && !closed}
     <div class="add">
       <Icon name="plus" size={14} />
-      <input bind:this={addField} bind:value={draft} class="add-input" data-task-title data-add-subtask aria-label="Add subtask" placeholder="Add subtask" onfocus={unfold} onkeydown={onAddKeydown} />
+      <input bind:this={addField} bind:value={draft} class="add-input" data-task-title data-add-subtask aria-label={tr("Add subtask")} placeholder={tr("Add subtask")} onfocus={unfold} onkeydown={onAddKeydown} />
     </div>
   {/if}
 </section>

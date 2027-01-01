@@ -6,6 +6,7 @@
   // big mode closes on a press outside its play zone, Esc, or the mouse out of the zone for 600 ms. A lazy chunk
   // (`mascot-chunk.ts`); the engine (`lib/mascot`) is imported on mount.
   import { onDestroy, onMount, untrack } from "svelte";
+  import { t } from "../lib/core/i18n";
   import type { MascotHandle } from "../lib/mascot/index";
   import type { MascotLightingChoice } from "../lib/model/settings";
   import { bigFrame, homeBox, inPlayZone, inTouchZone, isSpin, OVERHANG, SMALL, shrinkTransform, wideBox, type Box } from "./mascot-geometry";
@@ -400,7 +401,7 @@
   style:--frame-inset="{big ? (OVERHANG / (1 + 2 * OVERHANG)) * 100 : -OVERHANG * 100}%"
   role="button"
   tabindex="0"
-  aria-label="Play with mascot"
+  aria-label={t("Play with mascot")}
   onpointerdown={onStageDown}
   onpointerleave={onStageLeave}
   onkeydown={onStageKeyDown}

@@ -1,5 +1,6 @@
 <script lang="ts">
   import { untrack } from "svelte";
+  import { t } from "../../core/i18n";
   import type { Commands } from "../../commands";
   import type { SyncEngine } from "../../sync";
   import { Button, Icon, IconButton, NoteMark } from "../../ui";
@@ -132,17 +133,17 @@
 
 {#snippet wontDoIcon()}
   <!-- A won't-do task (Won't do 2026-11-22): Feather's x-square in the task icon's place, a labelled image. -->
-  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Won't do">
+  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label={t("Won't do")}>
     <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><line x1="9" y1="9" x2="15" y2="15"></line><line x1="15" y1="9" x2="9" y2="15"></line>
   </svg>
 {/snippet}
 
-<aside bind:this={root} class="trash" aria-label="Trash" {hidden} style:--sidebar-w={width}>
+<aside bind:this={root} class="trash" aria-label={t("Trash")} {hidden} style:--sidebar-w={width}>
   <header class="head">
-    <h2 class="title">Trash</h2>
+    <h2 class="title">{t("Trash")}</h2>
     <div class="actions">
       <span bind:this={moreWrap}>
-        <IconButton label="More" onclick={() => (menu = true)}><Icon name="more-horizontal" size={14} /></IconButton>
+        <IconButton label={t("More")} onclick={() => (menu = true)}><Icon name="more-horizontal" size={14} /></IconButton>
       </span>
       <span bind:this={closeWrap}>
         <IconButton label={closeLabel} onclick={() => commands.run("nav.trash")}><Icon name="x" size={14} /></IconButton>
@@ -151,15 +152,15 @@
   </header>
   <div class="bar">
     <span bind:this={emptyWrap}>
-      <Button variant="danger" disabled={!canEmpty} onclick={() => commands.run("trash.empty")}>Empty trash</Button>
+      <Button variant="danger" disabled={!canEmpty} onclick={() => commands.run("trash.empty")}>{t("Empty trash")}</Button>
     </span>
-    <p class="note">Items are deleted forever after {TRASH_DAYS} days.</p>
+    <p class="note">{t("Items are deleted forever after {n} days.", { n: TRASH_DAYS })}</p>
   </div>
   {#if entries.length === 0}
-    <p class="status" role="status">Trash is empty</p>
+    <p class="status" role="status">{t("Trash is empty")}</p>
   {:else}
     <div class="entries" role="presentation" {onkeydown}>
-      <div class="rows" role="list" aria-label="Deleted items">
+      <div class="rows" role="list" aria-label={t("Deleted items")}>
         {#each entries as x (x.root.batch)}
           <div class="entry" role="listitem" data-batch={x.root.batch}>
             <span class="kind">{#if x.note}<NoteMark />{:else if x.wontDo}{@render wontDoIcon()}{:else}{@render kindIcon(x.root.kind)}{/if}</span>
@@ -172,16 +173,16 @@
                 type="button"
                 class="act"
                 data-act="restore"
-                aria-label="Restore {x.title}"
+                aria-label={t("Restore {name}", { name: x.title })}
                 disabled={!commands.available("trash.restore", x.root)}
-                onclick={() => commands.run("trash.restore", x.root)}>Restore</button
+                onclick={() => commands.run("trash.restore", x.root)}>{t("Restore")}</button
               >
               <button
                 type="button"
                 class="act danger"
                 data-act="purge"
-                aria-label="Delete {x.title} forever"
-                onclick={() => commands.run("trash.purge", x.root)}>Delete forever</button
+                aria-label={t("Delete {name} forever", { name: x.title })}
+                onclick={() => commands.run("trash.purge", x.root)}>{t("Delete forever")}</button
               >
             </span>
           </div>

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from "../../core/i18n";
   import type { Commands } from "../../commands";
   import { Icon } from "../../ui";
 
@@ -26,8 +27,8 @@
       type="button"
       class="toggle"
       data-no-gesture
-      aria-label={expanded ? title : `${title}: ${hiddenBars} more`}
-      data-tip={expanded ? title : `${title} (${hiddenBars} more)`}
+      aria-label={expanded ? title : t("{title}: {n} more", { title, n: hiddenBars })}
+      data-tip={expanded ? title : t("{title} ({n} more)", { title, n: hiddenBars })}
       data-tip-key={commands.keyFor("calendar.toggleHeader")}
       aria-expanded={expanded}
       onclick={() => commands.run("calendar.toggleHeader")}

@@ -1,6 +1,7 @@
 <script lang="ts">
   // The live preview of Settings → Appearance (the cursor), kept in a preloaded lazy chunk so the main `settings`
   // chunk stays under its size budget.
+  import { t } from "../../core/i18n";
   import type { CursorSizeChoice } from "../../model/settings";
   import type { ThemeChoice } from "../../ui";
 
@@ -48,7 +49,7 @@
       <svg class="sys-glyph" width="15" height="15" viewBox="0 0 16 16" fill="none">
         <path d="M3 2l9.5 6.4-4.2.7-2.2 4.1L3 2z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" />
       </svg>
-      <span>System cursor</span>
+      <span>{t("System cursor")}</span>
     </div>
   {:else}
     <div class="cursor-half arrow-pad">
@@ -61,7 +62,7 @@
           </svg>
         {/if}
       </span>
-      <span class="pad-label">Pointer</span>
+      <span class="pad-label">{t("Pointer")}</span>
     </div>
     <div class="cursor-half hand-pad">
       <span class="glyph-slot">
@@ -73,7 +74,7 @@
           </svg>
         {/if}
       </span>
-      <span class="pad-label">Hover</span>
+      <span class="pad-label">{t("Hover")}</span>
     </div>
   {/if}
 </div>

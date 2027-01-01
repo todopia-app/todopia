@@ -42,6 +42,14 @@ demo week on every visit.
   visitor's own press stops the scene and leaves the app to them. `assistant.ts` (a chunk of its own, the hero never loads it) is the landing's AI block (`hands` in place of
   `play`): it changes the calendar through the engine as an assistant's tools do, the cards glide (view transitions), and it takes
   its changes back. `days` in a scene: the calendar alone, that many days, the lists put away, or at their narrowest beside it with `lists` (`demoCalendarAlone`; the AI block's, on its empty week).
+- `scenes/conduct.ts`: what every scene shares between its stage and the page that frames it: `play`, `stop`, `ready`, `zoom`, `done`, and a
+  visitor's own press, which stops it.
+- `day/` (owner 2027-01-01: the first screen of chillplanner.com shows the app as it is today, never a film): Today alone in a frame of its own,
+  `/chill/day/#lang=ru&theme=ann` (`web/chill/day/index.html`, built by `vite.chill.config.ts`), on the same stage. Not the whole shell: on a phone
+  that weighs about 790 KB gzipped, this about 240. `planner.svelte.ts` Aria's day in memory, `plan.svelte.ts` her tasks (a visitor who takes it can
+  tick and add), `Day.svelte` the page's own pieces in the page's order, `scenes.ts` what happens; `main.ts` lets it begin anew after its end.
+  `still.ts` (`&still&hour=21`): no scene, her day as it stands at an hour; the places of that page are this frame over a picture without words.
+  On a phone the stage has a thumb in place of the pointer (`touch`), and what drifts for ever stands still.
 **Tests:** `e2e/demo.spec.ts` plays every scene to its end; `seed.test.ts`, `storage.test.ts`, `account.test.ts`, `view.test.ts`; `e2e/demo.spec.ts` (no account, no request to `/api` or `/sync`, drawing a task, `#theme=`
 without a reload, a reload stays, a real account's `tp.*` keys and IndexedDB untouched).
 - **The Google calendars** (external calendars, ADR 0045): `demoSnapshot` also connects two accounts, `work@example.com`

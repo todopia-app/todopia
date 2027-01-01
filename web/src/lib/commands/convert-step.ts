@@ -1,3 +1,4 @@
+import { t as tr, tn } from "../core/i18n";
 import { TaskStatus, type Task } from "../core/pb/todopia/sync/v1/entities_pb";
 import { fromBacklog } from "../model/backlog";
 import { noteFields } from "../model/note";
@@ -12,7 +13,7 @@ import type { CommandContext, CommandResult, SubjectSet } from "./types";
 // loads this module through `convert-chunk.ts` (preloaded at idle) before the run builds anything. It imports
 // nothing of `defs/` (which loads it: a cycle), only `model` and `./types` (types).
 
-const UNDO = { label: "Undo", command: "app.undo" } as const;
+const UNDO = { label: tr("Undo"), command: "app.undo" } as const;
 
 /**
  * The step over `tasks` (the command's: series-level, once per id, each one that changes), on a projection:
@@ -31,7 +32,8 @@ export function convertStep(ctx: CommandContext, a: { id: string } | SubjectSet,
     } else {
       // A to-do under a done parent reopens the done chain like every path that makes one there.
       const up = reopenUnder(p, t.parentTaskId || null);
-      p.add([updateTask(t, { status: up.status }, ["status"]), ...up.mutations]);
+      // A pin is a note's; cleared here too, so that undo brings it back (the server clears it anyway, ADR 0102).
+      p.add([updateTask(t, { status: up.status, pinned: false }, t.pinned ? ["status", "pinned"] : ["status"]), ...up.mutations]);
     }
   }
   if (p.mutations.length === 0) return null;
@@ -52,7 +54,7 @@ export function convertStep(ctx: CommandContext, a: { id: string } | SubjectSet,
     const hidden = preferences(ctx.engine, ctx.account.account?.userId).hideNotes;
     if ((fromCalendar.size > 0 || leavesBacklog || hidden) && !inFullEditor) {
       const n = tasks.length;
-      ctx.ui.notify({ message: !("items" in a) ? "Converted to a note" : n === 1 ? "1 task converted to a note" : `${n} tasks converted to notes`, action: UNDO });
+      ctx.ui.notify({ message: !("items" in a) ? tr("Converted to a note") : tn(n, "{n} task converted to a note", "{n} tasks converted to notes"), action: UNDO });
     }
     if (fromCalendar.size > 0 || hidden) {
       // The card (or the hidden note's row) is gone: a compact editor hangs from it and closes (a full editor stays

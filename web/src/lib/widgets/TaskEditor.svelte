@@ -17,6 +17,7 @@
 
 <script lang="ts">
   import { tick, untrack } from "svelte";
+  import { t as tr, lang, tn, tc } from "../core/i18n";
   import { isApplePlatform, matchesShortcut, type Commands, type CommandId, type EditorMode } from "../commands";
   import { dateOfEpochDay, deviceZone, epochDayOfIso, formatDay, localDay, nowInstant } from "../core/time";
   import { plainTitle } from "../core/title-links";
@@ -25,6 +26,7 @@
   import { END_INDEX, type DragItem } from "../model/drop";
   import { goalProgress, goalsInOrder, liveGoal } from "../model/goal";
   import { hueOf } from "../model/list";
+  import { listTitle } from "../model/list-name";
   import type { Notifications } from "../model/notifications.svelte";
   import { repeatLabel } from "../model/recurrence";
   import { currentOccurrence, isOccurrence, occurrenceDayIn, seriesOf } from "../model/repeat";
@@ -134,7 +136,7 @@
   const DUPLICATE: ReadonlySet<CommandId> = new Set<CommandId>(["task.duplicate"]);
   /** The description's save delay after the last keystroke (spec §6.5). */
   const SAVE_DELAY_MS = 1000;
-  const PRIORITY_LABELS: Record<Priority, string> = { 3: "High", 2: "Medium", 1: "Low", 0: "None" };
+  const PRIORITY_TITLES: Record<Priority, string> = { 3: tr("Priority: High"), 2: tr("Priority: Medium"), 1: tr("Priority: Low"), 0: tr("Priority: None") };
   const PRIORITY_TONES = { 3: "red", 2: "amber", 1: "blue" } as const;
   const apple = isApplePlatform();
 
@@ -458,6 +460,8 @@
       e.preventDefault();
       commitTitle();
       titleEl?.blur();
+      // To the dialog, not to the page behind it: the next `Esc` is for the editor.
+      if (mode === "full") titleEl?.closest<HTMLElement>('[role="dialog"]')?.focus({ preventScroll: true });
     } else if (e.key === "Escape" && task && draft !== task.title) {
       // Cancelling the typed title is the inner layer; an unchanged title lets `Esc` close the editor.
       e.preventDefault();
@@ -552,8 +556,8 @@
         current: goal?.id === g.id,
       };
     });
-    if (!filtering || "none".includes(q)) {
-      out.push({ id: "", label: "None", current: goal === undefined, muted: true });
+    if (!filtering || tc("goal", "None").toLowerCase().includes(q)) {
+      out.push({ id: "", label: tc("goal", "None"), current: goal === undefined, muted: true });
     }
     return out;
   });
@@ -580,13 +584,13 @@
 {#if task}
   <div class="editor" class:full={mode === "full"} role="presentation" data-app-undo onkeydown={onKeydown} onkeydowncapture={onKeydownCapture} onpastecapture={onFiles} ondropcapture={onFiles} ondragover={(e) => attachments?.enabled() && e.dataTransfer?.types.includes("Files") && e.preventDefault()}>
     {#if cover}
-      <div class="strip" role="img" aria-label="Cover photo{cover.authorName && ` by ${cover.authorName}`}" style={coverStyle(cover, "editor")}></div>
+      <div class="strip" role="img" aria-label={cover.authorName ? tr("Cover photo by {name}", { name: cover.authorName }) : tr("Cover photo")} style={coverStyle(cover, "editor")}></div>
     {/if}
     {#if coverModule}
       <!-- The strip's controls (laid over it) and the picker, once their chunk has loaded. -->
       <coverModule.EditorCover {task} {list} {commands} {session} {mode} request={coverRequest} {oncover} />
     {:else if coverFailed}
-      <p class="error" role="alert">Photos could not load.</p>
+      <p class="error" role="alert">{tr("Photos could not load.")}</p>
     {/if}
 
     <!-- The bar: done and when, then expand and more; the breadcrumbs, title and content under it. -->
@@ -600,7 +604,7 @@
             mark={wontDo && occ === undefined ? "cross" : "check"}
             flash={celebrating(id) && !done}
             tone={PRIORITY_TONES[priority as 1 | 2 | 3]}
-            label={occ !== undefined ? `Complete ${cleanTitle} on ${occText}` : wontDo ? `Reopen ${cleanTitle}` : done ? `Mark ${cleanTitle} as not done` : `Complete ${cleanTitle}`}
+            label={occ !== undefined ? tr("Complete {name} on {date}", { name: cleanTitle, date: occText }) : wontDo ? tr("Reopen {name}", { name: cleanTitle }) : done ? tr("Mark {name} as not done", { name: cleanTitle }) : tr("Complete {name}", { name: cleanTitle })}
             onchange={() => commands.run("task.toggleDone", occ === undefined ? { id: task.id } : { id: task.id, occurrence: occ })}
           />
         {/key}
@@ -608,7 +612,11 @@
           bind:this={scheduleChip}
           type="button"
           class="chip when"
-          aria-label={`Schedule: ${scheduleText}${repeatText === "" ? "" : `, repeats ${repeatText.toLowerCase()}`}${reminderCount === 0 ? "" : `, ${reminderCount} reminder${reminderCount === 1 ? "" : "s"}`}`}
+          aria-label={[
+            tr("Schedule: {when}", { when: scheduleText }),
+            ...(repeatText === "" ? [] : [tr("repeats {rule}", { rule: lang() === "en" ? repeatText.toLowerCase() : repeatText })]),
+            ...(reminderCount === 0 ? [] : [tn(reminderCount, "{n} reminder", "{n} reminders")]),
+          ].join(", ")}
           aria-haspopup="dialog"
           aria-expanded={scheduleOpen}
           onclick={() => (scheduleOpen = !scheduleOpen)}
@@ -619,27 +627,27 @@
       <!-- The box's own actions, ⋯ in the corner (owner 2026-12-22); Delete is in its menu, away from a habitual "close". -->
       <span class="grow"></span>
       {#if mode === "compact"}
-        <IconButton label="Expand" onclick={expand}><Icon paths={MAXIMIZE_2} size={15} /></IconButton>
+        <IconButton label={tr("Expand")} onclick={expand}><Icon paths={MAXIMIZE_2} size={15} /></IconButton>
       {/if}
       <span bind:this={moreAnchor} class="anchor">
-        <IconButton label="More actions" onclick={() => toggleMenu("more", moreAnchor?.querySelector("button") ?? undefined)}>
+        <IconButton label={tr("More actions")} onclick={() => toggleMenu("more", moreAnchor?.querySelector("button") ?? undefined)}>
           <Icon name="more-horizontal" size={15} />
         </IconButton>
       </span>
       {#if mode === "full"}
         <!-- A phone's sheet has no Esc and no scrim: its way out (narrow or coarse pointer), as the list picker's. -->
-        <span class="close"><IconButton label="Close" onclick={close}><Icon name="x" size={15} /></IconButton></span>
+        <span class="close"><IconButton label={tr("Close")} onclick={close}><Icon name="x" size={15} /></IconButton></span>
       {/if}
     </div>
 
     {#if ancestors.length > 0}
-      <nav class="crumbs" aria-label="Parent tasks">
+      <nav class="crumbs" aria-label={tr("Parent tasks")}>
         <ol class="crumb-list">
           {#each ancestors as a, i (a.id)}
             <li class="crumb-item">
               {#if i > 0}<Icon name="chevron-right" size={12} />{/if}
               <button type="button" class="crumb" data-task-title onclick={() => navigate(a.id)}>
-                <span class="crumb-text">{plainTitle(a.title).trim() || "Untitled task"}</span>
+                <span class="crumb-text">{plainTitle(a.title).trim() || tr("Untitled task")}</span>
               </button>
             </li>
           {/each}
@@ -661,7 +669,7 @@
               >{:else}{seg.text}{/if}{/each}
         </span>
         {#if canEdit}
-          <button type="button" class="title-edit" aria-label="Edit title" title="Edit title" onclick={startEditTitle}>
+          <button type="button" class="title-edit" aria-label={tr("Edit title")} title={tr("Edit title")} onclick={startEditTitle}>
             <Icon paths={EDIT_2} size={15} />
           </button>
         {/if}
@@ -674,7 +682,8 @@
         class="title"
         data-task-title
         rows="1"
-        aria-label="Task title"
+        aria-label={tr("Task title")}
+        placeholder={note ? tr("Untitled") : undefined}
         readonly={!canEdit}
         spellcheck="true"
         oninput={onTitleInput}
@@ -683,7 +692,7 @@
       ></textarea>
     {/if}
 
-    {#if occ !== undefined}<p class="occurrence">Occurrence on {occText}</p>{/if}
+    {#if occ !== undefined}<p class="occurrence">{tr("Occurrence on {date}", { date: occText })}</p>{/if}
 
     {#if scheduleOpen && !note}
       {#await loadSchedulePanel() then { default: SchedulePanel }}
@@ -699,8 +708,8 @@
           bind:this={description}
           doc={task.id}
           markdown={task.descriptionMd}
-          placeholder="Add notes…"
-          label="Description"
+          placeholder={tr("Add notes…")}
+          label={tr("Description")}
           editable={canEdit}
           onupdate={onDescriptionUpdate}
           onblur={onDescriptionBlur}
@@ -708,10 +717,10 @@
           {folds}
         />
       {:else}
-        <div class="readonly" class:empty={task.descriptionMd === ""}>{task.descriptionMd || "Add notes…"}</div>
+        <div class="readonly" class:empty={task.descriptionMd === ""}>{task.descriptionMd || tr("Add notes…")}</div>
       {/if}
     </div>
-    {#if tooLong}<p class="error" role="alert">Description is too long</p>{/if}
+    {#if tooLong}<p class="error" role="alert">{tr("Description is too long")}</p>{/if}
 
     <SubtaskList {engine} {commands} parentId={task.id} onnavigate={navigate} zones={mode === "compact" ? zones : undefined} {ondragout} {picked} {onunpick} {isCollapsed} />
 
@@ -721,25 +730,25 @@
         bind:this={listChip}
         type="button"
         class="chip"
-        aria-label={`List: ${list?.name ?? ""}`}
+        aria-label={tr("List: {name}", { name: list ? listTitle(list) : "" })}
         aria-haspopup="dialog"
         aria-expanded={picker?.kind === "list"}
         style:--hue-ink="var(--pop-{hueOf(list?.color ?? '')}-ink)"
         onclick={() => togglePicker("list", listChip)}
       >
-        {#if list && !startsWithEmoji(list.name)}<span class="dot" aria-hidden="true"></span>{/if}{list?.name ?? ""}
+        {#if list && !startsWithEmoji(list.name)}<span class="dot" aria-hidden="true"></span>{/if}{list ? listTitle(list) : ""}
       </button>
       <button
         bind:this={goalChip}
         type="button"
         class="chip"
-        aria-label={`Goal: ${goal?.title ?? "None"}`}
+        aria-label={goal ? tr("Goal: {title}", { title: goal.title }) : tr("Goal: None")}
         aria-haspopup="dialog"
         aria-expanded={picker?.kind === "goal"}
         style:--hue-ink={goal ? `var(--pop-${hueOf(goal.color)}-ink)` : undefined}
         onclick={() => togglePicker("goal", goalChip)}
       >
-        {#if goal}<span class="dot" aria-hidden="true"></span>{goal.title}{:else}<span class="none">Goal</span>{/if}
+        {#if goal}<span class="dot" aria-hidden="true"></span>{goal.title}{:else}<span class="none">{tr("Goal")}</span>{/if}
       </button>
       <TagField {engine} {commands} taskId={task.id} />
       {#if !note}
@@ -747,8 +756,8 @@
           bind:this={priorityChip}
           type="button"
           class="flag"
-          aria-label={`Priority: ${PRIORITY_LABELS[priority]}`}
-          title={priority === 0 ? "Set priority" : `Priority: ${PRIORITY_LABELS[priority]}`}
+          aria-label={PRIORITY_TITLES[priority]}
+          title={priority === 0 ? tr("Set priority") : PRIORITY_TITLES[priority]}
           aria-haspopup="menu"
           aria-expanded={menu?.kind === "priority"}
           style:--tone={priority > 0 ? `var(--pop-${PRIORITY_TONES[priority as 1 | 2 | 3]}-ink)` : undefined}
@@ -766,9 +775,9 @@
   {#if picker}
     <PickerPopover
       anchor={picker.anchor}
-      label={picker.kind === "list" ? "Move to list" : "Set goal"}
-      placeholder={picker.kind === "list" ? "Filter lists…" : "Filter goals…"}
-      emptyText={picker.kind === "list" ? "No matching lists" : "No matching goals"}
+      label={picker.kind === "list" ? tr("Move to list") : tr("Set goal")}
+      placeholder={picker.kind === "list" ? tr("Filter lists…") : tr("Filter goals…")}
+      emptyText={picker.kind === "list" ? tr("No matching lists") : tr("No matching goals")}
       bind:query={pickerQuery}
       options={pickerOptions}
       onpick={pickOption}
@@ -996,6 +1005,10 @@
   }
   .title:focus {
     background: color-mix(in oklch, var(--foreground) 4%, transparent);
+  }
+  .title::placeholder {
+    color: var(--muted-foreground);
+    opacity: 0.6;
   }
   .title-view {
     display: flex;

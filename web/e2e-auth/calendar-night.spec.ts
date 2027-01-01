@@ -107,7 +107,8 @@ test("hide the night: on in Settings, 01:00–07:00 by the handles, synced; a ca
   await expect(body(page)).toHaveClass(COLLAPSED);
   await expect(strips(page)).toHaveCount(2);
   // WebKit applies the night's styles only when the other stylesheets still loading after the start are in.
-  await expect.poll(async () => (await box(strips(page).nth(1))).height).toBeGreaterThan(0);
+  // Until then a strip has no height, and so no box.
+  await expect.poll(async () => (await strips(page).nth(1).boundingBox())?.height ?? 0).toBeGreaterThan(0);
   const day0 = await box(body(page));
   const pieces = [await box(strips(page).nth(0)), await box(strips(page).nth(1))].sort((a, b) => a.y - b.y);
   const [top, bottom] = [pieces[0]!, pieces[1]!];

@@ -109,7 +109,7 @@ func TestEntitlementToPB(t *testing.T) {
 	ts := pgtype.Timestamptz{Time: at, Valid: true}
 	stores := map[pb.Plan]string{pb.Plan_PLAN_TRIAL: "trial", pb.Plan_PLAN_PRO_MONTHLY: "pro_monthly",
 		pb.Plan_PLAN_PRO_YEARLY: "pro_yearly", pb.Plan_PLAN_LIFETIME: "lifetime", pb.Plan_PLAN_UNLIMITED: "unlimited",
-		pb.Plan_PLAN_YEAR_PASS: "year_pass"}
+		pb.Plan_PLAN_YEAR_PASS: "year_pass", pb.Plan_PLAN_CHILL: "chill"}
 	// Every plan the wire knows is stored (a new enum value without a mapping would read back as unspecified).
 	for v := range pb.Plan_name {
 		if p := pb.Plan(v); p != pb.Plan_PLAN_UNSPECIFIED && stores[p] == "" {

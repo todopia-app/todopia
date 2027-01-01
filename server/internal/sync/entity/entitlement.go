@@ -16,13 +16,15 @@ import (
 )
 
 // EntitlementData is one account's access (billing spec §5.2, ADR 0064). The id is the user id; AccessUntil nil =
-// no end (LIFETIME, UNLIMITED).
+// no end (LIFETIME, UNLIMITED, an account with Chill); FullUntil is the end of the full version where the access goes
+// on after it (ADR 0110), nil = full while there is access.
 type EntitlementData struct {
 	ID, WorkspaceID, UserID uuid.UUID
 	Plan                    pb.Plan
 	AccessUntil             *time.Time
 	Renews, PaymentFailed   bool
 	TrialEndsAt             *time.Time
+	FullUntil               *time.Time
 }
 
 // EntitlementRow is the row type of the entitlement entity.
@@ -44,11 +46,11 @@ type EntitlementCodec struct{}
 
 var entitlementMask = maskRules{
 	createOnly: set("user_id"),
-	allowed:    set("plan", "access_until", "renews", "payment_failed", "trial_ends_at"),
+	allowed:    set("plan", "access_until", "renews", "payment_failed", "trial_ends_at", "full_until"),
 	owned:      set("id", "workspace_id", "updated_at"),
 }
 
-// entitlementPlans maps pb.Plan to the stored string (migration 00041's CHECK, 00058's year_pass).
+// entitlementPlans maps pb.Plan to the stored string (migration 00041's CHECK, 00058's year_pass, 00080's chill).
 var entitlementPlans = newEnumMap(map[pb.Plan]string{
 	pb.Plan_PLAN_TRIAL:       "trial",
 	pb.Plan_PLAN_PRO_MONTHLY: "pro_monthly",
@@ -56,6 +58,7 @@ var entitlementPlans = newEnumMap(map[pb.Plan]string{
 	pb.Plan_PLAN_LIFETIME:    "lifetime",
 	pb.Plan_PLAN_UNLIMITED:   "unlimited",
 	pb.Plan_PLAN_YEAR_PASS:   "year_pass",
+	pb.Plan_PLAN_CHILL:       "chill",
 })
 
 // Kind implements Entity.
@@ -77,6 +80,7 @@ func entitlementFromDB(r q.Entitlement) EntitlementRow {
 		EntitlementData: EntitlementData{
 			ID: goUUID(r.ID), WorkspaceID: goUUID(r.WorkspaceID), UserID: goUUID(r.UserID), Plan: entitlementPlans.pb(r.Plan),
 			AccessUntil: goTSp(r.AccessUntil), Renews: r.Renews, PaymentFailed: r.PaymentFailed, TrialEndsAt: goTSp(r.TrialEndsAt),
+			FullUntil: goTSp(r.FullUntil),
 		},
 		CreatedAt: goTS(r.CreatedAt), UpdatedAt: goTS(r.UpdatedAt),
 	}
@@ -125,20 +129,19 @@ func (EntitlementCodec) Merge(cur Row, patch proto.Message, mask []string, ws, i
 			e.UserID = u
 		case "plan":
 			e.Plan = p.GetPlan()
-		case "access_until", "trial_ends_at":
-			ts := p.GetAccessUntil()
-			if path == "trial_ends_at" {
-				ts = p.GetTrialEndsAt()
+		case "access_until", "trial_ends_at", "full_until":
+			ts, dst := p.GetAccessUntil(), &e.AccessUntil
+			switch path {
+			case "trial_ends_at":
+				ts, dst = p.GetTrialEndsAt(), &e.TrialEndsAt
+			case "full_until":
+				ts, dst = p.GetFullUntil(), &e.FullUntil
 			}
 			t, err := goTSpb(path, ts)
 			if err != nil {
 				return nil, planner.Reject(planner.CodeInvalid, "entitlement field %q: %v", path, err)
 			}
-			if path == "access_until" {
-				e.AccessUntil = t
-			} else {
-				e.TrialEndsAt = t
-			}
+			*dst = t
 		case "renews":
 			e.Renews = p.GetRenews()
 		case "payment_failed":
@@ -217,12 +220,12 @@ func (EntitlementCodec) WriteTo(ctx context.Context, qs *q.Queries, r Row, op pl
 		err = qs.InsertEntitlement(ctx, q.InsertEntitlementParams{
 			ID: pgUUID(e.EntitlementData.ID), WorkspaceID: pgUUID(e.WorkspaceID), UserID: pgUUID(e.UserID), Plan: entitlementPlans.db(e.Plan),
 			AccessUntil: pgTSp(e.AccessUntil), Renews: e.Renews, PaymentFailed: e.PaymentFailed, TrialEndsAt: pgTSp(e.TrialEndsAt),
-			CreatedAt: pgTS(e.CreatedAt), UpdatedAt: pgTS(e.UpdatedAt),
+			FullUntil: pgTSp(e.FullUntil), CreatedAt: pgTS(e.CreatedAt), UpdatedAt: pgTS(e.UpdatedAt),
 		})
 	default:
 		err = qs.UpdateEntitlement(ctx, q.UpdateEntitlementParams{
 			ID: pgUUID(e.EntitlementData.ID), Plan: entitlementPlans.db(e.Plan), AccessUntil: pgTSp(e.AccessUntil), Renews: e.Renews,
-			PaymentFailed: e.PaymentFailed, TrialEndsAt: pgTSp(e.TrialEndsAt), UpdatedAt: pgTS(e.UpdatedAt),
+			PaymentFailed: e.PaymentFailed, TrialEndsAt: pgTSp(e.TrialEndsAt), FullUntil: pgTSp(e.FullUntil), UpdatedAt: pgTS(e.UpdatedAt),
 		})
 	}
 	if err != nil {
@@ -264,7 +267,7 @@ func toPBEntitlement(e EntitlementRow) *pb.Entitlement {
 	return &pb.Entitlement{
 		Id: e.EntitlementData.ID.String(), WorkspaceId: e.WorkspaceID.String(), UserId: e.UserID.String(), Plan: e.Plan,
 		AccessUntil: pbTS(e.AccessUntil), Renews: e.Renews, PaymentFailed: e.PaymentFailed, TrialEndsAt: pbTS(e.TrialEndsAt),
-		UpdatedAt: pbTSv(e.UpdatedAt),
+		FullUntil: pbTS(e.FullUntil), UpdatedAt: pbTSv(e.UpdatedAt),
 	}
 }
 

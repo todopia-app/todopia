@@ -1,3 +1,4 @@
+import { t } from "../core/i18n";
 import { isBatchRoot, purgeBatch, restoreStep, topRoots, type TrashRoot } from "../model/trash";
 import type { CommandContext, CommandResult } from "./types";
 
@@ -8,9 +9,9 @@ import type { CommandContext, CommandResult } from "./types";
 // predicate (the panel, a lazy chunk, is the only caller with arguments); once loaded it is the exact check
 // below. It imports nothing of `defs/` (which loads it: a cycle), only `model` and `./types` (types).
 
-const KIND = { list: "List", task: "Task", tag: "Tag", goal: "Goal" } as const;
+const RESTORED = { list: t("List restored"), task: t("Task restored"), tag: t("Tag restored"), goal: t("Goal restored") } as const;
 
-const UNDO = { label: "Undo", command: "app.undo" } as const;
+const UNDO = { label: t("Undo"), command: "app.undo" } as const;
 
 /** `trash.restore`'s check: the batch's root, whose container is live (a nested root waits for its container, A20). */
 export const canRestore = (ctx: CommandContext, a: TrashRoot): boolean => restoreStep(ctx.engine, a) !== null;
@@ -25,7 +26,7 @@ export const canEmpty = (ctx: CommandContext): boolean => topRoots(ctx.engine).l
 export function restore(ctx: CommandContext, a: TrashRoot): CommandResult | null {
   const mutations = restoreStep(ctx.engine, a);
   if (mutations === null) return null;
-  ctx.ui.notify({ message: `${KIND[a.kind]} restored`, action: UNDO });
+  ctx.ui.notify({ message: RESTORED[a.kind], action: UNDO });
   return { kind: "data", mutations };
 }
 

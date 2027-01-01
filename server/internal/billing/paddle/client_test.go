@@ -293,3 +293,25 @@ func TestErrorsNeverCarryTheQuery(t *testing.T) {
 		}
 	}
 }
+
+func TestCustomerEmail(t *testing.T) {
+	c, calls := fakePaddle(t, http.StatusOK, []byte(`{"data":{"id":"ctm_1","email":" Ana@Example.test "},"meta":{}}`))
+	if email, err := c.CustomerEmail(context.Background(), "ctm_1"); err != nil || email != "ana@example.test" {
+		t.Fatalf("CustomerEmail = %q, %v", email, err)
+	}
+	if got := (*calls)[0]; got.method != http.MethodGet || got.path != "/customers/ctm_1" {
+		t.Fatalf("request = %+v", got)
+	}
+}
+
+func TestRefund(t *testing.T) {
+	c, calls := fakePaddle(t, http.StatusCreated, []byte(`{"data":{"id":"adj_1"},"meta":{}}`))
+	if err := c.Refund(context.Background(), "txn_1", "Paid twice"); err != nil {
+		t.Fatal(err)
+	}
+	got := (*calls)[0]
+	want := map[string]any{"action": "refund", "type": "full", "reason": "Paid twice", "transaction_id": "txn_1"}
+	if got.method != http.MethodPost || got.path != "/adjustments" || !reflect.DeepEqual(got.body, want) {
+		t.Fatalf("request = %+v", got)
+	}
+}

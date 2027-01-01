@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t as tr } from "../../core/i18n";
   import type { Commands } from "../../commands";
   import type { ConnectNotice } from "../../model/connect-result";
   import { WORK_ACCOUNT_HELP } from "../../model/external-calendars";
@@ -48,22 +49,22 @@
   });
 </script>
 
-<Popover {anchor} open label="Calendars" {placement} isInside={(t) => t.closest('[role="menu"]') !== null} onclose={() => onclose()} returnFocus={() => anchor?.querySelector("button")}>
+<Popover {anchor} open label={tr("Calendars")} {placement} isInside={(t) => t.closest('[role="menu"]') !== null} onclose={() => onclose()} returnFocus={() => anchor?.querySelector("button")}>
   <div class="window" bind:this={box}>
     <div class="head">
-      <h2 class="title">Calendars</h2>
+      <h2 class="title">{tr("Calendars")}</h2>
       {#if hasCalendars}
-        <button bind:this={more} type="button" class="more" aria-label="Calendars options" aria-haspopup="menu" aria-expanded={menuOpen} onclick={() => (menuOpen = !menuOpen)}>
+        <button bind:this={more} type="button" class="more" aria-label={tr("Calendars options")} aria-haspopup="menu" aria-expanded={menuOpen} onclick={() => (menuOpen = !menuOpen)}>
           <Icon name="more-horizontal" size={16} />
         </button>
       {:else if !hasAccounts}
-        <span class="badge">Read-only</span>
+        <span class="badge">{tr("Read-only")}</span>
       {/if}
     </div>
     {#if notice}
       <p class="notice" class:error={notice.tone === "error"} role="status">
         {notice.message}
-        {#if notice.help}<a href={WORK_ACCOUNT_HELP} target="_blank" rel="noopener noreferrer">Learn more</a>{/if}
+        {#if notice.help}<a href={WORK_ACCOUNT_HELP} target="_blank" rel="noopener noreferrer">{tr("Learn more")}</a>{/if}
       </p>
     {/if}
     <ExternalCalendarList {engine} {commands} compact />

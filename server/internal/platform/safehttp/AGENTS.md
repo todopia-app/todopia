@@ -1,7 +1,7 @@
 # platform/safehttp
 
-- **What:** the HTTP client for addresses people give us: an assistant's metadata document (`identity/grant`) and a calendar
-  link (`calendars/link`). `Client(Options{Timeout, Redirects, Allow})`; its parts (`Dialer`, `Transport`, `Redirects`) for a
+- **What:** the HTTP client for addresses people give us: an assistant's metadata document (`identity/grant`), a calendar
+  link (`calendars/link`) and a book cover's link (`api/lifeapi`). `Client(Options{Timeout, Redirects, Allow})`; its parts (`Dialer`, `Transport`, `Redirects`) for a
   caller that shapes its own.
 - **Layer:** platform (1). Imports the standard library only.
 - **Invariants:** every connection's address is checked after DNS resolution, at dial time (`Public`: no loopback, private,

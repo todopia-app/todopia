@@ -1,5 +1,6 @@
 <script lang="ts">
   import { untrack } from "svelte";
+  import { t } from "../../../core/i18n";
   import { Dialog, Icon, IconButton } from "../../../ui";
   import { ICONS } from "./view";
 
@@ -88,20 +89,20 @@
 <Dialog title={item.name} dataAttrs={{ "data-att-viewer": "" }} {onclose}>
   <div class="att-viewer">
     <div class="att-frame" class:att-actual={actual} role="presentation" onclick={(e) => e.target === e.currentTarget && onclose()}>
-      <button type="button" class="att-stage" class:att-actual={actual} aria-label={actual ? "Fit to screen" : "Actual size"} onclick={() => (actual = !actual)}>
+      <button type="button" class="att-stage" class:att-actual={actual} aria-label={actual ? t("Fit to screen") : t("Actual size")} onclick={() => (actual = !actual)}>
         {#if src}<img {src} alt={item.name} draggable="false" />{/if}
       </button>
     </div>
     {#if index > 0}
-      <span class="att-nav att-prev"><IconButton label="Previous image" onclick={() => step(-1)}><Icon name="chevron-left" size={24} /></IconButton></span>
+      <span class="att-nav att-prev"><IconButton label={t("Previous image")} onclick={() => step(-1)}><Icon name="chevron-left" size={24} /></IconButton></span>
     {/if}
     {#if index < items.length - 1}
-      <span class="att-nav att-next"><IconButton label="Next image" onclick={() => step(1)}><Icon name="chevron-right" size={24} /></IconButton></span>
+      <span class="att-nav att-next"><IconButton label={t("Next image")} onclick={() => step(1)}><Icon name="chevron-right" size={24} /></IconButton></span>
     {/if}
     <div class="att-tools">
       {#if items.length > 1}<span class="att-count">{index + 1} / {items.length}</span>{/if}
-      <IconButton label="Download" onclick={() => download(item.id)}><Icon paths={ICONS.download} /></IconButton>
-      <IconButton label="Open in new tab" onclick={() => openTab(item.id)}><Icon paths={ICONS["external-link"]} /></IconButton>
+      <IconButton label={t("Download")} onclick={() => download(item.id)}><Icon paths={ICONS.download} /></IconButton>
+      <IconButton label={t("Open in new tab")} onclick={() => openTab(item.id)}><Icon paths={ICONS["external-link"]} /></IconButton>
     </div>
   </div>
 </Dialog>

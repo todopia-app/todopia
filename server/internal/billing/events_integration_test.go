@@ -29,7 +29,7 @@ import (
 // The fake catalog (TP_PADDLE_* in tests): obviously fake ids.
 var paidConfig = config.Billing{Env: "sandbox", APIKey: "pdl_sdbx_apikey_fake", WebhookSecret: "pdl_ntfset_fake",
 	ClientToken: "test_fake_client_token", PriceMonthly: "pri_monthly_fake", PriceYearly: "pri_yearly_fake", PriceYearPass: "pri_pass_fake",
-	LifetimeProduct: "pro_lifetime_fake", TrialDays: 14}
+	LifetimeProduct: "pro_lifetime_fake", PriceChill: "pri_chill_fake", TrialDays: 14}
 
 // paddleCall is one request the fake Paddle saw.
 type paddleCall struct {
@@ -45,7 +45,9 @@ type fakePaddle struct {
 	failCancels  int
 	cancelStatus int
 	customers    map[string]string
-	archived     map[string]bool // customer ids Paddle keeps archived
+	archived     map[string]bool   // customer ids Paddle keeps archived
+	emails       map[string]string // GET /customers/{id}: the addresses by customer id
+	failNext     map[string]int    // "METHOD /path" → how many more calls answer 500
 	created      int
 	txns         int // transactions created: the first has the fixture's id, later ones a suffix (Paddle never repeats)
 }
@@ -56,6 +58,11 @@ func (f *fakePaddle) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	_ = json.Unmarshal(raw, &c.body)
 	f.mu.Lock()
 	f.calls = append(f.calls, c)
+	broken := f.failNext[r.Method+" "+r.URL.Path] > 0
+	if broken {
+		f.failNext[r.Method+" "+r.URL.Path]--
+	}
+	address, hasAddress := f.emails[strings.TrimPrefix(r.URL.Path, "/customers/")]
 	fail := strings.HasSuffix(r.URL.Path, "/cancel") && f.failCancels > 0
 	if fail {
 		f.failCancels--
@@ -88,6 +95,10 @@ func (f *fakePaddle) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	f.mu.Unlock()
 	w.Header().Set("Content-Type", "application/json")
 	switch {
+	case broken:
+		w.WriteHeader(http.StatusInternalServerError)
+	case r.Method == http.MethodGet && hasAddress:
+		_, _ = w.Write([]byte(`{"data":{"email":"` + address + `"},"meta":{"request_id":"r"}}`))
 	case fail:
 		w.WriteHeader(status)
 		_, _ = w.Write([]byte(`{"error":{"type":"api_error","code":"refused","detail":"x"},"meta":{"request_id":"r"}}`))

@@ -38,7 +38,16 @@ type Meta struct {
 	Known string
 	// Tool is the tool's name; Summary the one-line summary shown with the action.
 	Tool, Summary string
+	// Titles are what a change that deletes for good (Final) deleted: it has no steps to take them from.
+	Titles []string
 }
+
+// ToolDeleteForever is the one tool whose change cannot be undone.
+const ToolDeleteForever = "delete_forever"
+
+// Final reports whether tool's changes are for good: they are recorded, so the person sees what an assistant deleted, without
+// steps, and never undone.
+func Final(tool string) bool { return tool == ToolDeleteForever }
 
 // recordKey is the context key of what a push is to the hook: one key, so a push is an action or an undo, never both
 // (the later of WithMeta and WithUndo wins), and a client's push costs one lookup.
@@ -46,13 +55,19 @@ type recordKey struct{}
 
 // record is a push's part in the log: the action it is (meta), or the action it undoes (undo set).
 type record struct {
-	meta Meta
+	meta *Meta
 	undo uuid.UUID
 }
 
 // WithMeta returns ctx carrying m: an Engine.Apply with it is recorded as m's action. It replaces an undo the context
 // carried (WithUndo).
 func WithMeta(ctx context.Context, m Meta) context.Context {
+	return context.WithValue(ctx, recordKey{}, record{meta: &m})
+}
+
+// WithMetaRef is WithMeta for a push whose mutations are made inside it (engine.ApplyFn): m is read when the push is
+// recorded, so its Summary may be written while they are made.
+func WithMetaRef(ctx context.Context, m *Meta) context.Context {
 	return context.WithValue(ctx, recordKey{}, record{meta: m})
 }
 

@@ -45,7 +45,7 @@ type TaskCodec struct{}
 
 var taskMask = maskRules{
 	allowed: set("list_id", "parent_task_id", "title", "description_md", "status", "priority", "sort_key",
-		"schedule_kind", "start_date", "end_date", "start_at", "end_at", "tz", "rrule", "repeat_mode", "exdates", "header_sort_key", "reminders", "cover", "goal_id", "goal_sort_key"),
+		"schedule_kind", "start_date", "end_date", "start_at", "end_at", "tz", "rrule", "repeat_mode", "exdates", "header_sort_key", "reminders", "cover", "goal_id", "goal_sort_key", "pinned"),
 	// created_at and completed_at are create-only: only the system actor may supply them, on a create
 	// (an import keeps the source's history, ADR 0037); Validate refuses a client's.
 	createOnly: set("created_at", "completed_at"),
@@ -127,7 +127,7 @@ func TaskFromDB(r q.Task) (task.Task, error) {
 		StartDate: goDatep(r.StartDate), EndDate: goDatep(r.EndDate),
 		StartAt: goTSp(r.StartAt), EndAt: goTSp(r.EndAt), TZ: r.Tz.String,
 		RRule: r.Rrule, RepeatMode: task.RepeatMode(r.RepeatMode), Exdates: goDates(r.Exdates), HeaderSortKey: r.HeaderSortKey, Reminders: rs,
-		Cover: cover, GoalID: goUUIDp(r.GoalID), GoalSortKey: r.GoalSortKey,
+		Cover: cover, GoalID: goUUIDp(r.GoalID), GoalSortKey: r.GoalSortKey, Pinned: r.Pinned,
 		CreatedAt: goTS(r.CreatedAt), UpdatedAt: goTS(r.UpdatedAt),
 		DeletedAt: goTSp(r.DeletedAt), TrashBatchID: goUUIDp(r.TrashBatchID),
 	}, nil
@@ -227,6 +227,8 @@ func (TaskCodec) Merge(cur Row, patch proto.Message, mask []string, ws, id uuid.
 			t.HeaderSortKey = p.GetHeaderSortKey()
 		case "goal_sort_key":
 			t.GoalSortKey = p.GetGoalSortKey()
+		case "pinned":
+			t.Pinned = p.GetPinned()
 		case "schedule_kind":
 			k, ok := scheduleKindFromPB(p.GetScheduleKind())
 			if !ok {
@@ -681,7 +683,7 @@ func (TaskCodec) WriteTo(ctx context.Context, qs *q.Queries, r Row, op planner.O
 			StartAt: pgTSp(t.StartAt), EndAt: pgTSp(t.EndAt), Tz: pgTextp(t.TZ),
 			CreatedAt: pgTS(t.CreatedAt), UpdatedAt: pgTS(t.UpdatedAt),
 			Rrule: t.RRule, RepeatMode: repeatModeDB(t.RepeatMode), Exdates: pgDates(t.Exdates), HeaderSortKey: t.HeaderSortKey, Reminders: rs,
-			Cover: cover, GoalID: pgUUIDp(t.GoalID), GoalSortKey: t.GoalSortKey,
+			Cover: cover, GoalID: pgUUIDp(t.GoalID), GoalSortKey: t.GoalSortKey, Pinned: t.Pinned,
 		})
 	} else {
 		err = qs.UpdateTask(ctx, q.UpdateTaskParams{
@@ -692,7 +694,7 @@ func (TaskCodec) WriteTo(ctx context.Context, qs *q.Queries, r Row, op planner.O
 			StartAt: pgTSp(t.StartAt), EndAt: pgTSp(t.EndAt), Tz: pgTextp(t.TZ),
 			UpdatedAt: pgTS(t.UpdatedAt), DeletedAt: pgTSp(t.DeletedAt), TrashBatchID: pgUUIDp(t.TrashBatchID),
 			Rrule: t.RRule, RepeatMode: repeatModeDB(t.RepeatMode), Exdates: pgDates(t.Exdates), HeaderSortKey: t.HeaderSortKey, Reminders: rs,
-			Cover: cover, GoalID: pgUUIDp(t.GoalID), GoalSortKey: t.GoalSortKey,
+			Cover: cover, GoalID: pgUUIDp(t.GoalID), GoalSortKey: t.GoalSortKey, Pinned: t.Pinned,
 		})
 	}
 	if err != nil {
@@ -1050,7 +1052,7 @@ func ToPBTask(t task.Task) (*pb.Task, error) {
 		CreatedAt: pbTSv(t.CreatedAt), UpdatedAt: pbTSv(t.UpdatedAt),
 		DeletedAt: pbTS(t.DeletedAt), TrashBatchId: pbUUIDp(t.TrashBatchID),
 		Rrule: t.RRule, RepeatMode: repeatModeToPB(t.RepeatMode), Exdates: dateStrings(t.Exdates), HeaderSortKey: t.HeaderSortKey,
-		Reminders: remindersToPB(t.Reminders), Cover: coverToPB(t.Cover), GoalId: pbUUIDp(t.GoalID), GoalSortKey: t.GoalSortKey,
+		Reminders: remindersToPB(t.Reminders), Cover: coverToPB(t.Cover), GoalId: pbUUIDp(t.GoalID), GoalSortKey: t.GoalSortKey, Pinned: t.Pinned,
 	}, nil
 }
 
@@ -1105,7 +1107,7 @@ func FromPBTask(m *pb.Task) (task.Task, error) {
 		return fail(fmt.Errorf("cover: %w", err))
 	}
 	t.Title, t.DescriptionMD, t.SortKey, t.TZ, t.RRule = m.GetTitle(), m.GetDescriptionMd(), m.GetSortKey(), m.GetTz(), m.GetRrule()
-	t.HeaderSortKey, t.GoalSortKey = m.GetHeaderSortKey(), m.GetGoalSortKey()
+	t.HeaderSortKey, t.GoalSortKey, t.Pinned = m.GetHeaderSortKey(), m.GetGoalSortKey(), m.GetPinned()
 	t.Priority = int(m.GetPriority())
 	if t.CompletedAt, err = goTSpb("completed_at", m.GetCompletedAt()); err != nil {
 		return fail(err)

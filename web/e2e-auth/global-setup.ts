@@ -54,6 +54,8 @@ export default async function setup(): Promise<() => Promise<void>> {
         TP_UNSPLASH_ACCESS_KEY: FAKE_UNSPLASH_KEY,
         TP_UNSPLASH_API_BASE: FAKE_UNSPLASH_ORIGIN,
         TP_METNO_BASE_URL: `${FAKE_METNO_ORIGIN}/weatherapi`,
+        // No test asks the real source of exchange rates (ADR 0099).
+        TP_RATES_URL: "off",
         // Calendar links (ADR 0084): read from the fake host, checked every second so a change arrives within a test.
         TP_CALENDAR_TOKEN_KEY: `k1:${Buffer.alloc(32, 7).toString("base64")}`,
         TP_CALENDAR_LINK_BASE: FAKE_CALENDARS_ORIGIN,

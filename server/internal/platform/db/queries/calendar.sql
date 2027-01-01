@@ -179,13 +179,13 @@ UPDATE calendar_account_secret SET last_attempt_at = @at WHERE account_id = @acc
 LISTEN tp_calendar_jobs;
 
 -- name: ClaimCalendarJobs :many
--- A workspace without access (its entitlement's access_until at or before @now, billing spec §5.3) has its jobs left
--- due and unclaimed: they run at the first pass after payment.
+-- A workspace without the full version (its entitlement's access_until or full_until at or before @now, billing spec §5.3,
+-- ADR 0110) has its jobs left due and unclaimed: they run at the first pass after payment.
 WITH picked AS MATERIALIZED (
     SELECT c.target_id, c.kind FROM calendar_job c
     WHERE c.due_at <= @now::timestamptz AND (c.claimed_until IS NULL OR c.claimed_until < @now::timestamptz)
       AND NOT EXISTS (SELECT 1 FROM entitlement e WHERE e.workspace_id = c.workspace_id
-                      AND e.access_until IS NOT NULL AND e.access_until <= @now::timestamptz)
+                      AND (e.access_until <= @now::timestamptz OR e.full_until <= @now::timestamptz))
     ORDER BY c.due_at
     LIMIT @batch::int
     FOR UPDATE SKIP LOCKED
@@ -206,16 +206,16 @@ WHERE target_id = @target_id::uuid AND kind = @kind::text AND lease_token = @lea
 DELETE FROM calendar_job WHERE target_id = @target_id AND kind = @kind;
 
 -- name: NextCalendarJobWake :one
--- The jobs of a workspace without access at @now are left out of both halves, as ClaimCalendarJobs leaves them: a
+-- The jobs of a workspace without the full version at @now are left out of both halves, as ClaimCalendarJobs leaves them: a
 -- due job, or a lease left behind (a finish that failed) and run out, that the loop never claims would wake it at
 -- once forever. A payment wakes it by MaxSleep at the latest.
 SELECT LEAST(
     (SELECT min(c.due_at) FROM calendar_job c WHERE c.claimed_until IS NULL
         AND NOT EXISTS (SELECT 1 FROM entitlement e WHERE e.workspace_id = c.workspace_id
-                        AND e.access_until IS NOT NULL AND e.access_until <= @now::timestamptz)),
+                        AND (e.access_until <= @now::timestamptz OR e.full_until <= @now::timestamptz))),
     (SELECT min(c.claimed_until) FROM calendar_job c WHERE c.claimed_until IS NOT NULL
         AND NOT EXISTS (SELECT 1 FROM entitlement e WHERE e.workspace_id = c.workspace_id
-                        AND e.access_until IS NOT NULL AND e.access_until <= @now::timestamptz)))::timestamptz;
+                        AND (e.access_until <= @now::timestamptz OR e.full_until <= @now::timestamptz))))::timestamptz;
 
 -- name: MakeCalendarJobsDue :execrows
 -- An account's list and events jobs due now (a device came back after a while).

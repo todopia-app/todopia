@@ -8,6 +8,7 @@ import {
   type ExternalEvent,
   type Goal,
   type GoalCheckin,
+  type LifeRecord,
   type List,
   type Tag,
   type Task,
@@ -441,13 +442,18 @@ const repeatKey = (t: Task): string | readonly string[] => (t.rrule !== "" ? "1"
 const scheduledIn = (t: Task): string | readonly string[] =>
   t.scheduleKind === ScheduleKind.ALL_DAY || t.scheduleKind === ScheduleKind.TIMED ? t.listId : EMPTY;
 
+/** The `goal` index (ADR 0100): a step under its goal, trashed and done rows included; a task of no goal nowhere. */
+const goalOf = (t: Task): string | readonly string[] => (t.goalId !== "" ? t.goalId : EMPTY);
+
 export const listStore = () => new EntityStore<List>({ parent: (l) => l.parentId, batch: trashBatch });
 export const taskStore = () =>
-  new EntityStore<Task>({ list: (t) => t.listId, parent: (t) => t.parentTaskId, day: dayBuckets, batch: trashBatch, repeat: repeatKey, scheduled: scheduledIn });
+  new EntityStore<Task>({ list: (t) => t.listId, parent: (t) => t.parentTaskId, day: dayBuckets, batch: trashBatch, repeat: repeatKey, scheduled: scheduledIn, goal: goalOf });
 export const tagStore = () => new EntityStore<Tag>({ batch: trashBatch });
 export const goalStore = () => new EntityStore<Goal>({ batch: trashBatch });
 // A check-in under its goal and, trashed with its goal, under the goal's batch (`inBatch`: the trash counts them).
 export const goalCheckinStore = () => new EntityStore<GoalCheckin>({ goal: (c) => c.goalId, batch: trashBatch });
+/** The life pages' records (ADR 0096), under their collection. */
+export const lifeRecordStore = () => new EntityStore<LifeRecord>({ collection: (r) => r.collection });
 export const taskTagStore = () => new EntityStore<TaskTag>({ task: (l) => l.taskId, tag: (l) => l.tagId });
 export const settingsStore = () => new EntityStore<UserSettings>({ user: (s) => s.userId });
 export const attachmentStore = () => new EntityStore<Attachment>({ task: (a) => a.taskId });

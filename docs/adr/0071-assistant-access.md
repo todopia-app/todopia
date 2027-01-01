@@ -1,6 +1,7 @@
 # ADR 0071 — Assistant access: OAuth grants, a credential separate from sessions
 
-- **Status:** Accepted (owner approved the AI assistants spec 2026-12-13).
+- **Status:** Accepted (owner approved the AI assistants spec 2026-12-13). What an Allow also answers and what a grant can reach:
+  [ADR 0103](0103-assistants-do-everything.md).
 - **Context:** [AI assistants spec](../specs/2026-12-13-ai-assistants-design.md) §3 and §1.2 ("One connection per
   what"). Sits beside [ADR 0044](0044-native-sessions.md) (native bearer sessions), which it leaves
   unchanged.

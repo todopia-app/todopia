@@ -34,6 +34,8 @@ connected; todopia accepted in Anthropic's and OpenAI's directories.
      from Settings for 30 days.
   5. The person sees which assistants are connected and disconnects any of them in one click.
   6. A public page `todopia.app/ai` that explains it in plain words and carries the same setup steps.
+- **Since 2027-01-01 ([ADR 0103](../adr/0103-assistants-do-everything.md)) an assistant does what the person can, but for what would widen its own
+  access.** Where the non-goals, the anti-goals and §2 below say less, the ADR and its inventory hold.
 - **Non-goals (this version):** a public REST API or personal API keys (the tools layer is the seam a REST API or an
   `Authorization: Bearer <key>` fallback would sit on later); a CLI; an assistant changing preferences, themes,
   the account, the password, sign-in methods or billing; uploading attachments or choosing covers; connecting or
@@ -138,6 +140,7 @@ up there first (the existing auth screens, returning to the route). Then:
 > claude.ai
 >
 > | View tasks, lists, tags & calendar — *Always* |
+> | Money — [checkbox] · Journal — [checkbox] (ADR 0103) |
 > | Create and edit tasks / Every change can be undone in Settings — [switch, on] |
 >
 > [Cancel]  [Allow]
@@ -201,19 +204,25 @@ capabilities and keeps the set small (assistants choose better among few tools):
 | `manage_tags` | write | Create, rename, recolour; deleting a tag is destructive. |
 | `get_goals` | read | The person's goals: the number each is at, its target, deadline and milestones, and how many tasks are its steps (2026-12-20). |
 | `manage_goals` | write | Create and change goals: title, start, target, unit, prefix, deadline, milestones, colour (2026-12-20). |
-| `undo_change` | write | Undo one of this assistant's recent changes by its id (each write's result carries its id), so "undo that" works in the chat. |
+| `undo_change` | write | Undo one assistant's change of the last 30 days by its id (each write's result carries its id), so "undo that" works in the chat. |
+| `get_changes` | read | What assistants changed in the last 30 days, with the ids `undo_change` takes (2027-01-01, as all below). |
+| `delete_forever` | write, destructive | Batches in Trash, or all of it, for good: only with `confirm`, after the person's yes; recorded, never undone. |
+| `get_settings`, `update_settings` | read, write | The preferences kept with the account, a closed list; and what only the person can do, with where. |
+| `find_cover_photos`, `set_covers` | read, write | Unsplash's photos for words the person gave; the cover of a task or a list, its focus, removal. |
+| `read_attachment`, `manage_attachments` | read, write | The words of a text file; files added from a link, text or small data (10 MB), and taken off. |
+| `update_calendars` | write | Show, hide, colour or rename a connected calendar the person names; no answer names one. |
+| `get_weather` | read | The forecast for the person's city or another. |
 
 **Goals (the owner, 2026-12-20: an assistant that cannot set a goal is a hole in the product).** "I want to open my own
 online shop, break it into small steps" is two calls: `manage_goals` makes the goal, then `create_tasks` its steps, each a
 task with a date and `goal` (the goal's id or title; `update_tasks` takes it too, an empty one unlinks), the parts of a step as
 subtasks. A goal is a number by the goals spec, so the tool tells the assistant to agree on a measurable one when the person
 named none. Each call is one change, undone on its own: a created goal goes to Trash — its tasks stay, as in the app — unless
-the person has logged a number on it since (then it is kept, ruling R50: the number would go with it). Not in this version:
-logging a number on a goal, reordering goals, a list's default goal, moving a goal to Trash other than by undoing its
-creation; the person does these in the app.
+the person has logged a number on it since (then it is kept, ruling R50: the number would go with it). Since 2027-01-01 it
+also logs numbers, orders and pins goals, sets a list's goal and moves a goal to Trash.
 
-Out of reach, whatever the scope: Delete forever, Empty trash, imports and their undo, settings, account, password,
-sign-in methods, sessions, billing, attachments' content and uploads, covers, external calendar connections.
+Out of reach, whatever the scope: what assistants see of Money and the Journal, imports and their undo, account, password,
+sign-in methods, sessions, billing, external calendar connections, their events and names.
 
 **Time zone (the agent's call).** Most web accounts have no `user_settings.timezone` (the web writes it only with
 notifications on, ADR 0018). Every tool resolves the zone in this order: an IANA zone the call passes (`zone`),

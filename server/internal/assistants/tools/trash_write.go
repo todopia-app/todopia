@@ -12,6 +12,7 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
+	"todopia/server/internal/planner/goal"
 	"todopia/server/internal/planner/list"
 	"todopia/server/internal/planner/repeat"
 	"todopia/server/internal/planner/task"
@@ -27,10 +28,15 @@ const (
 	toolRestore     = "restore_from_trash"
 )
 
+// trashKinds are what goes to Trash, as the tools and AssistantTrashRoots call it.
+var trashKinds = map[string]pb.EntityKind{"task": pb.EntityKind_ENTITY_KIND_TASK, "list": pb.EntityKind_ENTITY_KIND_LIST, "tag": pb.EntityKind_ENTITY_KIND_TAG,
+	"goal": pb.EntityKind_ENTITY_KIND_GOAL}
+
 // TrashIn is move_to_trash's input.
 type TrashIn struct {
 	Tasks   []string `json:"tasks,omitempty" jsonschema:"The ids of tasks to move to Trash, each with its subtasks (find_tasks, get_agenda and get_task give them). A repeating task goes whole, with every occurrence."`
 	Lists   []string `json:"lists,omitempty" jsonschema:"Lists to move to Trash, by id or name (get_lists), each with the lists and tasks in it. Not the Inbox."`
+	Goals   []string `json:"goals,omitempty" jsonschema:"Goals to move to Trash, by id or title (get_goals), each with the numbers logged on it. Its tasks stay."`
 	Summary string   `json:"summary,omitempty" jsonschema:"The change in one line of at most 120 characters, as the person will see it in todopia (Cleared out the old project); Moved N items to Trash when absent."`
 }
 
@@ -42,7 +48,7 @@ type RestoreIn struct {
 
 func addMoveToTrash(s *mcp.Server, t *toolset) {
 	add(s, t, writeTool(toolMoveToTrash, "Move to Trash",
-		"Moves tasks (each with its subtasks) and lists (each with the lists and tasks in it) to the person's Trash in one "+
+		"Moves tasks (each with its subtasks), lists (each with the lists and tasks in it) and goals to the person's Trash in one "+
 			"change the person can undo, up to 50 at once; nothing is deleted for good: Trash keeps them 30 days and "+
 			toolRestore+" brings them back. A repeating task goes whole, with every occurrence. The Inbox cannot go to "+
 			"Trash. The whole call is checked first: a problem with any item changes nothing and names it. Answers each "+
@@ -59,7 +65,7 @@ func addRestoreFromTrash(s *mcp.Server, t *toolset) {
 
 var (
 	// errNoTrash answers a move_to_trash call without an item.
-	errNoTrash error = &refusal{msg: "Give at least one task or list to move to Trash."}
+	errNoTrash error = &refusal{msg: "Give at least one task, list or goal to move to Trash."}
 	// errNoBatch answers a batch that is not in the workspace's Trash: unknown, another account's, restored already or
 	// corrupt (several roots: get_trash leaves it out, as the app does).
 	errNoBatch error = &refusal{msg: "No batch in Trash has that id: get_trash lists them."}
@@ -72,6 +78,7 @@ type trashItem struct {
 	// chain is a task's row and its ancestors, nearest first; l a list's row.
 	chain []task.Task
 	l     *list.List
+	g     *goal.Goal
 	// root is the named task or list it goes to Trash with: itself, or one above it.
 	root uuid.UUID
 }
@@ -82,6 +89,9 @@ func (it trashItem) out(batch string) ItemOut {
 		o.Batch = batch
 		return o
 	}
+	if it.g != nil {
+		return ItemOut{Kind: "goal", ID: it.id.String(), Name: it.g.Title, Color: it.g.Color, Batch: batch}
+	}
 	return ItemOut{Kind: "task", ID: it.id.String(), Name: it.chain[0].Title, Batch: batch}
 }
 
@@ -90,12 +100,12 @@ func (it trashItem) out(batch string) ItemOut {
 // another named one (a subtask, a sublist, a task of a named list or of a list in it) is no root: it goes in that
 // one's batch, as one batch has one root for its restore (ADR 0016).
 func (t *toolset) moveToTrash(ctx context.Context, c Caller, in TrashIn) (ChangeOut, error) {
-	n := len(in.Tasks) + len(in.Lists)
+	n := len(in.Tasks) + len(in.Lists) + len(in.Goals)
 	if n == 0 {
 		return ChangeOut{}, errNoTrash
 	}
 	if n > maxOrganize {
-		return ChangeOut{}, &refusal{msg: fmt.Sprintf("At most %d tasks and lists in one call; this one has %d: send them in parts.", maxOrganize, n)}
+		return ChangeOut{}, &refusal{msg: fmt.Sprintf("At most %d tasks, lists and goals in one call; this one has %d: send them in parts.", maxOrganize, n)}
 	}
 	summary, err := readSummary(in.Summary)
 	if err != nil {
@@ -163,6 +173,27 @@ func (t *toolset) moveToTrash(ctx context.Context, c Caller, in TrashIn) (Change
 		}
 	}
 
+	if len(in.Goals) > 0 {
+		goals, err := t.readGoals(ctx, c.WorkspaceID)
+		if err != nil {
+			return ChangeOut{}, fmt.Errorf("%s: %w", toolMoveToTrash, err)
+		}
+		for i, arg := range in.Goals {
+			g, err := goals.find(arg)
+			label := numbered("Goal", i, "")
+			if g != nil {
+				label = numbered("Goal", i, g.Title)
+			}
+			if err != nil {
+				return ChangeOut{}, itemRefusal(toolMoveToTrash, label, err)
+			}
+			if !named[g.ID] {
+				named[g.ID] = true
+				items = append(items, trashItem{kind: "goal", label: label, id: g.ID, g: g, root: g.ID})
+			}
+		}
+	}
+
 	// The topmost named list at or above list id (uuid.Nil: none).
 	topList := func(id uuid.UUID) uuid.UUID {
 		var top uuid.UUID
@@ -178,6 +209,9 @@ func (t *toolset) moveToTrash(ctx context.Context, c Caller, in TrashIn) (Change
 	}
 	for i := range items {
 		it := &items[i]
+		if it.g != nil {
+			continue
+		}
 		if it.l != nil {
 			it.root = topList(it.id)
 			continue
@@ -194,7 +228,7 @@ func (t *toolset) moveToTrash(ctx context.Context, c Caller, in TrashIn) (Change
 	}
 	at := map[uuid.UUID]int{}
 	var muts []*pb.Mutation
-	for _, kind := range []string{"task", "list"} {
+	for _, kind := range []string{"task", "list", "goal"} {
 		for _, it := range items {
 			if it.kind != kind || it.root != it.id {
 				continue
@@ -203,12 +237,8 @@ func (t *toolset) moveToTrash(ctx context.Context, c Caller, in TrashIn) (Change
 			if err != nil {
 				return ChangeOut{}, fmt.Errorf("%s: batch id: %w", toolMoveToTrash, err)
 			}
-			e := pb.EntityKind_ENTITY_KIND_TASK
-			if kind == "list" {
-				e = pb.EntityKind_ENTITY_KIND_LIST
-			}
 			at[it.id] = len(muts)
-			muts = append(muts, &pb.Mutation{Entity: e, Id: it.id.String(), Op: pb.Op_OP_DELETE, TrashBatchId: batch.String()})
+			muts = append(muts, &pb.Mutation{Entity: trashKinds[kind], Id: it.id.String(), Op: pb.Op_OP_DELETE, TrashBatchId: batch.String()})
 		}
 	}
 	if summary == "" {
@@ -273,9 +303,7 @@ func (t *toolset) restoreFromTrash(ctx context.Context, c Caller, in RestoreIn) 
 			clip(root.Title), clip(root.Container))}
 	}
 	id := uuid.UUID(root.ID.Bytes)
-	kinds := map[string]pb.EntityKind{"task": pb.EntityKind_ENTITY_KIND_TASK, "list": pb.EntityKind_ENTITY_KIND_LIST, "tag": pb.EntityKind_ENTITY_KIND_TAG,
-		"goal": pb.EntityKind_ENTITY_KIND_GOAL}
-	muts := []*pb.Mutation{{Entity: kinds[root.Kind], Id: id.String(), Op: pb.Op_OP_RESTORE, TrashBatchId: batch.String()}}
+	muts := []*pb.Mutation{{Entity: trashKinds[root.Kind], Id: id.String(), Op: pb.Op_OP_RESTORE, TrashBatchId: batch.String()}}
 	parts := []part{{item: 0}}
 	if root.Kind == "task" {
 		edits, whats, err := t.restoreEdits(ctx, c.WorkspaceID, id, batch)

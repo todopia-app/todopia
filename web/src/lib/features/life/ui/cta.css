@@ -1,0 +1,11 @@
+/*
+ * The button that sells, on the landing and in the planner: the one place for its colours. Import this file and use
+ * the names; never write the colours a second time. Golden enamel goes from `light` over `bg` to `deep`.
+ */
+:root {
+  --cta-bg: #ffc928;
+  --cta-light: #ffdd62;
+  --cta-deep: #fab60f;
+  --cta-ink: #1d3142;
+  --cta-glow: rgb(214 128 0 / 0.55);
+}

@@ -1,7 +1,7 @@
 # assistants
 
 - **What:** the AI assistants' work on a person's plan (spec `docs/specs/2026-12-13-ai-assistants-design.md` §2,
-  §4–§5, ADR 0071, ADR 0072): the tools an assistant calls (`assistants/tools`) and the action log its changes are
+  §4–§5, ADR 0071, ADR 0072, ADR 0103: what they can do and what stays the person's, with the inventory): the tools an assistant calls (`assistants/tools`) and the action log its changes are
   undone from (`assistants/actions`). The access itself (grants, tokens) is `identity/grant`; the HTTP side
   `api/mcpapi`.
 - **Layer:** 5, beside notify, imports, calendars, billing and growth.
@@ -14,6 +14,10 @@
     `engine.MaxMutations`): a change's made by `tools`' `push` alone (`write.go`: the action id, the `client_mut_id`s,
     the payment refusal), after the whole call was validated; an undo's by `actions.Undo` (undo_change and the
     settings section alike), or none when it has nothing to send.
+  - A life record is changed through `Engine.ApplyFn` (`tools`' `writeLife`, `actions.WithMetaRef`): read, changed and written under the
+    workspace lock. Money and the Journal are closed unless the person's `assistants_money` / `assistants_journal` says otherwise, checked at
+    the call's beginning and again in the push (ADR 0101). No tool and no undo writes those two settings (ADR 0103): the consent page and
+    Settings do.
   - What the tools create gets ids the tools mint as a client does (UUIDv7; a `task_tag` the UUIDv5 of its pair):
     root invariant 5's exception.
 - **Packages:** `assistants/tools` (the MCP tool server; its own [AGENTS.md](tools/AGENTS.md)), `assistants/actions`.
@@ -51,7 +55,7 @@
     (`TestHookWritesNothingWhenPushRollsBack`); a rejected mutation emits no change, so no step
     (`TestHookSkipsRejectedMutations`); a push whose every mutation is refused changed nothing and is no action.
   - A recorded push without its action id, actor or clock, or with a mutation that changed rows but has no step (a
-    batch purge, which no tool sends — checked per `client_mut_id`, so a step of another mutation of the push does not
+    batch purge — `delete_forever` alone sends one, `Final`: recorded with the `Meta.Titles` of what it deleted and no steps — checked per `client_mut_id`, so a step of another mutation of the push does not
     cover it), is an error and rolls the push back: no assistant change goes unrecorded
     (`TestHookRefusesAPushWithoutSteps`, `TestHookRefusesAMutationWithoutSteps`).
   - The row outlives its grant: `grant_id` goes NULL (a hosted assistant's reconnect replaces its grant) and
@@ -60,12 +64,9 @@
     (`TestActionOutlivesItsGrant`).
 - **Undo (`undo.go`, `inverse.go`, `groups.go`, `normalize.go`):** `Undo(ctx, db, e Applier, now, user, id, only Only) (Outcome,
   error)` — `Applier` is `tools.Applier`'s method set (this package cannot import tools); `now` the engine's clock;
-  `Only{}` any of the account's actions (Settings), `Only{ClientID, Known}` that client's and, with a known assistant's
-  key, any client's that recorded the same `known` (a hosted assistant: every connection, its reconnects included — a
-  vendor may register a new client on each, ruling R51; `TestUndoOnlyKnownAssistant`), `Only{ClientID, GrantID}` only
-  that connection's (an assistant on a computer;
-  an action whose grant is gone, `grant_id` NULL, is then undone from Settings only). Refusals, nothing changed:
-  `ErrNotYours` (unknown, another account's, outside `Only`), `ErrAlreadyUndone`, `ErrTooOld` (`Window`, 30 days from
+  `Only{}` any of the account's actions, whichever assistant made it (Settings and `undo_change` alike, ADR 0103);
+  `Only{Allow}` unless `Allow` refuses it (a closed page's). Refusals, nothing changed:
+  `ErrNotYours` (unknown, another account's), `ErrFinal` (the tool deletes for good: `Final`), `ErrAlreadyUndone`, `ErrTooOld` (`Window`, 30 days from
   `created_at`), `ErrPaymentRequired` (the engine's gate refused the push: the action stays undoable), `ErrTooLarge`
   (an inverse over `engine.MaxMutations`, refused whole — never applied in part; no tool records one, every step's
   inverse being at most one mutation), `ErrRefused` (a `*RefusedError`: the engine refused every mutation of the
@@ -176,3 +177,25 @@
   - Recording adds one statement to a push (`TestRecordedApplyWork`).
   - Kept 30 days (spec §4, `Window`: an older action is refused `ErrTooOld`) — pruning by `worker prune` is not wired
     yet — and deleted with the account (cascade from `app_user` and `workspace`).
+
+### Life records (`actions/life.go`, ADR 0101)
+
+- A record is counted by its name (collection/key), however many rows it has; `doc/progress` and `heat` are settled on the way and never
+  counted. `readCurrent` reads every row of the names: the one that counts may be another than the action wrote.
+- **Changed:** groups of top-level fields (`lifeGroup`: a habit's progress, an expense's sum and account, a book's place, a mood; a document and a
+  move of money are whole) go back while they hold what the action wrote, compared by value (`revertRecord`, `TestRevertRecord`). Another row that
+  counts now → kept: an UPDATE would put this one over it.
+- **Removed:** made again with its id, the row that counted alone, unless something stands under the name.
+- **Made:** PURGED only while it says what was written, its place in the list aside (`sameRecord`); else kept, for there is no trash.
+- `Only.Allow` lets `undo_change` refuse an action on a closed page after it is known to be the caller's. Settings' undo has none.
+- Titles: `planner/life.Title`; of a journal page only its day.
+
+### Settings, check-ins, calendars, files (ADR 0103)
+
+- `user_settings`, `external_calendar` and `goal_checkin` go back by `Groups` too; the first two have no Trash, so their row is live while it
+  is there. `Changed(kind, before, after)` gives a tool the patch and mask of whole groups, so it writes nothing an undo could not put
+  back. The fields in no group are listed in `TestGroupsCoverEveryField` (`notUndone`) with why.
+- **A goal's number** (`checkin`): made → PURGED while it says what was written; removed → made again with its id while the goal is live;
+  it counts for its goal, and with a goal the action made it goes along (`AssistantUndoGoalHolding` leaves the action's own out).
+- **A file** is no item and has no inverse: the description that showed it goes back, and the file is collected (ADR 0022).
+- No title of a connected calendar is recorded: a list of changes would tell an assistant its name.

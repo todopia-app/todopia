@@ -90,6 +90,9 @@ func (c *simClient) bootstrap(ctx context.Context, eng *engine.Engine) error {
 	for _, x := range snap.GoalCheckins {
 		c.confirmed[x.Id] = x
 	}
+	for _, r := range snap.LifeRecords {
+		c.confirmed[r.Id] = r
+	}
 	c.cursor = snap.SyncId
 	return nil
 }
@@ -188,6 +191,8 @@ func (c *simClient) pull(ctx context.Context, eng *engine.Engine, limit int) (mo
 			c.confirmed[ch.EntityId] = r.Goal
 		case *pb.Change_GoalCheckin:
 			c.confirmed[ch.EntityId] = r.GoalCheckin
+		case *pb.Change_LifeRecord:
+			c.confirmed[ch.EntityId] = r.LifeRecord
 		default:
 			return false, errors.New("change without a row")
 		}
@@ -228,6 +233,8 @@ func patchOf(m *pb.Mutation) proto.Message {
 		return p.Goal
 	case *pb.Mutation_GoalCheckin:
 		return p.GoalCheckin
+	case *pb.Mutation_LifeRecord:
+		return p.LifeRecord
 	}
 	return nil
 }
@@ -255,6 +262,8 @@ func (c *simClient) applyPending(rows map[string]proto.Message, m *pb.Mutation) 
 			row = &pb.Goal{Id: m.Id, WorkspaceId: c.ws.String()}
 		case pb.EntityKind_ENTITY_KIND_GOAL_CHECKIN:
 			row = &pb.GoalCheckin{Id: m.Id, WorkspaceId: c.ws.String()}
+		case pb.EntityKind_ENTITY_KIND_LIFE_RECORD:
+			row = &pb.LifeRecord{Id: m.Id, WorkspaceId: c.ws.String()}
 		default:
 			return
 		}

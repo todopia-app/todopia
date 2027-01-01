@@ -2,6 +2,7 @@ import { Extension, type Editor, type JSONContent, type Range } from "@tiptap/co
 import { createTable, Table, TableCell, TableHeader, TableRow } from "@tiptap/extension-table";
 import { TextSelection, type Transaction } from "@tiptap/pm/state";
 import { findTable, selectedRect } from "@tiptap/pm/tables";
+import { t, tk } from "../../core/i18n";
 import type { Block } from "./slash";
 import { editTable, GfmTableView, TableControls, type Axis, type Op } from "./table-controls";
 import { tableMarkdown, type Align } from "./table-markdown";
@@ -200,11 +201,11 @@ const onCaret = (axis: Axis, op: Op) => (editor: Editor, range: Range) => {
  * have the same actions (`editTable`, `table-controls.ts`).
  */
 export const TABLE_BLOCKS: readonly Block[] = [
-  { id: "row-above", label: "Add row above", keywords: ["insert"], apply: onCaret("row", "before") },
-  { id: "row-below", label: "Add row below", keywords: ["insert"], apply: onCaret("row", "after") },
-  { id: "col-left", label: "Add column left", keywords: ["insert"], apply: onCaret("col", "before") },
-  { id: "col-right", label: "Add column right", keywords: ["insert"], apply: onCaret("col", "after") },
-  { id: "row-delete", label: "Delete row", keywords: ["remove"], apply: onCaret("row", "delete") },
-  { id: "col-delete", label: "Delete column", keywords: ["remove"], apply: onCaret("col", "delete") },
-  { id: "table-delete", label: "Delete table", keywords: ["remove"], apply: onCaret("row", "table") },
+  { id: "row-above", label: t("Add row above"), keywords: tk("insert"), apply: onCaret("row", "before") },
+  { id: "row-below", label: t("Add row below"), keywords: tk("insert"), apply: onCaret("row", "after") },
+  { id: "col-left", label: t("Add column left"), keywords: tk("insert"), apply: onCaret("col", "before") },
+  { id: "col-right", label: t("Add column right"), keywords: tk("insert"), apply: onCaret("col", "after") },
+  { id: "row-delete", label: t("Delete row"), keywords: tk("remove"), apply: onCaret("row", "delete") },
+  { id: "col-delete", label: t("Delete column"), keywords: tk("remove"), apply: onCaret("col", "delete") },
+  { id: "table-delete", label: t("Delete table"), keywords: tk("remove"), apply: onCaret("row", "table") },
 ];

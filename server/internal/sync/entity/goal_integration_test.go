@@ -254,3 +254,32 @@ func TestGoalExpiredTrashPurge(t *testing.T) {
 		t.Fatalf("goals left: %v", snap)
 	}
 }
+
+// A goal turned from a number to its steps (ADR 0100): its numbers and check-ins stay, a new check-in is refused, its done
+// steps are sent again as they are (a device may hold the old ones in its archive only).
+func TestGoalTurnsToSteps(t *testing.T) {
+	e := newAttEnv(t)
+	g := e.mkLiveGoal()
+	e.ack(e.apply(checkinCreate(uuid.Must(uuid.NewV7()), g, "2026-11-10", 5))[0])
+	e.ack(e.apply(taskUpdate(e.task, &pb.Task{GoalId: g.String(), Status: pb.TaskStatus_TASK_STATUS_DONE}, "goal_id", "status"))[0])
+	was, before := e.snapTask(e.task), e.snapshotGoals()[0]
+	measure := func(m pb.GoalMeasure) *pb.Mutation {
+		return &pb.Mutation{ClientMutId: uuid.NewString(), Entity: kindGoal, Id: g.String(), Op: pb.Op_OP_UPDATE,
+			Mask: &fieldmaskpb.FieldMask{Paths: []string{"measure"}}, Patch: &pb.Mutation_Goal{Goal: &pb.Goal{Measure: m}}}
+	}
+	since := e.snapshot().SyncId
+	e.now = e.now.Add(time.Minute)
+	e.ack(e.apply(measure(pb.GoalMeasure_GOAL_MEASURE_STEPS))[0])
+	chs := e.changes(since)
+	if len(chs) != 2 || chs[0].GetGoal().GetMeasure() != pb.GoalMeasure_GOAL_MEASURE_STEPS ||
+		chs[1].Op != pb.Op_OP_UPDATE || !proto.Equal(chs[1].GetTask(), was) {
+		t.Fatalf("changes %v, want the goal and its done step as it was", chs)
+	}
+	after := e.snapshotGoals()[0]
+	if after.StartValue != before.StartValue || after.TargetValue != before.TargetValue || len(e.snapshot().GoalCheckins) != 1 {
+		t.Fatalf("the numbers did not stay: %v", after)
+	}
+	e.reject(e.apply(checkinCreate(uuid.Must(uuid.NewV7()), g, "2026-11-18", 7))[0], pb.RejectCode_REJECT_CODE_INVALID)
+	e.ack(e.apply(measure(pb.GoalMeasure_GOAL_MEASURE_UNSPECIFIED))[0])
+	e.ack(e.apply(checkinCreate(uuid.Must(uuid.NewV7()), g, "2026-11-18", 7))[0])
+}

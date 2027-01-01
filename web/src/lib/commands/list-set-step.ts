@@ -1,3 +1,4 @@
+import { t, tn } from "../core/i18n";
 import type { List } from "../core/pb/todopia/sync/v1/entities_pb";
 import type { Mutation } from "../core/pb/todopia/sync/v1/sync_pb";
 import { liveLists, moveList, trashList } from "../model/list";
@@ -13,12 +14,9 @@ import type { CommandContext, CommandResult, EffectOutcome } from "./types";
 
 const cancelled: EffectOutcome = { ok: false, error: "cancelled" };
 
-/** "1 list", "3 lists". */
-const lists = (n: number) => `${n} ${n === 1 ? "list" : "lists"}`;
-
 /** `list.trash {ids}`'s step: the DELETEs of `top` (the command's topmost lists) with one notice, "3 lists deleted" (Undo restores them all). */
 export function trashSet(ctx: CommandContext, top: readonly List[], selected: number): CommandResult {
-  ctx.ui.notify({ message: `${lists(selected)} deleted`, action: { label: "Undo", command: "app.undo" } });
+  ctx.ui.notify({ message: tn(selected, "{n} list deleted", "{n} lists deleted"), action: { label: t("Undo"), command: "app.undo" } });
   return { kind: "data", mutations: top.map(trashList) };
 }
 

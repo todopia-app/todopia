@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { Commands } from "../../commands";
+  import { t } from "../../core/i18n";
   import type { AddTarget } from "../../model/sidebar";
   import { Icon } from "../../ui";
   import { taskIndent, taskInset } from "../../widgets";
@@ -31,7 +32,7 @@
   onclick={() => commands.run("task.new", { group })}
 >
   <Icon name="plus" size={14} />
-  <span class="label">Add task</span>
+  <span class="label">{t("Add task")}</span>
 </button>
 
 <style>

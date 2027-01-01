@@ -12,7 +12,7 @@ import { list, mut, tag, task, taskTag, ts } from "../../../test/sync-fixtures";
 // M5a (ADR 0016, spec §9): the trash in the snapshot, batch RESTORE / PURGE over the whole batch,
 // the visible batch index.
 
-const SHAPE = "attachment,calendar_account,entitlement,external_calendar,external_event,goal,goal_checkin,list,tag,task,task_tag,user_settings+trash";
+const SHAPE = "attachment,calendar_account,entitlement,external_calendar,external_event,goal,goal_checkin,life_record,list,tag,task,task_tag,user_settings+trash";
 
 let env: Env | undefined;
 

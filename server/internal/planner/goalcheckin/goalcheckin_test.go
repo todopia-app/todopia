@@ -63,6 +63,7 @@ func TestCheckinValidateFields(t *testing.T) {
 		{"source unspecified", func(c *goalcheckin.Checkin, _ *goalcheckin.Facts) { c.Source = 0 }, invalid},
 		{"unknown source", func(c *goalcheckin.Checkin, _ *goalcheckin.Facts) { c.Source = 2 }, invalid},
 		{"goal not found", func(_ *goalcheckin.Checkin, f *goalcheckin.Facts) { *f = goalcheckin.Facts{ClientToday: today} }, invalid},
+		{"goal measured by its steps", func(_ *goalcheckin.Checkin, f *goalcheckin.Facts) { f.GoalBySteps = true }, invalid},
 		{"goal trashed", func(_ *goalcheckin.Checkin, f *goalcheckin.Facts) { f.GoalLive = false }, invalid},
 		{"goal of another workspace", func(_ *goalcheckin.Checkin, f *goalcheckin.Facts) { f.GoalSameWS = false }, invalid},
 	}

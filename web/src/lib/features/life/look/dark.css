@@ -1,0 +1,318 @@
+/*
+ * Default Dark: Chill Planner's world after sunset. todopia's neutral graphite stays; what is a picture glows softly, as
+ * the windows of the cabin do: lamplight, moss, slate water, walnut.
+ */
+:root[data-theme="dark"] :is(.life, .pp) {
+  --cell-share: 80%;
+  --life-page: radial-gradient(1100px 560px at 84% -10%, #232524, transparent 72%), var(--background);
+  --lamp: #f6cf8e;
+  --lamp-ink: #2b2013;
+  --edge: rgb(255 255 255 / 0.07);
+}
+:root[data-theme="dark"] .life {
+  --nav-lit-ink: #191919;
+  --nav-today: #eda5bd;
+  --nav-calendar: #93b6e6;
+  --nav-goals: #86c5ae;
+  --nav-journal: #b9a7e8;
+  --nav-library: #dcae7a;
+  --nav-money: #95cda4;
+  --nav-vision: #ef9d86;
+  --nav-notes: #eccb79;
+  --nav-reset: #a5b2ec;
+  --nav-areas: #86c6d3;
+  --nav-trophies: #f6cf8e;
+}
+
+:root[data-theme="dark"] .pp {
+  --sh: inset 0 0 0 1px var(--edge), inset 0 1px 0 rgb(255 255 255 / 0.05), 0 16px 30px -20px rgb(0 0 0 / 0.8);
+
+  .gi {
+    color: color-mix(in srgb, var(--c), #fff 45%);
+  }
+  .goal small em,
+  .note small em {
+    color: color-mix(in srgb, var(--c), #fff 38%);
+  }
+
+  /* What lies on the picture */
+  .scrub,
+  .pill {
+    color: #f4f2ee;
+    background: rgb(17 21 21 / 0.5);
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.15);
+  }
+  .scrub input[type="range"]::-webkit-slider-runnable-track {
+    background: linear-gradient(90deg, #8ea39b, #d9c79c 56%, #d58a63 73%, #3c4a4e);
+  }
+  .scrub input[type="range"]::-webkit-slider-thumb {
+    background: var(--lamp);
+    box-shadow: 0 0 12px rgb(246 207 142 / 0.6);
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    background: #ededed;
+  }
+  .rnd.w {
+    color: var(--lamp-ink);
+    background: var(--lamp);
+    box-shadow: 0 0 18px rgb(246 207 142 / 0.3);
+  }
+  .seg {
+    background: #171717;
+  }
+  .seg .on {
+    background: #3a3a3a;
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.09);
+  }
+
+  /* Habits: paper that a lamp shines through once it is done */
+  .habit {
+    --fill: color-mix(in srgb, var(--c), #262626 48%);
+  }
+  .hbg {
+    background: linear-gradient(170deg, color-mix(in srgb, var(--c), #262626 90%), color-mix(in srgb, var(--c), #262626 82%));
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c), transparent 78%), inset 0 1px 0 rgb(255 255 255 / 0.07);
+  }
+  .fill {
+    background: linear-gradient(180deg, var(--fill), color-mix(in srgb, var(--c), #262626 66%));
+  }
+  .habit.done .hbg {
+    background: radial-gradient(120% 110% at 78% 92%, color-mix(in srgb, var(--c), #ffe2b0 18%), color-mix(in srgb, var(--c), #262626 48%) 72%);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c), #fff 12%), 0 10px 26px -16px var(--c);
+  }
+  .done .fill {
+    opacity: 0 !important;
+  }
+  .done .glow {
+    opacity: 0.55 !important;
+    background: radial-gradient(#ffe9bf, transparent 66%);
+  }
+  .done .ic {
+    color: #1f1a14;
+    background: color-mix(in srgb, var(--c), #fff 52%);
+  }
+  .hb span {
+    color: color-mix(in srgb, var(--ink), transparent 16%);
+  }
+  .done .hb span {
+    color: color-mix(in srgb, var(--ink), transparent 5%);
+  }
+  .wk .y {
+    background: color-mix(in srgb, var(--c), #fff 24%);
+  }
+
+  /* Water: the lake in a glass */
+  .water {
+    background: radial-gradient(230px 170px at 50% 64%, rgb(120 176 200 / 0.28), transparent), linear-gradient(180deg, #232b2d, #24393f 62%, #2a4a53);
+  }
+  .water > p,
+  .wedit,
+  .wset {
+    color: #b7cad0;
+  }
+  .pour {
+    color: #10242b;
+    background: linear-gradient(180deg, #b3d6e2, #8fbccc);
+    box-shadow: 0 8px 20px -10px rgb(143 188 204 / 0.8);
+  }
+
+  /* The day over the lake */
+  .sched {
+    color: #f7f5ef;
+    background: radial-gradient(28% 56% at 66% 76%, rgb(240 160 104 / 0.72), transparent 74%), linear-gradient(180deg, transparent 34%, rgb(226 228 208 / 0.2) 80%, transparent), linear-gradient(90deg, #45504f, #50625e 16%, #566963 34%, #615f53 50%, #6b4f45 62%, #473d41 75%, #262d30 88%, #171c1e);
+  }
+  .sched .clear {
+    color: #f7f5ef;
+  }
+  .sched .hill stop {
+    stop-color: #35443a;
+  }
+  .sched .hill stop:nth-child(3) {
+    stop-color: #35362f;
+  }
+  .sched .hill stop:nth-child(n + 4) {
+    stop-color: #151b1a;
+  }
+  .ev {
+    color: #f1f0ec;
+    background: rgb(29 32 31 / 0.94);
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.15), 0 10px 20px -10px rgb(0 0 0 / 0.7);
+  }
+  .ev small {
+    color: #bcc0ba;
+  }
+  .ev.past {
+    background: rgb(29 32 31 / 0.82);
+  }
+  .ev.dn b {
+    opacity: 0.8;
+  }
+  .o {
+    border-color: #a3a8a2;
+  }
+  .hov.on {
+    color: var(--lamp-ink);
+    background: var(--lamp);
+  }
+  .nowl span {
+    background: radial-gradient(#fff4da, var(--lamp));
+  }
+  .nowl .mn {
+    background: #f3efdf;
+  }
+
+  /* Breathe: a paper lantern in the woods */
+  .breath {
+    color: #eef1ea;
+    background: radial-gradient(230px 200px at 50% 50%, rgb(246 207 142 / 0.2), transparent), linear-gradient(170deg, #27312d, #1e2524);
+  }
+  .breath .ch > p {
+    color: #b9c5bc;
+  }
+  .lamp i {
+    background: rgb(246 207 142 / 0.13);
+  }
+  .lamp i:last-of-type {
+    background: radial-gradient(circle at 50% 62%, #fff3d6, #f4cd8b);
+  }
+  .lamp b {
+    color: var(--lamp-ink);
+  }
+  .breath .seg {
+    background: rgb(0 0 0 / 0.28);
+  }
+  .breath .seg button {
+    color: #c5cec5;
+  }
+  .breath .seg .on {
+    color: #fff;
+    background: rgb(255 255 255 / 0.17);
+  }
+
+  /* Sleep: the moon over the lake */
+  .sleep0 {
+    color: #f1f0f4;
+    background: radial-gradient(260px 190px at 88% 0, rgb(243 239 223 / 0.17), transparent), linear-gradient(180deg, #272a33, #343746);
+  }
+  .sleep0 p,
+  .sleep0 .ch > p,
+  .nights > button {
+    color: #ccccd8;
+  }
+  .nights i {
+    background: linear-gradient(#a7a9cf, #7d80ac);
+  }
+  .nights .t i {
+    background: linear-gradient(#ffe7b8, #eeb06c);
+  }
+  .win0 > i {
+    background: linear-gradient(90deg, #8b8ebb, #f0c27f);
+  }
+  .win0 button {
+    color: #3c3f5e;
+    background: #f0eff5;
+  }
+  .win0 button + button {
+    color: #6d430f;
+    background: var(--lamp);
+  }
+
+  /* The shelf in the cabin: walnut and a lamp */
+  .lib {
+    --board-top: #b98c66;
+    --board: #93694a;
+    --board-low: #5e412d;
+    color: #f8efe2;
+    background: radial-gradient(440px 280px at 90% 86%, rgb(255 197 116 / 0.26), transparent), repeating-linear-gradient(180deg, transparent 0 57px, rgb(0 0 0 / 0.24) 57px 59px, rgb(255 230 200 / 0.03) 59px 60px), linear-gradient(180deg, #3d2e25, #2e231d);
+  }
+  .shelf::after {
+    background: linear-gradient(180deg, var(--board-top), var(--board) 45%, var(--board-low));
+    box-shadow: 0 14px 20px -6px rgb(0 0 0 / 0.65);
+  }
+  .rnd.d {
+    background: rgb(255 226 190 / 0.14);
+  }
+  .lib .chip,
+  .lib.big h4 .chip {
+    color: #f8efe2;
+    background: rgb(255 226 190 / 0.13);
+    box-shadow: inset 0 0 0 1px rgb(255 226 190 / 0.16);
+  }
+  .plant rect[fill="#e59a7c"] {
+    fill: #b56a4e;
+  }
+
+  /* Days that counted: windows with the light on */
+  .hm i {
+    background: color-mix(in srgb, #f4cc8a var(--v), #2b2b2b);
+  }
+
+  .pol,
+  .vi:not(.wd) {
+    background: #efeae1;
+  }
+  .vb {
+    background: radial-gradient(rgb(255 255 255 / 0.13) 1px, transparent 1.4px) 0 0/22px 22px, #1f1f1f;
+  }
+  .vi.wd {
+    background: linear-gradient(170deg, #f0dcb4, #e2c892);
+  }
+  .mcg .td {
+    box-shadow: 0 0 0 2px var(--card), 0 0 0 3.5px var(--lamp);
+  }
+  .nsg i:not(.y) {
+    background: #2b2b2b;
+  }
+  .nsg .fu {
+    background: none;
+  }
+  .nsg .y {
+    background: #9ac8a2;
+  }
+  .bars i {
+    background: #303030;
+  }
+  .bars .on i,
+  .spark i {
+    background: linear-gradient(#f8dba6, #dba55d);
+  }
+  .frz i {
+    color: #bfe0ea;
+    background: #2a4048;
+  }
+  .chip:not(.on) {
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1);
+  }
+  /* A pale tile glares on graphite; its colour is written on the element. */
+  .bud > i,
+  .txs i {
+    background: #333 !important;
+  }
+  .pv {
+    background: linear-gradient(180deg, #2a312e, #3a463d);
+  }
+
+  /* The way there, seen in the evening */
+  .trip::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: linear-gradient(180deg, rgb(30 24 24 / 0.08), rgb(20 18 20 / 0.36));
+    pointer-events: none;
+  }
+
+  .veil {
+    background: rgb(14 14 14 / 0.68);
+  }
+  .modal,
+  .menu {
+    background: #242424;
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1), 0 40px 90px -24px #000;
+  }
+  .toast,
+  .timer {
+    background: #2b2b2b;
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.11), 0 18px 44px -14px #000;
+  }
+}

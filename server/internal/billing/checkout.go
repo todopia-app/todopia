@@ -13,6 +13,7 @@ import (
 	"todopia/server/internal/billing/ladder"
 	"todopia/server/internal/billing/paddle"
 	"todopia/server/internal/platform/db/q"
+	"todopia/server/internal/platform/site"
 )
 
 // Display prices in US dollars (spec §5.7, ADR 0088); what Paddle charges is its catalog's (TP_PADDLE_PRICE_*). Pro's
@@ -21,7 +22,12 @@ const (
 	ProMonthlyUSD = 5.99
 	ProYearlyUSD  = 48
 	YearPassUSD   = 29
+	// ChillUSD is Chill's one-time price (ADR 0110); what Paddle charges is TP_PADDLE_PRICE_CHILL's.
+	ChillUSD = 9.99
 )
+
+// chillMinor is ChillUSD in cents: the most an upgrade takes off the Lifetime's price.
+const chillMinor = 999
 
 // passAhead is how far ahead an account's access may already run for another year pass to be sold (ADR 0088): a
 // guard against paying twice by accident, not a cap on stacking.
@@ -32,6 +38,9 @@ const offerTTL = 60 * time.Second
 
 // lifetimeDescription names the Lifetime's non-catalog price on Paddle's checkout and invoice.
 const lifetimeDescription = "todopia Founding Lifetime"
+
+// upgradeDescription names an upgrade's: the Lifetime's price less what was paid for Chill (ADR 0110).
+const upgradeDescription = "Full version, Lifetime: upgrade from Chill"
 
 // Checkout errors (billingapi answers them 400 / 409).
 var (
@@ -54,6 +63,10 @@ var (
 	ErrPassAhead = errors.New("billing: the account's access runs more than a year ahead")
 	// ErrHasPass is a resume of a subscription by an account with a paid year pass: it would bill on top of the year.
 	ErrHasPass = errors.New("billing: the account has a year pass")
+	// ErrHasChill is a checkout of Chill by an account that owns it.
+	ErrHasChill = errors.New("billing: the account has Chill")
+	// ErrNoChill is an upgrade asked for an account without Chill: it buys the Lifetime at its whole price.
+	ErrNoChill = errors.New("billing: the account has no Chill to upgrade from")
 )
 
 // Offer is the public offer (GET /api/billing/offer): the Founding Lifetime's ladder now, the year pass's price and
@@ -62,13 +75,28 @@ type Offer struct {
 	Lifetime ladder.State
 	// ProMonthly, ProYearly and YearPass are in whole or fractional US dollars.
 	ProMonthly, ProYearly, YearPass float64
-	Currency                        string
+	// Chill is the price of Chill; 0 = not sold here (no TP_PADDLE_PRICE_CHILL).
+	Chill    float64
+	Currency string
 }
 
-// CheckoutSession is what Paddle.js needs to open the checkout of a transaction: its id, the client token, the
-// environment (sandbox | production) and the account's e-mail address to prefill.
+// Upgrade is what an account with Chill pays for the Lifetime now.
+type Upgrade struct {
+	// Open is false once the ladder is sold out: there is no Lifetime to upgrade to.
+	Open        bool
+	AmountMinor int64
+	Currency    string
+	// chill is the Chill purchase taken off the price.
+	chill q.BillingPurchase
+}
+
+// CheckoutSession is what the page needs to open the checkout. At Paddle: the transaction's id, the client token, the
+// environment (sandbox | production) and the account's e-mail address to prefill. At Dodo: the session's address and the
+// mode as the environment (test | live).
 type CheckoutSession struct {
 	TransactionID, ClientToken, Environment, Email string
+	// URL is set at Dodo alone.
+	URL string
 }
 
 // Offer is the public offer; the Lifetime count is read at most once per offerTTL (and again after a Lifetime sale or
@@ -78,8 +106,55 @@ func (s *Service) Offer(ctx context.Context) (Offer, error) {
 	if err != nil {
 		return Offer{}, err
 	}
-	return Offer{Lifetime: ladder.StateOf(sold), ProMonthly: ProMonthlyUSD, ProYearly: ProYearlyUSD, YearPass: YearPassUSD,
-		Currency: "USD"}, nil
+	o := Offer{Lifetime: ladder.StateOf(sold), ProMonthly: ProMonthlyUSD, ProYearly: ProYearlyUSD, YearPass: YearPassUSD,
+		Currency: "USD"}
+	if s.chillSold() {
+		o.Chill = ChillUSD
+	}
+	return o, nil
+}
+
+// chillSold reports whether this server sells Chill.
+func (s *Service) chillSold() bool { return s.Enabled() && s.d.Config.PriceChill != "" }
+
+// UpgradeOf is the upgrade of an account with Chill to the full version for good: the Lifetime's price of the moment (the
+// ladder's, never a fixed number) less what was paid for Chill. ErrHasLifetime for an account with one, ErrNoChill
+// without a paid Chill.
+func (s *Service) UpgradeOf(ctx context.Context, userID uuid.UUID) (Upgrade, error) {
+	if !s.Enabled() {
+		return Upgrade{}, ErrBillingOff
+	}
+	qs := q.New(s.d.Pool)
+	st, err := s.state(ctx, qs, userID)
+	if err != nil {
+		return Upgrade{}, err
+	}
+	if st.lifetime {
+		return Upgrade{}, ErrHasLifetime
+	}
+	return upgradeOf(ctx, qs, userID)
+}
+
+// upgradeOf reads the ladder's count and the account's Chill. What is taken off is what Paddle was paid for Chill in
+// dollars, at most its price: with the tax on top of the price, or in another currency, it is the price itself.
+func upgradeOf(ctx context.Context, qs *q.Queries, userID uuid.UUID) (Upgrade, error) {
+	p, err := qs.PaidChillOfUser(ctx, pgUUID(userID))
+	if errors.Is(err, pgx.ErrNoRows) {
+		return Upgrade{}, ErrNoChill
+	}
+	if err != nil {
+		return Upgrade{}, fmt.Errorf("billing: Chill purchase: %w", err)
+	}
+	n, err := qs.CountPaidLifetime(ctx)
+	if err != nil {
+		return Upgrade{}, fmt.Errorf("billing: lifetime count: %w", err)
+	}
+	l := ladder.StateOf(int(n))
+	paid := int64(chillMinor)
+	if p.Currency == "USD" {
+		paid = min(paid, p.AmountMinor)
+	}
+	return Upgrade{Open: !l.Closed, AmountMinor: int64(l.Price)*100 - paid, Currency: "USD", chill: p}, nil
 }
 
 func (s *Service) lifetimeSold(ctx context.Context) (int, error) {
@@ -107,65 +182,35 @@ func (s *Service) dropOffer() {
 // Checkout creates the Paddle transaction of a purchase of product (billing spec §5.5, ADR 0088): the year pass with
 // its one-time catalog price,
 // the Lifetime with a non-catalog price at the ladder's price now (the server's count, never the page's);
+// for an account with a paid Chill less what it paid for it (an upgrade, ADR 0110), Chill at its one-time catalog price
+// (ErrHasChill for an account that owns it, ErrUnknownProduct where it is not sold);
 // custom_data {user_id, product}; always the account's Paddle customer (customerOf). A Lifetime transaction is
 // recorded (billing_lifetime_checkout): only those grant it. ErrHasLifetime for an account with a
 // Lifetime; for the year pass, ErrHasSubscription while a subscription renews (cancelled first, the pass starts where
 // its paid period ends) and ErrPassAhead while the access runs more than passAhead months ahead; ErrLifetimeClosed when
 // the ladder is sold out; ErrPlanRetired for Pro, no longer sold. The funnel hears of the checkout.
 func (s *Service) Checkout(ctx context.Context, userID uuid.UUID, product string) (CheckoutSession, error) {
-	if !s.Enabled() {
-		return CheckoutSession{}, ErrBillingOff
-	}
-	switch product {
-	case ProductLifetime, ProductYearPass:
-	case ProductProMonthly, ProductProYearly:
-		return CheckoutSession{}, ErrPlanRetired
-	default:
-		return CheckoutSession{}, ErrUnknownProduct
-	}
-	qs := q.New(s.d.Pool)
-	u, err := qs.GetUserByID(ctx, pgUUID(userID))
-	if errors.Is(err, pgx.ErrNoRows) {
-		return CheckoutSession{}, ErrUnknownUser
-	}
-	if err != nil {
-		return CheckoutSession{}, fmt.Errorf("billing: user: %w", err)
-	}
-	st, err := s.state(ctx, qs, userID)
+	o, err := s.orderOf(ctx, userID, product, s.chillSold())
 	if err != nil {
 		return CheckoutSession{}, err
 	}
-	if st.lifetime {
-		return CheckoutSession{}, ErrHasLifetime
-	}
+	qs := q.New(s.d.Pool)
 	req := paddle.TxRequest{CustomData: map[string]string{"user_id": userID.String(), "product": product}}
 	switch product {
 	case ProductLifetime:
-		n, err := qs.CountPaidLifetime(ctx)
-		if err != nil {
-			return CheckoutSession{}, fmt.Errorf("billing: lifetime count: %w", err)
+		req.Custom = &paddle.CustomPrice{ProductID: s.d.Config.LifetimeProduct, AmountMinor: o.amount, Description: lifetimeDescription}
+		if o.chill != nil {
+			req.Custom.Description = upgradeDescription
 		}
-		l := ladder.StateOf(int(n))
-		if l.Closed {
-			return CheckoutSession{}, ErrLifetimeClosed
-		}
-		req.Custom = &paddle.CustomPrice{ProductID: s.d.Config.LifetimeProduct, AmountMinor: int64(l.Price) * 100, Description: lifetimeDescription}
+	case ProductChill:
+		req.PriceID = s.d.Config.PriceChill
 	default: // the year pass
-		if st.subscribed() {
-			return CheckoutSession{}, ErrHasSubscription
-		}
-		switch e, err := qs.GetEntitlement(ctx, pgUUID(userID)); {
-		case err != nil && !errors.Is(err, pgx.ErrNoRows):
-			return CheckoutSession{}, fmt.Errorf("billing: entitlement: %w", err)
-		case err == nil && e.AccessUntil.Valid && e.AccessUntil.Time.After(s.d.Now().AddDate(0, passAhead, 0)):
-			return CheckoutSession{}, ErrPassAhead
-		}
 		req.PriceID = s.d.Config.PriceYearPass
 	}
 	if s.d.Paddle == nil {
 		return CheckoutSession{}, errors.New("billing: no Paddle client")
 	}
-	if req.CustomerID, err = s.customerOf(ctx, qs, userID, u.Email, st); err != nil {
+	if req.CustomerID, err = s.customerOf(ctx, qs, userID, o.email, o.account); err != nil {
 		return CheckoutSession{}, err
 	}
 	txn, err := s.d.Paddle.CreateTransaction(ctx, req)
@@ -174,16 +219,124 @@ func (s *Service) Checkout(ctx context.Context, userID uuid.UUID, product string
 	}
 	if req.Custom != nil {
 		// Recorded before Paddle.js can open it: only a recorded transaction grants the Lifetime (Process).
-		if err := qs.InsertLifetimeCheckout(ctx, q.InsertLifetimeCheckoutParams{
-			PaddleTransactionID: txn, UserID: pgUUID(userID), AmountMinor: req.Custom.AmountMinor, CreatedAt: pgTS(s.d.Now()),
-		}); err != nil {
-			return CheckoutSession{}, fmt.Errorf("billing: record lifetime checkout: %w", err)
+		if err := s.recordLifetimeCheckout(ctx, qs, site.Paddle, txn, o); err != nil {
+			return CheckoutSession{}, err
 		}
 	}
+	s.reportCheckout(ctx, userID, product)
+	return CheckoutSession{TransactionID: txn, ClientToken: s.d.Config.ClientToken, Environment: s.d.Config.Env, Email: o.email}, nil
+}
+
+// order is what an account may buy now, and for how much: the same at every till.
+type order struct {
+	user    uuid.UUID
+	email   string
+	account accountState
+	product string
+	// amount is in cents, the tax inside it or on top as the till has it.
+	amount int64
+	// chill is the Chill purchase an upgrade takes off the Lifetime's price; nil = the whole price.
+	chill *q.BillingPurchase
+}
+
+// orderOf checks that the account may buy product and prices it (Checkout's rules); chillSold is whether the till sells
+// Chill.
+func (s *Service) orderOf(ctx context.Context, userID uuid.UUID, product string, chillSold bool) (order, error) {
+	if !s.Enabled() {
+		return order{}, ErrBillingOff
+	}
+	switch product {
+	case ProductLifetime, ProductYearPass:
+	case ProductChill:
+		if !chillSold {
+			return order{}, ErrUnknownProduct
+		}
+	case ProductProMonthly, ProductProYearly:
+		return order{}, ErrPlanRetired
+	default:
+		return order{}, ErrUnknownProduct
+	}
+	qs := q.New(s.d.Pool)
+	u, err := qs.GetUserByID(ctx, pgUUID(userID))
+	if errors.Is(err, pgx.ErrNoRows) {
+		return order{}, ErrUnknownUser
+	}
+	if err != nil {
+		return order{}, fmt.Errorf("billing: user: %w", err)
+	}
+	st, err := s.state(ctx, qs, userID)
+	if err != nil {
+		return order{}, err
+	}
+	if st.lifetime {
+		return order{}, ErrHasLifetime
+	}
+	o := order{user: userID, email: u.Email, account: st, product: product}
+	switch product {
+	case ProductLifetime:
+		n, err := qs.CountPaidLifetime(ctx)
+		if err != nil {
+			return order{}, fmt.Errorf("billing: lifetime count: %w", err)
+		}
+		l := ladder.StateOf(int(n))
+		if l.Closed {
+			return order{}, ErrLifetimeClosed
+		}
+		o.amount = int64(l.Price) * 100
+		switch up, err := upgradeOf(ctx, qs, userID); {
+		case err == nil:
+			o.amount, o.chill = up.AmountMinor, &up.chill
+		case !errors.Is(err, ErrNoChill):
+			return order{}, err
+		}
+	case ProductChill:
+		switch _, err := qs.PaidChillOfUser(ctx, pgUUID(userID)); {
+		case err == nil:
+			return order{}, ErrHasChill
+		case !errors.Is(err, pgx.ErrNoRows):
+			return order{}, fmt.Errorf("billing: Chill purchase: %w", err)
+		}
+		o.amount = chillMinor
+	default: // the year pass
+		if st.subscribed() {
+			return order{}, ErrHasSubscription
+		}
+		switch e, err := qs.GetEntitlement(ctx, pgUUID(userID)); {
+		case err != nil && !errors.Is(err, pgx.ErrNoRows):
+			return order{}, fmt.Errorf("billing: entitlement: %w", err)
+		case err == nil && paidUntil(e).After(s.d.Now().AddDate(0, passAhead, 0)):
+			return order{}, ErrPassAhead
+		}
+		o.amount = YearPassUSD * 100
+	}
+	return o, nil
+}
+
+// paidUntil is the end of the full version, which a year pass moves (zero = no end, or none).
+func paidUntil(e q.Entitlement) time.Time {
+	if e.FullUntil.Valid {
+		return e.FullUntil.Time
+	}
+	return e.AccessUntil.Time
+}
+
+// recordLifetimeCheckout keeps that this server opened a Lifetime checkout, and what it took off its price.
+func (s *Service) recordLifetimeCheckout(ctx context.Context, qs *q.Queries, till site.Till, id string, o order) error {
+	p := q.InsertLifetimeCheckoutParams{Provider: string(till), PaddleTransactionID: id, UserID: pgUUID(o.user), AmountMinor: o.amount,
+		ChillProvider: string(site.Paddle), CreatedAt: pgTS(s.d.Now())}
+	if o.chill != nil {
+		p.ChillProvider, p.ChillTransactionID = o.chill.Provider, pgText(o.chill.PaddleTransactionID)
+	}
+	if err := qs.InsertLifetimeCheckout(ctx, p); err != nil {
+		return fmt.Errorf("billing: record lifetime checkout: %w", err)
+	}
+	return nil
+}
+
+func (s *Service) reportCheckout(ctx context.Context, userID uuid.UUID, product string) {
 	if err := s.d.Funnel.Checkout(ctx, userID, product); err != nil {
 		s.d.Log.WarnContext(ctx, "billing: funnel", "user", userID, "err", err)
 	}
-	return CheckoutSession{TransactionID: txn, ClientToken: s.d.Config.ClientToken, Environment: s.d.Config.Env, Email: u.Email}, nil
 }
 
 // customerOf is the account's Paddle customer: the remembered one, else Paddle's customer of the account's own

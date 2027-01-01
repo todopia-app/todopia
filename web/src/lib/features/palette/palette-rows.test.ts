@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { __setCatalogForTests, t } from "../../core/i18n";
 import { ListKind, TaskStatus } from "../../core/pb/todopia/sync/v1/entities_pb";
 import type { CommandId } from "../../commands";
 import { fakeEngine } from "../../../../test/commands-fixtures";
@@ -124,6 +125,25 @@ describe("commandSnapshot", () => {
     expect(snap.find((e) => e.id === "nav.inbox")!.hint).toBe("G I");
     expect(snap.find((e) => e.id === "calendar.setDays")!.keywords).toEqual([]);
     expect(commandSnapshot(stub(DEFS), false).find((e) => e.id === "app.palette")!.hint).toBe("Ctrl+K");
+  });
+
+  it("in another language the English title is among the words, whether made at module load or by the call (ADR 0098)", () => {
+    __setCatalogForTests("ru", { Undo: "Отменить", "Week starts on {day}": "Неделя с {day}" });
+    try {
+      const rows = commandSnapshot(
+        stub([
+          { id: "app.undo", title: t("Undo"), keywords: ["назад"] },
+          { id: "settings.weekStart", title: (a) => t("Week starts on {day}", { day: a as number }), variants: [1] },
+        ]),
+        true,
+      );
+      expect(rows.map((r) => [r.title, r.keywords])).toEqual([
+        ["Отменить", ["назад", "Undo"]],
+        ["Неделя с 1", ["Week starts on 1"]],
+      ]);
+    } finally {
+      __setCatalogForTests("en", null);
+    }
   });
 
   it("a variant whose title or availability throws is skipped, not fatal", () => {

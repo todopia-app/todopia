@@ -10,6 +10,14 @@ import (
 // scopes are the scopes a grant may hold, in the order the documents list them.
 var scopes = []string{string(grant.ScopeRead), string(grant.ScopeWrite)}
 
+// name is the planner's name on this site.
+func (a *api) name() string {
+	if a.d.Name == "" {
+		return "todopia"
+	}
+	return a.d.Name
+}
+
 // encodeMetadata encodes the two discovery documents once.
 func (a *api) encodeMetadata() {
 	// RFC 9728 §2: the resource, its one authorization server (this origin), bearer tokens in the header only.
@@ -19,7 +27,7 @@ func (a *api) encodeMetadata() {
 		ScopesSupported      []string `json:"scopes_supported"`
 		BearerMethods        []string `json:"bearer_methods_supported"`
 		ResourceName         string   `json:"resource_name"`
-	}{a.resource, []string{a.d.Origin}, scopes, []string{"header"}, "todopia"})
+	}{a.resource, []string{a.d.Origin}, scopes, []string{"header"}, a.name()})
 	if err != nil { // unreachable: plain strings
 		panic(err)
 	}

@@ -200,6 +200,27 @@ func (c *Client) CustomerByEmail(ctx context.Context, email string) (string, boo
 	return id, archived, nil
 }
 
+// CustomerEmail is the e-mail address of Paddle's customer (GET /customers/{id}).
+func (c *Client) CustomerEmail(ctx context.Context, id string) (string, error) {
+	var out struct {
+		Data struct {
+			Email string `json:"email"`
+		} `json:"data"`
+	}
+	if err := c.do(ctx, http.MethodGet, "/customers/"+url.PathEscape(id), nil, &out); err != nil {
+		return "", err
+	}
+	return strings.ToLower(strings.TrimSpace(out.Data.Email)), nil
+}
+
+// Refund asks for the full refund of a completed transaction (POST /adjustments,
+// https://developer.paddle.com/api-reference/adjustments/create-adjustment; the key's permission Adjustments write). A
+// live one may wait for Paddle's review: the adjustment's event says when it is approved.
+func (c *Client) Refund(ctx context.Context, transactionID, reason string) error {
+	return c.do(ctx, http.MethodPost, "/adjustments",
+		map[string]string{"action": "refund", "type": "full", "reason": reason, "transaction_id": transactionID}, nil)
+}
+
 // ActivateCustomer unarchives Paddle's customer (PATCH /customers/{id} {"status":"active"}).
 func (c *Client) ActivateCustomer(ctx context.Context, id string) error {
 	return c.do(ctx, http.MethodPatch, "/customers/"+url.PathEscape(id), map[string]string{"status": "active"}, nil)

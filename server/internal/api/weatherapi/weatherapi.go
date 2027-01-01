@@ -125,7 +125,7 @@ func (a *api) forecast(w http.ResponseWriter, r *http.Request) {
 	local := now.In(zone)
 	start := time.Date(local.Year(), local.Month(), local.Day(), 0, 0, 0, 0, zone)
 
-	days := Days(steps, zone, now)
+	days := metno.Days(steps, zone, now)
 	out := forecastJSON{Days: make([]dayJSON, 0, len(days)), Hours: make([]hourJSON, 0, len(steps)), Updated: fc.Fetched.Unix()}
 	for _, d := range days {
 		out.Days = append(out.Days, dayJSON{Date: d.Date, Sky: string(d.Sky), Max: round1(d.MaxC), Min: round1(d.MinC), Precip: round1(d.PrecipMM)})

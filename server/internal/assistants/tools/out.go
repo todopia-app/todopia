@@ -43,6 +43,7 @@ type TaskOut struct {
 	Repeat     string   `json:"repeat,omitempty" jsonschema:"How it repeats, in words; absent when it does not repeat."`
 	RepeatRule string   `json:"repeat_rule,omitempty" jsonschema:"Its repeat rule (an RRULE)."`
 	Reminders  []string `json:"reminders" jsonschema:"Its reminders, in words."`
+	Pinned     bool     `json:"pinned,omitempty" jsonschema:"A note that stands first on the Notes page."`
 	Subtasks   int      `json:"subtasks" jsonschema:"How many subtasks it has (not in Trash)."`
 	// Description is filled by get_task only.
 	Description string `json:"description,omitempty" jsonschema:"Its description (markdown); only get_task returns it."`
@@ -72,7 +73,7 @@ var priorities = [...]string{"none", "low", "medium", "high"}
 // newTaskOut is t, decoded from its row, with its own schedule in loc (a repeating task's: its current occurrence)
 // and no tags (withTags fills them).
 func newTaskOut(t task.Task, list string, subtasks int64, loc *time.Location) TaskOut {
-	o := TaskOut{ID: t.ID.String(), Title: t.Title, List: list, ListID: t.ListID.String(), Status: string(t.Status), Priority: "none", GoalID: goalIDOf(t.GoalID),
+	o := TaskOut{ID: t.ID.String(), Title: t.Title, List: list, ListID: t.ListID.String(), Status: string(t.Status), Priority: "none", GoalID: goalIDOf(t.GoalID), Pinned: t.Pinned,
 		Tags: []string{}, Reminders: make([]string, 0, len(t.Reminders)), Subtasks: int(subtasks)}
 	if t.Priority >= 0 && t.Priority < len(priorities) {
 		o.Priority = priorities[t.Priority]

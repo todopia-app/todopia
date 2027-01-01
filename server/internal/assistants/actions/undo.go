@@ -22,9 +22,8 @@ import (
 const Window = 30 * 24 * time.Hour
 
 var (
-	// ErrNotYours is an action Undo may not take: unknown, another account's, or outside its Only (another client's,
-	// another connection's).
-	ErrNotYours = errors.New("actions: no such action of this account and assistant")
+	// ErrNotYours is an action Undo may not take: unknown or another account's.
+	ErrNotYours = errors.New("actions: no such action of this account")
 	// ErrAlreadyUndone is an action undone already: there is one undo per action and no redo.
 	ErrAlreadyUndone = errors.New("actions: the action is undone already")
 	// ErrTooOld is an action older than Window.
@@ -32,6 +31,8 @@ var (
 	// ErrPaymentRequired is an undo the account's entitlement pauses, as any change (billing spec §5.3, ADR 0064):
 	// nothing was applied and the action stays undoable.
 	ErrPaymentRequired = errors.New("actions: changes are paused without access")
+	// ErrFinal is an action that deleted for good (Final).
+	ErrFinal = errors.New("actions: the action deleted for good")
 	// ErrTooLarge is an inverse that does not fit one push (engine.MaxMutations): refused whole, never applied in part.
 	ErrTooLarge = errors.New("actions: the undo needs more than one push")
 	// ErrRefused is an undo whose every mutation the engine refused (ruling R35): nothing changed and the action stays
@@ -69,20 +70,11 @@ type Applier interface {
 	Apply(ctx context.Context, ws, user uuid.UUID, muts []*pb.Mutation) ([]*pb.MutationResult, error)
 }
 
-// Only is whose actions an undo may take: the zero value any of the account's (Settings → AI assistants); ClientID only
-// that client's, and with Known as well any client's that recorded that known assistant's key (undo_change: a hosted
-// assistant's every connection, its reconnects included — a vendor may register a new client on each, ruling R51 —,
-// by its key when it has one); GrantID as well only that connection's (an assistant on a computer, each connection its
-// own) — an action whose grant is gone (grant_id NULL) is then undone from Settings only.
+// Only narrows which of the account's actions an undo may take; the zero value takes any, whichever assistant made it.
 type Only struct {
-	ClientID string
-	Known    string
-	GrantID  uuid.UUID
-}
-
-func (o Only) takes(a Action) bool {
-	client := (o.ClientID == "" && o.Known == "") || (o.ClientID != "" && a.ClientID == o.ClientID) || (o.Known != "" && a.Known == o.Known)
-	return client && (o.GrantID == uuid.Nil || (a.GrantID != nil && *a.GrantID == o.GrantID))
+	// Allow has the last word on an action once it is known to be the account's: its error refuses the undo and is returned
+	// as it is. nil allows all. undo_change refuses an action on a page the person has closed (ADR 0101).
+	Allow func(Action) error
 }
 
 // Undo undoes user's action id (spec §4) as of now (the engine's clock: the 30 days are counted on it) and answers
@@ -108,12 +100,17 @@ func Undo(ctx context.Context, db *pgxpool.Pool, e Applier, now time.Time, user,
 		return Outcome{}, err
 	}
 	switch {
-	case !only.takes(a):
-		return Outcome{}, ErrNotYours
+	case Final(a.Tool):
+		return Outcome{}, ErrFinal
 	case a.UndoneAt != nil:
 		return Outcome{}, ErrAlreadyUndone
 	case now.Sub(a.CreatedAt) > Window:
 		return Outcome{}, ErrTooOld
+	}
+	if only.Allow != nil {
+		if err := only.Allow(a); err != nil {
+			return Outcome{}, err
+		}
 	}
 	current, err := readCurrent(ctx, q.New(db), a)
 	if err != nil {
@@ -218,7 +215,8 @@ func markUndone(ctx context.Context, qs *q.Queries, id, user uuid.UUID, now time
 // and list, a list's parent) with its ancestors: where a revert takes the row back to (returns); trashed rows included,
 // a purged row absent. Each is encoded as the change log encodes rows.
 func readCurrent(ctx context.Context, qs *q.Queries, a Action) (map[uuid.UUID]*pb.Change, error) {
-	var tasks, lists, tags, links, goals []pgtype.UUID
+	var tasks, lists, tags, links, goals, checkins, prefs, calendars []pgtype.UUID
+	var lives []string
 	seen := map[uuid.UUID]bool{}
 	add := func(to *[]pgtype.UUID, id uuid.UUID) {
 		if id != uuid.Nil && !seen[id] {
@@ -248,11 +246,20 @@ func readCurrent(ctx context.Context, qs *q.Queries, a Action) (map[uuid.UUID]*p
 			add(&tags, s.ID)
 		case pb.EntityKind_ENTITY_KIND_GOAL:
 			add(&goals, s.ID)
+		case pb.EntityKind_ENTITY_KIND_GOAL_CHECKIN:
+			add(&checkins, s.ID)
+			add(&goals, goalOf(s))
+		case pb.EntityKind_ENTITY_KIND_USER_SETTINGS:
+			add(&prefs, s.ID)
+		case pb.EntityKind_ENTITY_KIND_EXTERNAL_CALENDAR:
+			add(&calendars, s.ID)
 		case pb.EntityKind_ENTITY_KIND_TASK_TAG:
 			add(&links, s.ID)
 			t, g := linkEnds(s)
 			add(&tasks, t)
 			add(&tags, g)
+		case pb.EntityKind_ENTITY_KIND_LIFE_RECORD:
+			lives = append(lives, lifeName(lifeRowOf(s)))
 		}
 	}
 	ws := pgID(a.WorkspaceID)
@@ -303,6 +310,50 @@ func readCurrent(ctx context.Context, qs *q.Queries, a Action) (map[uuid.UUID]*p
 		}
 		for _, r := range rows {
 			put(pb.EntityKind_ENTITY_KIND_GOAL, r.ID, &pb.Change{Row: &pb.Change_Goal{Goal: entity.GoalToPB(r)}})
+		}
+	}
+	if len(checkins) > 0 {
+		rows, err := qs.AssistantUndoCheckins(ctx, q.AssistantUndoCheckinsParams{WorkspaceID: ws, Ids: checkins})
+		if err != nil {
+			return nil, fmt.Errorf("check-ins: %w", err)
+		}
+		for _, r := range rows {
+			put(pb.EntityKind_ENTITY_KIND_GOAL_CHECKIN, r.ID, &pb.Change{Row: &pb.Change_GoalCheckin{GoalCheckin: entity.GoalCheckinToPB(r)}})
+		}
+	}
+	if len(prefs) > 0 {
+		rows, err := qs.AssistantUndoSettings(ctx, q.AssistantUndoSettingsParams{WorkspaceID: ws, Ids: prefs})
+		if err != nil {
+			return nil, fmt.Errorf("settings: %w", err)
+		}
+		for _, r := range rows {
+			s, err := entity.UserSettingsToPB(r)
+			if err != nil {
+				return nil, err
+			}
+			put(pb.EntityKind_ENTITY_KIND_USER_SETTINGS, r.ID, &pb.Change{Row: &pb.Change_UserSettings{UserSettings: s}})
+		}
+	}
+	if len(calendars) > 0 {
+		rows, err := qs.AssistantUndoCalendars(ctx, q.AssistantUndoCalendarsParams{WorkspaceID: ws, Ids: calendars})
+		if err != nil {
+			return nil, fmt.Errorf("calendars: %w", err)
+		}
+		for _, r := range rows {
+			c, err := entity.ExternalCalendarToPB(r)
+			if err != nil {
+				return nil, err
+			}
+			put(pb.EntityKind_ENTITY_KIND_EXTERNAL_CALENDAR, r.ID, &pb.Change{Row: &pb.Change_ExternalCalendar{ExternalCalendar: c}})
+		}
+	}
+	if len(lives) > 0 { // every row of each name: the one that counts may be another than the action wrote
+		rows, err := qs.AssistantLifeRecords(ctx, q.AssistantLifeRecordsParams{WorkspaceID: ws, Collections: []string{}, Names: lives})
+		if err != nil {
+			return nil, fmt.Errorf("life records: %w", err)
+		}
+		for _, r := range rows {
+			put(pb.EntityKind_ENTITY_KIND_LIFE_RECORD, r.ID, &pb.Change{Row: &pb.Change_LifeRecord{LifeRecord: entity.LifeRecordToPB(r)}})
 		}
 	}
 	if len(links) > 0 {
@@ -405,7 +456,7 @@ func readHolding(ctx context.Context, qs *q.Queries, a Action, current map[uuid.
 		}
 	}
 	if len(goals) > 0 {
-		logged, err := qs.AssistantUndoGoalHolding(ctx, q.AssistantUndoGoalHoldingParams{WorkspaceID: p.WorkspaceID, Ids: goals})
+		logged, err := qs.AssistantUndoGoalHolding(ctx, q.AssistantUndoGoalHoldingParams{WorkspaceID: p.WorkspaceID, Ids: goals, Excluded: p.Excluded})
 		if err != nil {
 			return nil, fmt.Errorf("holding: goals: %w", err)
 		}

@@ -214,7 +214,7 @@ WITH picked AS MATERIALIZED (
     SELECT c.target_id, c.kind FROM calendar_job c
     WHERE c.due_at <= $3::timestamptz AND (c.claimed_until IS NULL OR c.claimed_until < $3::timestamptz)
       AND NOT EXISTS (SELECT 1 FROM entitlement e WHERE e.workspace_id = c.workspace_id
-                      AND e.access_until IS NOT NULL AND e.access_until <= $3::timestamptz)
+                      AND (e.access_until <= $3::timestamptz OR e.full_until <= $3::timestamptz))
     ORDER BY c.due_at
     LIMIT $4::int
     FOR UPDATE SKIP LOCKED
@@ -232,8 +232,8 @@ type ClaimCalendarJobsParams struct {
 	Batch        int32
 }
 
-// A workspace without access (its entitlement's access_until at or before @now, billing spec §5.3) has its jobs left
-// due and unclaimed: they run at the first pass after payment.
+// A workspace without the full version (its entitlement's access_until or full_until at or before @now, billing spec §5.3,
+// ADR 0110) has its jobs left due and unclaimed: they run at the first pass after payment.
 func (q *Queries) ClaimCalendarJobs(ctx context.Context, arg ClaimCalendarJobsParams) ([]CalendarJob, error) {
 	rows, err := q.db.Query(ctx, claimCalendarJobs,
 		arg.ClaimedUntil,
@@ -1095,13 +1095,13 @@ const nextCalendarJobWake = `-- name: NextCalendarJobWake :one
 SELECT LEAST(
     (SELECT min(c.due_at) FROM calendar_job c WHERE c.claimed_until IS NULL
         AND NOT EXISTS (SELECT 1 FROM entitlement e WHERE e.workspace_id = c.workspace_id
-                        AND e.access_until IS NOT NULL AND e.access_until <= $1::timestamptz)),
+                        AND (e.access_until <= $1::timestamptz OR e.full_until <= $1::timestamptz))),
     (SELECT min(c.claimed_until) FROM calendar_job c WHERE c.claimed_until IS NOT NULL
         AND NOT EXISTS (SELECT 1 FROM entitlement e WHERE e.workspace_id = c.workspace_id
-                        AND e.access_until IS NOT NULL AND e.access_until <= $1::timestamptz)))::timestamptz
+                        AND (e.access_until <= $1::timestamptz OR e.full_until <= $1::timestamptz))))::timestamptz
 `
 
-// The jobs of a workspace without access at @now are left out of both halves, as ClaimCalendarJobs leaves them: a
+// The jobs of a workspace without the full version at @now are left out of both halves, as ClaimCalendarJobs leaves them: a
 // due job, or a lease left behind (a finish that failed) and run out, that the loop never claims would wake it at
 // once forever. A payment wakes it by MaxSleep at the latest.
 func (q *Queries) NextCalendarJobWake(ctx context.Context, now pgtype.Timestamptz) (pgtype.Timestamptz, error) {

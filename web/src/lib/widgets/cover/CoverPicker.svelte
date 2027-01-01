@@ -18,6 +18,7 @@
 <script lang="ts">
   import { create } from "@bufbuild/protobuf";
   import type { Placement } from "@floating-ui/dom";
+  import { t, tx } from "../../core/i18n";
   import { CoverSource, TaskCoverSchema } from "../../core/pb/todopia/sync/v1/entities_pb";
   import type { Commands } from "../../commands";
   import { ownCover, RENDITION_WIDTH, unsplashRendition } from "../../model/cover";
@@ -63,13 +64,13 @@
   /** The server serves pages 1–3 only. */
   const MAX_PAGES = 3;
   const COLUMNS = 3;
-  const BUSY = "Photo search is busy, try again in a minute";
-  const FAILED = "Photo search failed";
+  const BUSY = t("Photo search is busy, try again in a minute");
+  const FAILED = t("Photo search failed");
   const MESSAGES: Record<PhotoError, string> = {
-    not_configured: "Photo search is not set up",
+    not_configured: t("Photo search is not set up"),
     unavailable: BUSY,
     rate_limited: BUSY,
-    network: "Photo search needs a connection",
+    network: t("Photo search needs a connection"),
     upstream: FAILED,
     unauthenticated: FAILED,
     bad_request: FAILED,
@@ -258,12 +259,12 @@
   const removable = $derived(target.kind === "task" ? commands.available("task.removeCover", { id: target.task.id }) : commands.available("list.removeCover", { id: target.list.id }));
 </script>
 
-<Popover {anchor} {open} label="Cover photo" {placement} onclose={() => onclose()}>
+<Popover {anchor} {open} label={t("Cover photo")} {placement} onclose={() => onclose()}>
   <div class="picker" role="presentation" tabindex="-1" onkeydown={onKeydown}>
     <div class="head">
       <span class="tab">Unsplash</span>
       {#if removable}
-        <button type="button" class="remove" onclick={remove}>Remove cover</button>
+        <button type="button" class="remove" onclick={remove}>{t("Remove cover")}</button>
       {/if}
     </div>
     <label class="search">
@@ -272,8 +273,8 @@
         bind:this={input}
         type="search"
         value={query}
-        placeholder="Search photos"
-        aria-label="Search photos"
+        placeholder={t("Search photos")}
+        aria-label={t("Search photos")}
         autocomplete="off"
         spellcheck="false"
         oninput={onInput}
@@ -282,10 +283,10 @@
     </label>
     <div bind:this={scroller} class="results" role="presentation" onkeydown={onGridKeydown}>
       {#if missed !== undefined && error === undefined}
-        <p class="note missed" role="status">Nothing found for “{missed}”</p>
+        <p class="note missed" role="status">{t("Nothing found for “{query}”", { query: missed })}</p>
       {/if}
       {#if results.length > 0}
-        <ul bind:this={grid} class="grid" aria-label="Photos" aria-busy={loading}>
+        <ul bind:this={grid} class="grid" aria-label={t("Photos")} aria-busy={loading}>
           {#each results as p, i (p.id)}
             {@const credit = unsplashCredit(p)}
             {@const stop = i === active ? 0 : -1}
@@ -294,7 +295,7 @@
                 type="button"
                 class="tile"
                 tabindex={stop}
-                aria-label={`Photo by ${p.authorName}${p.alt ? `: ${p.alt}` : ""}`}
+                aria-label={`${t("Photo by {name}", { name: p.authorName })}${p.alt ? `: ${p.alt}` : ""}`}
                 aria-pressed={chosen === p.id}
                 style:background-color={p.color}
                 onfocus={() => (active = i)}
@@ -303,8 +304,7 @@
                 <img src={unsplashRendition(p.raw, RENDITION_WIDTH.tile)} alt="" loading="lazy" decoding="async" draggable="false" />
               </button>
               <p class="credit">
-                Photo by <a href={credit.profile} target="_blank" rel="noopener noreferrer" tabindex={stop}>{credit.name}</a> on
-                <a href={credit.unsplash} target="_blank" rel="noopener noreferrer" tabindex={stop}>Unsplash</a>
+                {#each tx("Photo by {name} on {site}") as piece, k (k)}{#if typeof piece === "string"}{piece}{:else if piece.slot === "name"}<a href={credit.profile} target="_blank" rel="noopener noreferrer" tabindex={stop}>{credit.name}</a>{:else}<a href={credit.unsplash} target="_blank" rel="noopener noreferrer" tabindex={stop}>Unsplash</a>{/if}{/each}
               </p>
             </li>
           {/each}
@@ -314,12 +314,12 @@
       {#if error !== undefined}
         <p class="note" role="alert">{MESSAGES[error]}</p>
       {:else if loading}
-        <p class="note" role="status">Loading…</p>
+        <p class="note" role="status">{t("Loading…")}</p>
       {:else if results.length === 0}
-        <p class="note" role="status">{!shown ? "No photos" : `No photos for “${shown}”`}</p>
+        <p class="note" role="status">{!shown ? t("No photos") : t("No photos for “{query}”", { query: shown })}</p>
       {/if}
     </div>
-    <a class="foot" href={`https://unsplash.com/?${UTM}`} target="_blank" rel="noopener noreferrer">Photos from Unsplash</a>
+    <a class="foot" href={`https://unsplash.com/?${UTM}`} target="_blank" rel="noopener noreferrer">{t("Photos from Unsplash")}</a>
   </div>
 </Popover>
 

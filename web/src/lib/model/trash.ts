@@ -1,5 +1,6 @@
 import { create } from "@bufbuild/protobuf";
 import { timestampMs } from "@bufbuild/protobuf/wkt";
+import { t as tr } from "../core/i18n";
 import { EntityKind, Op, TaskStatus, type Goal, type GoalCheckin, type List, type Tag, type Task } from "../core/pb/todopia/sync/v1/entities_pb";
 import { MutationSchema, type Mutation } from "../core/pb/todopia/sync/v1/sync_pb";
 import type { SyncEngine } from "../sync";
@@ -116,10 +117,10 @@ export function hasNested(e: TrashTree, batch: string): boolean {
 
 /** The root's name for the commands' texts: "Untitled list" / "Untitled task" when empty. */
 export function rootName(e: Pick<SyncEngine, "lists" | "tasks" | "tags" | "goalRow">, r: TrashRoot): string {
-  if (r.kind === "list") return e.lists.get(r.id)?.name || "Untitled list";
-  if (r.kind === "task") return e.tasks.get(r.id)?.title || "Untitled task";
-  if (r.kind === "goal") return e.goalRow(r.id)?.title || "Untitled goal";
-  return e.tags.get(r.id)?.name || "Untitled tag";
+  if (r.kind === "list") return e.lists.get(r.id)?.name || tr("Untitled list");
+  if (r.kind === "task") return e.tasks.get(r.id)?.title || tr("Untitled task");
+  if (r.kind === "goal") return e.goalRow(r.id)?.title || tr("Untitled goal");
+  return e.tags.get(r.id)?.name || tr("Untitled tag");
 }
 
 /** Whether `r` is its batch's single root (any container). */

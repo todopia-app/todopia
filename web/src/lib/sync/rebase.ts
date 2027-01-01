@@ -9,6 +9,7 @@ import {
   ExternalEventSchema,
   GoalCheckinSchema,
   GoalSchema,
+  LifeRecordSchema,
   ListSchema,
   Op,
   TagSchema,
@@ -22,6 +23,7 @@ import {
   type ExternalEvent,
   type Goal,
   type GoalCheckin,
+  type LifeRecord,
   type List,
   type Tag,
   type Task,
@@ -31,7 +33,7 @@ import {
 import { uuidv7Time } from "../core/id";
 import type { Mutation } from "../core/pb/todopia/sync/v1/sync_pb";
 
-export type Entity = List | Task | Tag | Goal | GoalCheckin | TaskTag | UserSettings | Attachment | CalendarAccount | ExternalCalendar | ExternalEvent | Entitlement;
+export type Entity = List | Task | Tag | Goal | GoalCheckin | LifeRecord | TaskTag | UserSettings | Attachment | CalendarAccount | ExternalCalendar | ExternalEvent | Entitlement;
 /** Entity kind name: the IndexedDB `kind` and the stored kind set (`kinds:<ws>`). */
 export type Kind =
   | "list"
@@ -39,6 +41,7 @@ export type Kind =
   | "tag"
   | "goal"
   | "goal_checkin"
+  | "life_record"
   | "task_tag"
   | "user_settings"
   | "attachment"
@@ -65,6 +68,8 @@ export const KINDS: Readonly<Record<Kind, KindInfo>> = {
   // and trashed and restored only with its goal's batch (see `ownTrashOp`).
   goal: { entity: EntityKind.GOAL, schema: GoalSchema, arm: "goal" },
   goal_checkin: { entity: EntityKind.GOAL_CHECKIN, schema: GoalCheckinSchema, arm: "goalCheckin" },
+  // The life pages' records (ADR 0096): a client CREATEs, UPDATEs (`data`) and PURGEs one; there is no trash for it.
+  life_record: { entity: EntityKind.LIFE_RECORD, schema: LifeRecordSchema, arm: "lifeRecord" },
   task_tag: { entity: EntityKind.TASK_TAG, schema: TaskTagSchema, arm: "taskTag", immutable: true },
   user_settings: { entity: EntityKind.USER_SETTINGS, schema: UserSettingsSchema, arm: "userSettings" },
   // A client only CREATEs an attachment; every other field is the server's (M5d, ADR 0022).

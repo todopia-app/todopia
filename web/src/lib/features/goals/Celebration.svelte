@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount } from "svelte";
+  import { t } from "../../core/i18n";
   import type { Joy } from "./joy";
 
   // The celebration of a passed milestone or the reached goal (goals spec §6.5): a card in the middle with the
@@ -71,7 +72,7 @@
 
 <!-- A click anywhere closes it; it is a passing note (`role="status"`), not a dialog, so it holds no focus. -->
 <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
-<div class="celebration" class:leaving role="status" aria-label="Celebration" onclick={leave}>
+<div class="celebration" class:leaving role="status" aria-label={t("Celebration")} onclick={leave}>
   {#if motion}
     <div class="confetti" data-confetti aria-hidden="true">
       {#each confetti as c, i (i)}

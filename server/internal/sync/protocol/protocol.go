@@ -22,8 +22,9 @@ const (
 	// List.cover). 8: external calendars (the calendar_account, external_calendar and
 	// external_event kinds; ADR 0045). 9: billing (the entitlement kind and
 	// PAYMENT_REQUIRED; ADR 0064). 10: goals (the goal and goal_checkin kinds,
-	// Task.goal_id, UserSettings.pinned_goal_id; goals spec 2026-12-13).
-	Version uint32 = 10
+	// Task.goal_id, UserSettings.pinned_goal_id; goals spec 2026-12-13). 11: the life pages
+	// (the life_record kind, UserSettings.nav_hidden and language; ADR 0096).
+	Version uint32 = 11
 	// MinVersion is the oldest client protocol version the server accepts, on the
 	// WebSocket and on the HTTP fallback (header HeaderName): a version-3 editor
 	// drops `att:` targets when it saves a description and would erase pictures

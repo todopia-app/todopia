@@ -1,6 +1,8 @@
 import { create } from "@bufbuild/protobuf";
 import { TimestampSchema } from "@bufbuild/protobuf/wkt";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { __setCatalogForTests } from "./i18n";
+import { LANGUAGES, type LangCode } from "./i18n/languages";
 import {
   atWallTime,
   civilOfEpochDay,
@@ -10,7 +12,10 @@ import {
   epochDayOf,
   epochDayOfCivil,
   epochDayOfIso,
+  formatDate,
   formatDay,
+  formatDayOfYear,
+  formatDaySpan,
   formatMonth,
   formatMonthSpan,
   formatMonthSpanShort,
@@ -18,6 +23,8 @@ import {
   formatTime,
   formatTimeRange,
   formatWeekday,
+  formatWeekdayLong,
+  weekdayHeads,
   instantOf,
   instantOfMs,
   isoDate,
@@ -379,7 +386,68 @@ describe("formatDay", () => {
   });
 });
 
+describe("dates in another language", () => {
+  afterEach(() => __setCatalogForTests("en", null));
+
+  it("keeps the language's order, cases and commas", () => {
+    __setCatalogForTests("ru", {});
+    const d = parseIsoDate("2026-11-16");
+    expect(formatDay(d, "short")).toBe("16");
+    expect(formatDay(d, "date")).toBe("16 нояб.");
+    expect(formatDay(d, "chip")).toBe("пн, 16 нояб.");
+    expect(formatDay(d, "header")).toBe("пн 16");
+    expect(formatDaySpan(d, parseIsoDate("2026-11-18"))).toBe("16–18 нояб.");
+    expect(formatDate(d)).toBe("16 нояб. 2026");
+    expect(formatDayOfYear(2, 29)).toBe("29 февраля");
+    expect(formatWeekday(7)).toBe("вс");
+    expect(formatWeekdayLong(1)).toBe("понедельник");
+    expect(formatMonth(2026, 11)).toBe("ноябрь 2026");
+    const epoch = (iso: string) => epochDayOf(parseIsoDate(iso));
+    for (const code of ["ru", "uk", "bg"] as const) {
+      __setCatalogForTests(code, {});
+      for (const [from, to] of [["2026-11-30", "2026-12-06"], ["2026-12-28", "2027-01-03"]] as const) expect(formatMonthSpan(epoch(from), epoch(to)), code).not.toMatch(/[гр]\./);
+    }
+    __setCatalogForTests("ja", {});
+    expect(formatDay(d, "chip")).toBe("11月16日(月)");
+    expect(formatDaySpan(d, parseIsoDate("2026-11-18"))).toBe("11/16～11/18");
+    expect(formatMonth(2026, 11)).toBe("2026年11月");
+  });
+
+  it("tells the days of the week apart over a month, in as few letters as that takes", () => {
+    const heads = (code: LangCode) => (__setCatalogForTests(code, {}), weekdayHeads().join(" "));
+    expect(heads("en")).toBe("Mo Tu We Th Fr Sa Su");
+    expect(heads("ru")).toBe("пн вт ср чт пт сб вс");
+    expect(heads("pt")).toBe("seg ter qua qui sex sáb dom");
+    expect(heads("lv")).toBe("Pr Ot Tr Ce Pk Se Sv");
+    expect(heads("hi")).toBe("सोम मंगल बुध गुरु शुक्र शनि रवि");
+    for (const { code } of LANGUAGES) expect(new Set(heads(code).split(" ")).size, code).toBe(7);
+  });
+
+  it("names a span of months", () => {
+    const day = (s: string) => epochDayOf(parseIsoDate(s));
+    __setCatalogForTests("sv", {});
+    expect(formatMonthSpan(day("2026-11-30"), day("2026-12-06"))).toBe("november–december 2026");
+    expect(formatMonthSpanShort(day("2026-12-30"), day("2027-01-01"), day("2026-12-24"))).toBe("dec. – jan.");
+    __setCatalogForTests("bg", {}); // no short month names in Intl
+    expect(formatMonthSpanShort(day("2026-12-23"), day("2026-12-25"), day("2026-12-24"))).toBe("декември");
+  });
+});
+
 describe("formatMonth and formatWeekday", () => {
+  it("names a day with its year, and a day of every year", () => {
+    expect(formatDate(parseIsoDate("2026-11-16"))).toBe("16 Nov 2026");
+    expect(formatDayOfYear(11, 16)).toBe("16 November");
+    expect(formatDayOfYear(9, 1, "short")).toBe("1 Sep");
+    expect(() => formatDayOfYear(13, 1)).toThrow(RangeError);
+  });
+
+  it("names a weekday in full", () => {
+    expect(formatWeekdayLong(1)).toBe("Monday");
+    expect(formatWeekdayLong(7)).toBe("Sunday");
+    expect(() => formatWeekdayLong(0)).toThrow(RangeError);
+  });
+
+
   it("names a month with its year", () => {
     expect(formatMonth(2026, 11)).toBe("November 2026");
     expect(formatMonth(2027, 1)).toBe("January 2027");

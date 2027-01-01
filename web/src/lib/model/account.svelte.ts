@@ -1,5 +1,5 @@
 import type { AuthClient, Me, Result } from "../auth";
-import { BLOBS_DB } from "../blob/name";
+import { BLOBS_DB, LIFE_PHOTOS_DB } from "../blob/name";
 import { WEATHER_CACHE_KEY } from "../weather/cache-key";
 import { createSyncEngine, deleteLocalData, type SyncEngine, type SyncEngineOptions } from "../sync";
 
@@ -18,7 +18,7 @@ export interface CachedAccount {
 
 /** The local data of a session: the main database and the attachments' device store (M5d A17). */
 function deleteAll(): Promise<void> {
-  return Promise.all([deleteLocalData(), deleteLocalData(undefined, BLOBS_DB)]).then(() => {});
+  return Promise.all([deleteLocalData(), deleteLocalData(undefined, BLOBS_DB), deleteLocalData(undefined, LIFE_PHOTOS_DB)]).then(() => {});
 }
 
 export type AccountStatus = "loading" | "signedOut" | "signedIn";

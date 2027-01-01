@@ -1,0 +1,87 @@
+# The i18n audit's allowlist (scripts/i18n-audit.mjs): English literals in src/lib and src/app that stay English: brand
+# names, key names, format tokens, font names. One `file:literal` per line (file relative to web/; `*:literal` in every
+# file), its reason after ` # `.
+
+# Key names (KeyboardEvent.key, shortcuts)
+*:Enter
+*:Escape
+*:Backspace
+*:Delete
+*:Space
+*:Home
+*:End
+*:Tab
+*:Shift
+*:Control
+*:Meta
+*:Alt
+*:Esc
+*:Del
+*:Ctrl
+src/lib/features/auth/AuthScreens.svelte:Arrow
+
+# Other products and services
+*:Claude
+*:Gemini
+*:Claude Code
+*:Codex
+*:Gemini CLI
+*:Antigravity
+src/lib/assistants/catalog.ts:Cursor
+*:TickTick
+*:Todoist
+*:Microsoft To Do
+*:Google
+*:Google Calendar
+*:Outlook
+*:Google Meet
+*:Zoom
+*:Microsoft Teams
+*:Webex
+*:Unsplash
+*:GeoNames
+src/lib/assistants/marks.ts:Cl # an assistant's mark
+src/lib/assistants/marks.ts:Gp # an assistant's mark
+src/lib/assistants/marks.ts:Ge # an assistant's mark
+src/lib/assistants/marks.ts:Cx # an assistant's mark
+src/lib/assistants/marks.ts:Ag # an assistant's mark
+src/lib/assistants/marks.ts:Cu # an assistant's mark
+
+# Our own products' names
+src/lib/core/site.ts:Chill Planner
+src/lib/features/billing/CheckoutView.svelte:Chill
+src/lib/features/billing/Paywall.svelte:Chill
+src/lib/features/billing/plan-text.ts:Chill
+src/lib/features/billing/subscription.ts:Chill
+
+# People
+src/lib/features/auth/Week.svelte:Joseph Greve # a photo's author
+src/lib/features/auth/Week.svelte:Jametlene Reskp # a photo's author
+src/lib/features/auth/Week.svelte:Amanda Vick # a photo's author
+src/lib/features/auth/Week.svelte:Ball Park Brand # a photo's author
+src/lib/features/billing/Paywall.svelte:Dima # the owner's signature
+src/lib/features/billing/PlanSection.svelte:Paddle # a seller's name
+src/lib/features/billing/PlanSection.svelte:Dodo Payments # a seller's name
+
+# Not shown: names the code compares or keys by
+src/app/main.ts:Temporal
+src/lib/core/time.ts:Local
+src/lib/widgets/TaskEditor.svelte:Files # DataTransfer.types
+src/lib/features/palette/groups.ts:General # a group's key, its label is translated
+src/lib/features/palette/groups.ts:Navigation # a group's key, its label is translated
+src/lib/features/palette/groups.ts:Calendar # a group's key, its label is translated
+src/lib/features/palette/groups.ts:Tasks # a group's key, its label is translated
+src/lib/features/palette/palette-rows.ts:Tasks # a group's key, its label is translated
+src/lib/features/palette/palette-rows.ts:Navigation # a group's key, its label is translated
+src/lib/features/palette/palette-rows.ts:Calendar # a group's key, its label is translated
+src/lib/features/palette/palette-rows.ts:Goals # a group's key, its label is translated
+src/lib/features/palette/palette-rows.ts:Sidebar # a group's key, its label is translated
+src/lib/features/palette/palette-rows.ts:General # a group's key, its label is translated
+src/lib/features/palette/palette-rows.ts:Settings # a group's key, its label is translated
+src/lib/core/time.ts:Pr # Latvian weekdays
+src/lib/core/time.ts:Ot # Latvian weekdays
+src/lib/core/time.ts:Tr # Latvian weekdays
+src/lib/core/time.ts:Ce # Latvian weekdays
+src/lib/core/time.ts:Pk # Latvian weekdays
+src/lib/core/time.ts:Se # Latvian weekdays
+src/lib/core/time.ts:Sv # Latvian weekdays

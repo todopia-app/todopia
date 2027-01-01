@@ -150,6 +150,19 @@ describe("TaskEditorHost", () => {
     await userEvent.click(dialog.parentElement!, { position: { x: 4, y: 4 } });
     await expect.poll(editorDialog).toBeNull();
   });
+  it("full: after Enter in the title Esc still closes it", async () => {
+    row("t1", "Buy a gift");
+    const s = await setup();
+    s.commands.run("task.open", { id: "t1", mode: "full" });
+    const title = page.getByRole("textbox", { name: "Task title" });
+    await userEvent.fill(title, "Buy flowers");
+    await userEvent.keyboard("{Enter}");
+    await expect.element(title).not.toHaveFocus();
+    await userEvent.keyboard("{Escape}");
+    await expect.element(page.getByRole("dialog")).not.toBeInTheDocument();
+    expect(s.engine.tasks.get("t1")!.title).toBe("Buy flowers");
+  });
+
 
   it("falls back to full when the task has no rendered row (another grouping, a collapsed parent, ⌘K)", async () => {
     const s = await setup();
@@ -861,6 +874,36 @@ describe("TaskEditorHost", () => {
         const pop = editorDialog()!.getBoundingClientRect();
         return f.top >= pop.top && f.bottom <= pop.bottom;
       }).toBe(true);
+    });
+  });
+
+  describe("a note left empty (ADR 0102)", () => {
+    const empty = () => [task("n", { title: "", listId: "l1", sortKey: "a", status: TaskStatus.NOTE }), task("t1", { title: "Buy a gift", listId: "l1", sortKey: "b" })];
+
+    it("goes away when it is closed, and when the editor moves on", async () => {
+      const s = await setup({ tasks: empty() });
+      s.commands.run("task.open", { id: "n", mode: "full" });
+      await expect.element(page.getByRole("textbox", { name: "Task title" })).toHaveFocus();
+      s.commands.run("task.closeEditor");
+      await expect.poll(() => s.engine.tasks.has("n")).toBe(false);
+      expect(s.commands.canUndo).toBe(false);
+
+      const t = await setup({ tasks: empty() });
+      t.commands.run("task.open", { id: "n", mode: "full" });
+      await expect.element(page.getByRole("dialog").last()).toBeVisible();
+      t.commands.run("task.open", { id: "t1", mode: "full" });
+      await expect.poll(() => t.engine.tasks.has("n")).toBe(false);
+      expect(t.engine.tasks.has("t1")).toBe(true);
+    });
+
+    it("stays with a title, also one that was still being typed", async () => {
+      const s = await setup({ tasks: empty() });
+      s.commands.run("task.open", { id: "n", mode: "full" });
+      await page.getByRole("textbox", { name: "Task title" }).fill("Soup");
+      s.commands.run("task.closeEditor");
+      await expect.poll(() => s.engine.tasks.get("n")?.title).toBe("Soup");
+      await expect.poll(() => editorDialog()).toBeNull();
+      expect(s.engine.tasks.get("n")).toMatchObject({ title: "Soup", status: TaskStatus.NOTE });
     });
   });
 });

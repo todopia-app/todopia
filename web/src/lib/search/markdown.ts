@@ -20,6 +20,31 @@ function decodeEntities(s: string): string {
   });
 }
 
+/** One line without its inline markers, links as their words. What nothing below may touch goes through `keep`. */
+function unmarked(s: string, keep: (s: string) => string): string {
+  // protected first, so nothing below touches them: backslash escapes and code spans
+  s = s.replace(/\\([\\`*_{}[\]()#+\-.!|>~<=])/g, (_, c: string) => keep(c));
+  s = s.replace(/`+([^`]+?)`+/g, (_, c: string) => keep(c));
+  s = s.replace(/!\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/!\[([^\]]*)\]\[[^\]]*\]/g, "$1");
+  s = s.replace(/\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/\[([^\]]+)\]\[[^\]]*\]/g, "$1");
+  // Highlight markers (`==text==`, TickTick `=={#rrggbb}text==`, legacy imported `**{#rrggbb}text**`).
+  s = s.replace(/\*\*\{#[0-9a-fA-F]{6}\}([^\n]+?)(?<=\S)\*\*/g, "$1");
+  s = s.replace(/(?<!=)==(?:\{#[0-9a-fA-F]{6}\})?(?=[^\s=])([^=\n]+?)(?<=[^\s=])==(?!=)/g, "$1");
+  // Word characters in any script: `привет_мир_тест` is one word, not emphasis.
+  s = s.replace(/(?<![\p{L}\p{N}_*])\*{1,3}(?=\S)([^*]+?)(?<=\S)\*{1,3}(?![\p{L}\p{N}_*])/gu, "$1");
+  s = s.replace(/(?<![\p{L}\p{N}_])_{1,3}(?=\S)([^_]+?)(?<=\S)_{1,3}(?![\p{L}\p{N}_])/gu, "$1");
+  s = s.replace(/~~(?=\S)(.+?)(?<=\S)~~/g, "$1");
+  return s;
+}
+
+const restored = (s: string, stash: readonly string[]): string => decodeEntities(s.replace(/\uE000(\d+)\uE001/g, (_, i: string) => stash[Number(i)]!));
+
+/** One line of a description as it is read, its spaces kept: pictures go, the rest as `plainText` does it. */
+export function inlineText(line: string): string {
+  const stash: string[] = [];
+  return restored(unmarked(line.replace(/!\[[^\]]*\]\([^)]*\)/g, ""), (s) => `\uE000${stash.push(s) - 1}\uE001`), stash);
+}
+
 /** Plain text of a markdown description: heading, list and quote markers dropped, link and image
  *  text kept without the URL, emphasis and code markers dropped, code text kept, whitespace
  *  collapsed, the entities the editor writes decoded. Text that merely looks like HTML stays as it is. */
@@ -38,24 +63,9 @@ export function plainText(md: string): string {
       continue;
     }
     if (RULE.test(raw)) continue;
-    let s = raw.replace(BLOCK_MARKER, "");
-    // protected first, so nothing below touches them: backslash escapes and code spans
-    s = s.replace(/\\([\\`*_{}[\]()#+\-.!|>~<=])/g, (_, c: string) => keep(c));
-    s = s.replace(/`+([^`]+?)`+/g, (_, c: string) => keep(c));
-    s = s.replace(/!\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/!\[([^\]]*)\]\[[^\]]*\]/g, "$1");
-    s = s.replace(/\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/\[([^\]]+)\]\[[^\]]*\]/g, "$1");
-    // Highlight markers (`==text==`, TickTick `=={#rrggbb}text==`, legacy imported `**{#rrggbb}text**`).
-    s = s.replace(/\*\*\{#[0-9a-fA-F]{6}\}([^\n]+?)(?<=\S)\*\*/g, "$1");
-    s = s.replace(/(?<!=)==(?:\{#[0-9a-fA-F]{6}\})?(?=[^\s=])([^=\n]+?)(?<=[^\s=])==(?!=)/g, "$1");
-    // Word characters in any script: `привет_мир_тест` is one word, not emphasis.
-    s = s.replace(/(?<![\p{L}\p{N}_*])\*{1,3}(?=\S)([^*]+?)(?<=\S)\*{1,3}(?![\p{L}\p{N}_*])/gu, "$1");
-    s = s.replace(/(?<![\p{L}\p{N}_])_{1,3}(?=\S)([^_]+?)(?<=\S)_{1,3}(?![\p{L}\p{N}_])/gu, "$1");
-    s = s.replace(/~~(?=\S)(.+?)(?<=\S)~~/g, "$1");
-    lines.push(s);
+    lines.push(unmarked(raw.replace(BLOCK_MARKER, ""), keep));
   }
-  return decodeEntities(
-    lines.join(" ").replace(/\uE000(\d+)\uE001/g, (_, i: string) => stash[Number(i)]!),
-  )
+  return restored(lines.join(" "), stash)
     .replace(/\s+/g, " ")
     .trim();
 }

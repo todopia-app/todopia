@@ -837,6 +837,8 @@ func accountRows(t *testing.T, e *env, uid, ws uuid.UUID, email string) map[stri
 		"tag":              {`SELECT count(*) FROM tag WHERE workspace_id = $1`, ws},
 		"goal":             {`SELECT count(*) FROM goal WHERE workspace_id = $1`, ws},
 		"goal_checkin":     {`SELECT count(*) FROM goal_checkin WHERE workspace_id = $1`, ws},
+		"life_record":      {`SELECT count(*) FROM life_record WHERE workspace_id = $1`, ws},
+		"life_photo":       {`SELECT count(*) FROM life_photo WHERE workspace_id = $1`, ws},
 		"task_tag":         {`SELECT count(*) FROM task_tag WHERE workspace_id = $1`, ws},
 		"list":             {`SELECT count(*) FROM list WHERE workspace_id = $1`, ws},
 		"user_settings":    {`SELECT count(*) FROM user_settings WHERE workspace_id = $1`, ws},
@@ -880,6 +882,9 @@ func fillAccount(t *testing.T, e *env, r account.Result, subject string) {
 			INSERT INTO goal_checkin (id, workspace_id, goal_id, date, value) SELECT gen_random_uuid(), $1, id, '2026-01-02', 1 FROM g`,
 			[]any{r.Me.WorkspaceID}},
 		{`UPDATE task SET goal_id = (SELECT id FROM goal WHERE workspace_id = $1) WHERE workspace_id = $1`, []any{r.Me.WorkspaceID}},
+		// ADR 0096: a life record and a photo.
+		{`INSERT INTO life_record (id, workspace_id, collection, key, data) VALUES (gen_random_uuid(), $1, 'moods', '2026-12-31', '{}')`, []any{r.Me.WorkspaceID}},
+		{`INSERT INTO life_photo (id, workspace_id, mime, size_bytes) VALUES (gen_random_uuid(), $1, 'image/webp', 10)`, []any{r.Me.WorkspaceID}},
 		{`INSERT INTO oauth_identity (provider, subject, user_id, email) VALUES ('github', $1, $2, $3)`, []any{subject, r.Me.UserID, r.Me.Email}},
 		{`INSERT INTO email_token (email, purpose, code_hash, salt, sent_at, expires_at) VALUES ($1, 'reset', '\x00', '\x00', now(), now() + interval '1 hour')`, []any{r.Me.Email}},
 		// ADR 0044: a pending native OAuth handoff.
@@ -1109,8 +1114,11 @@ func seedBilling(t *testing.T, e *env, r account.Result) {
 			VALUES ('txn_' || $1::uuid::text, $1::uuid, 'lifetime', 4900, 'USD', 'web', 'paid')`, []any{user}},
 		{`INSERT INTO lifecycle_mail (user_id, kind, status, due_at) VALUES ($1, 'personal_hello', 'sent', now())`, []any{user}},
 		{`INSERT INTO weekly_report (user_id, week_start, status) VALUES ($1, '2026-12-07', 'sent')`, []any{user}},
+		{`INSERT INTO billing_guest_purchase (paddle_transaction_id, status, user_id, amount_minor, currency, origin, paid_at, created_at)
+			VALUES ('txn_guest_' || $1::uuid::text, 'taken', $1, 999, 'USD', 'web', now(), now())`, []any{user}},
 		{`INSERT INTO billing_lifetime_checkout (paddle_transaction_id, user_id, amount_minor, created_at)
 			VALUES ('txn_' || $1::uuid::text, $1::uuid, 4900, now())`, []any{user}},
+		{`INSERT INTO billing_dodo_checkout (id, user_id, product, amount_minor, created_at) VALUES (gen_random_uuid(), $1, 'chill', 999, now())`, []any{user}},
 	} {
 		if _, err := e.pool.Exec(e.ctx, st.sql, st.args...); err != nil {
 			t.Fatalf("%s: %v", st.sql, err)

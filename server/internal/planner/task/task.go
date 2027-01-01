@@ -109,7 +109,9 @@ type Task struct {
 	GoalID *uuid.UUID
 	// GoalSortKey orders the open steps of the task's goal (ADR 0069); empty = never ordered. It belongs to the goal:
 	// Normalize clears it without a goal and when the goal changes without it.
-	GoalSortKey          string
+	GoalSortKey string
+	// Pinned keeps a note before the others on the Notes page (ADR 0102); Normalize clears it on anything but a note.
+	Pinned               bool
 	CreatedAt, UpdatedAt time.Time
 	DeletedAt            *time.Time
 	TrashBatchID         *uuid.UUID
@@ -186,6 +188,8 @@ func Normalize(next *Task, prev *Task, f Facts, now time.Time) {
 	}
 	if next.Status == StatusNote { // a note carries no priority and no header order (ADR 0030)
 		next.Priority, next.HeaderSortKey = 0, ""
+	} else { // and only a note is pinned (ADR 0102)
+		next.Pinned = false
 	}
 	if !next.Status.Closed() {
 		next.CompletedAt = nil

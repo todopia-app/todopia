@@ -8,6 +8,7 @@ import {
   TaskStatus,
   type Goal,
   type GoalCheckin,
+  type LifeRecord,
   type List,
   type Tag,
   type Task,
@@ -18,6 +19,7 @@ import type { Mutation } from "../sync";
 import {
   GOAL_CHECKIN_CREATE_FIELDS,
   GOAL_CREATE_FIELDS,
+  LIFE_RECORD_CREATE_FIELDS,
   LIST_CREATE_FIELDS,
   TAG_CREATE_FIELDS,
   TASK_CREATE_FIELDS,
@@ -26,7 +28,8 @@ import {
   type PreImage,
 } from "./invert";
 import { createCheckin, purgeCheckin, setTaskGoal, trashGoal, updateCheckin } from "../model/goal-edit";
-import { cover, covered, goal, goalCheckin, list, mut, reminders, settings, tag, task, taskTag, ts } from "../../../test/sync-fixtures";
+import { createRecord, purgeRecord, updateRecord } from "../life/mutations";
+import { cover, covered, goal, goalCheckin, lifeRecord, list, mut, reminders, settings, tag, task, taskTag, ts } from "../../../test/sync-fixtures";
 
 const TASK_OWNED = [
   "id",
@@ -43,7 +46,7 @@ const LIST_OWNED = TASK_OWNED.filter((f) => f !== "completed_at");
 const M1 = "018f0000-0000-7000-8000-000000000001";
 const M2 = "018f0000-0000-7000-8000-000000000002";
 
-function pre(tasks: Task[] = [], lists: List[] = [], tags: Tag[] = [], links: TaskTag[] = [], rows: UserSettings[] = [], goals: Goal[] = [], checkins: GoalCheckin[] = []): PreImage {
+function pre(tasks: Task[] = [], lists: List[] = [], tags: Tag[] = [], links: TaskTag[] = [], rows: UserSettings[] = [], goals: Goal[] = [], checkins: GoalCheckin[] = [], records: LifeRecord[] = []): PreImage {
   const t = new Map(tasks.map((x) => [x.id, x]));
   const l = new Map(lists.map((x) => [x.id, x]));
   const g = new Map(tags.map((x) => [x.id, x]));
@@ -51,6 +54,7 @@ function pre(tasks: Task[] = [], lists: List[] = [], tags: Tag[] = [], links: Ta
   const u = new Map(rows.map((x) => [x.id, x]));
   const o = new Map(goals.map((x) => [x.id, x]));
   const c = new Map(checkins.map((x) => [x.id, x]));
+  const r = new Map(records.map((x) => [x.id, x]));
   return {
     task: (id) => t.get(id),
     list: (id) => l.get(id),
@@ -59,6 +63,7 @@ function pre(tasks: Task[] = [], lists: List[] = [], tags: Tag[] = [], links: Ta
     userSettings: (id) => u.get(id),
     goal: (id) => o.get(id),
     goalCheckin: (id) => c.get(id),
+    lifeRecord: (id) => r.get(id),
   };
 }
 /** Goals and check-ins only. */
@@ -95,14 +100,16 @@ describe("create-field lists", () => {
       "cover",
       "goal_id",
       "goal_sort_key",
+      "pinned",
     ]);
     expect(LIST_CREATE_FIELDS).toEqual(["parent_id", "name", "color", "emoji", "sort_key", "kind"]);
     // Mirror of `server/internal/sync/entity/{tag,task_tag}.go`.
     expect(TAG_CREATE_FIELDS).toEqual(["name", "color", "sort_key"]);
     expect(TASK_TAG_CREATE_FIELDS).toEqual(["task_id", "tag_id"]);
     // Mirror of `server/internal/sync/entity/{goal,goal_checkin}.go` (a check-in's goal_id is create-only).
-    expect(GOAL_CREATE_FIELDS).toEqual(["title", "color", "unit", "prefix", "start_value", "start_date", "target_value", "deadline", "milestones", "sort_key"]);
+    expect(GOAL_CREATE_FIELDS).toEqual(["title", "color", "unit", "prefix", "start_value", "start_date", "target_value", "deadline", "milestones", "sort_key", "measure", "why", "area"]);
     expect(GOAL_CHECKIN_CREATE_FIELDS).toEqual(["goal_id", "date", "value", "source"]);
+    expect(LIFE_RECORD_CREATE_FIELDS).toEqual(["collection", "key", "data"]);
   });
 });
 
@@ -556,6 +563,36 @@ describe("invertStep: attachments (M5d A22)", () => {
     const inv = invertStep([create, rename], pre([task("t1", { title: "old" })]));
     expect(inv).toHaveLength(1);
     expect(inv[0]!.entity).toBe(EntityKind.TASK);
+  });
+});
+
+describe("invertStep: the life pages' records (ADR 0096)", () => {
+  const R = lifeRecord("r1", "habits", "read", { val: 1 }, { createdAt: ts(5), updatedAt: ts(6) });
+  const preRecords = (...records: LifeRecord[]) => pre([], [], [], [], [], [], [], records);
+
+  it("a new record → PURGE of it: there is no trash for one", () => {
+    const inv = invertStep([sent(createRecord("habits", "read", "{}", "r1"))], preRecords());
+    expect(inv).toEqual([expect.objectContaining({ op: Op.PURGE, id: "r1", entity: EntityKind.LIFE_RECORD, trashBatchId: "" })]);
+  });
+
+  it("a changed record → its data before, and nothing else", () => {
+    const inv = invertStep([sent(updateRecord("r1", '{"val":2}'))], preRecords(R));
+    expect(inv).toHaveLength(1);
+    expect(inv[0]).toMatchObject({ op: Op.UPDATE, id: "r1", entity: EntityKind.LIFE_RECORD, mask: { paths: ["data"] } });
+    expect(inv[0]!.patch.value).toMatchObject({ id: "r1", data: '{"val":1}' });
+  });
+
+  it("a removed record → CREATE with the same id and every create field", () => {
+    const inv = invertStep([sent(purgeRecord("r1"))], preRecords(R));
+    expect(inv).toHaveLength(1);
+    expect(inv[0]).toMatchObject({ op: Op.CREATE, id: "r1", entity: EntityKind.LIFE_RECORD });
+    expect(inv[0]!.mask?.paths).toEqual(LIFE_RECORD_CREATE_FIELDS);
+    expect(inv[0]!.patch.value).toMatchObject({ id: "r1", collection: "habits", key: "read", data: '{"val":1}' });
+    expect((inv[0]!.patch.value as LifeRecord).createdAt).toBeUndefined();
+  });
+
+  it("no inverse for a DELETE or RESTORE, which the server refuses", () => {
+    for (const op of [Op.DELETE, Op.RESTORE]) expect(invertStep([mut(M1, op, "r1", { entity: EntityKind.LIFE_RECORD, trashBatchId: "b" })], preRecords(R))).toEqual([]);
   });
 });
 

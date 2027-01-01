@@ -9,6 +9,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 
+	"todopia/server/internal/planner/life"
 	"todopia/server/internal/platform/db/q"
 	pb "todopia/server/internal/platform/pb/todopia/sync/v1"
 	"todopia/server/internal/sync/engine"
@@ -43,7 +44,7 @@ func (r *Recorder) Hook(ctx context.Context, tx pgx.Tx, changes []engine.Change)
 		}
 		return markUndone(ctx, q.New(tx), rec.undo, user, now)
 	}
-	m := rec.meta
+	m := *rec.meta
 	if m.ID == uuid.Nil {
 		return errors.New("actions: a recorded push needs its action id")
 	}
@@ -55,12 +56,19 @@ func (r *Recorder) Hook(ctx context.Context, tx pgx.Tx, changes []engine.Change)
 	if !ok {
 		return fmt.Errorf("actions: action %s: the push has no clock", m.ID)
 	}
-	steps, err := r.steps(changes)
-	if err != nil {
-		return fmt.Errorf("actions: action %s: %w", m.ID, err)
+	var err error
+	steps, called := []Step{}, m.Titles
+	if !Final(m.Tool) {
+		if steps, err = r.steps(changes); err != nil {
+			return fmt.Errorf("actions: action %s: %w", m.ID, err)
+		}
+		if cmid, ok := unrecorded(changes, steps); ok {
+			return fmt.Errorf("actions: action %s: mutation %s changed rows and has no step", m.ID, cmid)
+		}
+		called = titles(steps)
 	}
-	if cmid, ok := unrecorded(changes, steps); ok {
-		return fmt.Errorf("actions: action %s: mutation %s changed rows and has no step", m.ID, cmid)
+	if called == nil {
+		called = []string{}
 	}
 	raw, err := encodeSteps(steps)
 	if err != nil {
@@ -73,7 +81,7 @@ func (r *Recorder) Hook(ctx context.Context, tx pgx.Tx, changes []engine.Change)
 	if err := q.New(tx).CreateAssistantAction(ctx, q.CreateAssistantActionParams{
 		ID: pgID(m.ID), UserID: pgID(user), WorkspaceID: pgID(changes[0].WorkspaceID), GrantID: grant,
 		ClientID: m.ClientID, ClientName: m.ClientName, Known: m.Known, Tool: m.Tool, Summary: m.Summary,
-		Titles: titles(steps), Steps: raw, CreatedAt: pgtype.Timestamptz{Time: now, Valid: true},
+		Titles: called, Steps: raw, CreatedAt: pgtype.Timestamptz{Time: now, Valid: true},
 	}); err != nil {
 		return fmt.Errorf("actions: record action %s: %w", m.ID, err)
 	}
@@ -162,12 +170,15 @@ func trashBatch(c *pb.Change) string {
 		return c.GetList().GetTrashBatchId()
 	case c.GetTag() != nil:
 		return c.GetTag().GetTrashBatchId()
+	case c.GetGoal() != nil:
+		return c.GetGoal().GetTrashBatchId()
 	}
 	return ""
 }
 
-// titles returns the steps' task titles and list and tag names, one per row (its last value), in step order; links,
-// settings and untitled rows have none. Never nil: the column is NOT NULL.
+// titles returns the steps' task titles and list and tag names, one per row (its last value), in step order, and what a
+// life record is called (life.Title: of a journal page its day, never its words); links, settings and untitled rows have
+// none. Never nil: the column is NOT NULL.
 func titles(steps []Step) []string {
 	out := make([]string, 0, len(steps))
 	at := make(map[[2]string]int, len(steps))
@@ -200,6 +211,8 @@ func title(c *pb.Change) string {
 		return c.GetTag().GetName()
 	case c.GetGoal() != nil:
 		return c.GetGoal().GetTitle()
+	case c.GetLifeRecord() != nil:
+		return life.Title(c.GetLifeRecord().GetCollection(), c.GetLifeRecord().GetKey(), c.GetLifeRecord().GetData())
 	}
 	return ""
 }

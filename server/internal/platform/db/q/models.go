@@ -20,6 +20,7 @@ type AppUser struct {
 	SignupSource         pgtype.Text
 	LifecycleMailOff     bool
 	AssistantConnectedAt pgtype.Timestamptz
+	Site                 string
 }
 
 type AppliedMutation struct {
@@ -163,6 +164,16 @@ type BillingCancelOutbox struct {
 	CreatedAt            pgtype.Timestamptz
 }
 
+type BillingDodoCheckout struct {
+	ID          pgtype.UUID
+	UserID      pgtype.UUID
+	Product     string
+	AmountMinor int64
+	SessionID   pgtype.Text
+	PaymentID   pgtype.Text
+	CreatedAt   pgtype.Timestamptz
+}
+
 type BillingEvent struct {
 	EventID     string
 	Type        string
@@ -171,6 +182,23 @@ type BillingEvent struct {
 	Payload     []byte
 	ProcessedAt pgtype.Timestamptz
 	Error       pgtype.Text
+	Provider    string
+}
+
+type BillingGuestPurchase struct {
+	PaddleTransactionID string
+	ClaimHash           []byte
+	Status              string
+	Email               pgtype.Text
+	AmountMinor         pgtype.Int8
+	Currency            pgtype.Text
+	Origin              pgtype.Text
+	PaidAt              pgtype.Timestamptz
+	UserID              pgtype.UUID
+	CreatedAt           pgtype.Timestamptz
+	MailNotBefore       pgtype.Timestamptz
+	MailAttempts        int32
+	Provider            string
 }
 
 type BillingLifetimeCheckout struct {
@@ -178,6 +206,9 @@ type BillingLifetimeCheckout struct {
 	UserID              pgtype.UUID
 	AmountMinor         int64
 	CreatedAt           pgtype.Timestamptz
+	ChillTransactionID  pgtype.Text
+	Provider            string
+	ChillProvider       string
 }
 
 type BillingPurchase struct {
@@ -189,6 +220,15 @@ type BillingPurchase struct {
 	Origin              string
 	Status              string
 	CreatedAt           pgtype.Timestamptz
+	Provider            string
+}
+
+type BillingRefundOutbox struct {
+	PaddleTransactionID string
+	Attempts            int32
+	NotBefore           pgtype.Timestamptz
+	CreatedAt           pgtype.Timestamptz
+	Provider            string
 }
 
 type BillingSubscription struct {
@@ -314,6 +354,7 @@ type Entitlement struct {
 	TrialEndsAt   pgtype.Timestamptz
 	CreatedAt     pgtype.Timestamptz
 	UpdatedAt     pgtype.Timestamptz
+	FullUntil     pgtype.Timestamptz
 }
 
 type ExternalCalendar struct {
@@ -386,6 +427,9 @@ type Goal struct {
 	UpdatedAt    pgtype.Timestamptz
 	DeletedAt    pgtype.Timestamptz
 	TrashBatchID pgtype.UUID
+	Measure      string
+	Why          string
+	Area         string
 }
 
 type GoalCheckin struct {
@@ -418,6 +462,25 @@ type ImportRun struct {
 	Watermark   pgtype.Timestamptz
 	Summary     []byte
 	UndoneAt    pgtype.Timestamptz
+}
+
+type LifePhoto struct {
+	ID          pgtype.UUID
+	WorkspaceID pgtype.UUID
+	Mime        string
+	SizeBytes   int64
+	CreatedAt   pgtype.Timestamptz
+	UnusedSince pgtype.Timestamptz
+}
+
+type LifeRecord struct {
+	ID          pgtype.UUID
+	WorkspaceID pgtype.UUID
+	Collection  string
+	Key         string
+	Data        string
+	CreatedAt   pgtype.Timestamptz
+	UpdatedAt   pgtype.Timestamptz
 }
 
 type LifecycleMail struct {
@@ -540,6 +603,7 @@ type Task struct {
 	HeaderSortKey string
 	GoalID        pgtype.UUID
 	GoalSortKey   string
+	Pinned        bool
 }
 
 type TaskTag struct {
@@ -599,6 +663,11 @@ type UserSetting struct {
 	PinnedGoalIds          []pgtype.UUID
 	TabNavigationOff       bool
 	LifetimeOfferSeen      bool
+	NavHidden              bool
+	Language               string
+	AssistantsMoney        bool
+	AssistantsJournal      bool
+	LifePages              int16
 }
 
 type WeeklyReport struct {

@@ -25,8 +25,11 @@ import (
 	"todopia/server/internal/assistants/actions"
 	"todopia/server/internal/assistants/tools"
 	"todopia/server/internal/platform/db/dbtest"
+	"todopia/server/internal/platform/db/q"
 	pb "todopia/server/internal/platform/pb/todopia/sync/v1"
 	"todopia/server/internal/platform/ratelimit"
+	"todopia/server/internal/platform/rates"
+	"todopia/server/internal/sync/attachments"
 	"todopia/server/internal/sync/engine"
 	"todopia/server/internal/sync/entity"
 	"todopia/server/internal/sync/hub"
@@ -94,6 +97,8 @@ type env struct {
 	logs      *logBuf
 	recs      *records
 	url       string
+	photos    fakeCovers
+	files     memory
 
 	mu      sync.Mutex
 	callers map[string]tools.Caller
@@ -125,6 +130,31 @@ func (s *spy) Apply(ctx context.Context, ws, user uuid.UUID, muts []*pb.Mutation
 	return res, err
 }
 
+// ApplyFn records the mutations build makes; before runs ahead of the push, as in Apply, so what it writes is read under
+// the lock.
+func (s *spy) ApplyFn(ctx context.Context, ws, user uuid.UUID, build engine.Build) ([]*pb.MutationResult, error) {
+	s.mu.Lock()
+	before, after := s.before, s.after
+	s.before, s.after = nil, nil
+	s.mu.Unlock()
+	if before != nil {
+		before()
+	}
+	res, err := s.eng.ApplyFn(ctx, ws, user, func(ctx context.Context, qs *q.Queries) ([]*pb.Mutation, error) {
+		muts, err := build(ctx, qs)
+		if err == nil {
+			s.mu.Lock()
+			s.pushes = append(s.pushes, muts)
+			s.mu.Unlock()
+		}
+		return muts, err
+	})
+	if after != nil {
+		after()
+	}
+	return res, err
+}
+
 // last is the tools' latest push and how many they made.
 func (s *spy) last() ([]*pb.Mutation, int) {
 	s.mu.Lock()
@@ -142,10 +172,21 @@ func (s *spy) around(before, after func()) {
 	s.mu.Unlock()
 }
 
+// fixedRates are the tests' exchange rates: no Armenian dram among them.
+type fixedRates struct{}
+
+func (fixedRates) Latest(context.Context) (rates.Table, error) {
+	return rates.Table{Date: "2026-12-12", Rates: map[string]float64{"USD": 1, "EUR": 0.8, "MDL": 20, "JPY": 150}}, nil
+}
+
 // envOption changes how newEnv builds the env.
 type envOption func(*envConfig)
 
-type envConfig struct{ ownToolsPool bool }
+type envConfig struct {
+	ownToolsPool bool
+	pictures     tools.Pictures
+	name         tools.Name
+}
 
 // withToolsPool gives the tools a pool of their own (env.toolsPool), which a test can close after a push.
 func withToolsPool() envOption { return func(c *envConfig) { c.ownToolsPool = true } }
@@ -174,11 +215,14 @@ func newEnv(t *testing.T, opts ...envOption) *env {
 	}
 	e.recs = &records{text: slog.NewTextHandler(e.logs, nil)}
 	// As cmd/server wires it: the hub publishes the pushes, the action log's hook records the assistants'.
-	reg := entity.Default(entity.Options{})
+	reg := entity.Default(entity.Options{StorageQuotaDefault: 1 << 30, StorageQuotaPaid: 1 << 30})
 	e.eng = engine.New(pool, reg, e.hub, e.clk.now)
 	e.eng.OnApply(actions.NewRecorder(reg).Hook)
 	e.spy = &spy{eng: e.eng}
-	srv := tools.NewServer(tools.Deps{DB: e.toolsPool, Engine: e.spy, Limits: ratelimit.New(e.clk.now), Log: slog.New(e.recs), Now: e.clk.now})
+	srv := tools.NewServer(tools.Deps{DB: e.toolsPool, Engine: e.spy, Limits: ratelimit.New(e.clk.now), Log: slog.New(e.recs), Now: e.clk.now,
+		Rates: fixedRates{}, Pictures: cfg.pictures, Places: cities, Weather: fairWeather{}, Covers: &e.photos, Files: &e.files,
+		Name:    cfg.name,
+		Uploads: attachments.NewUploads(pool, e.eng, entity.Quota{Default: 1 << 30, Paid: 1 << 30}, e.clk.now), FileClient: http.DefaultClient})
 	verify := func(_ context.Context, token string, _ *http.Request) (*auth.TokenInfo, error) {
 		if token == noCaller {
 			return &auth.TokenInfo{UserID: "someone"}, nil
@@ -359,11 +403,16 @@ func TestMCPToolAnnotations(t *testing.T) {
 	t.Parallel()
 	e := newEnv(t)
 	a := e.account()
-	reads := []string{"get_lists", "get_agenda", "find_tasks", "get_task", "get_trash", "get_goals"}
+	reads := []string{"get_lists", "get_agenda", "find_tasks", "get_task", "get_trash", "get_goals", "get_habits", "get_money", "get_journal", "get_books",
+		"get_life_pages", "get_settings", "get_changes", "read_attachment", "find_cover_photos", "get_weather"}
 	// The write tools, each with whether it is destructive (it can remove something: the assistant asks first; the
 	// annotation is per tool, so manage_tags, which deletes tags, is destructive as a whole).
 	writes := map[string]bool{"create_tasks": false, "update_tasks": false, "move_to_trash": true, "restore_from_trash": false,
-		"manage_lists": false, "manage_tags": true, "manage_goals": false, "undo_change": false}
+		"manage_lists": false, "manage_tags": true, "manage_goals": false, "undo_change": false,
+		"update_habits": false, "record_money": false, "manage_money": false, "write_journal": false, "manage_books": false, "manage_life_pages": false,
+		"remove_life_items": true, "delete_forever": true, "update_settings": false, "update_calendars": false, "set_covers": false, "manage_attachments": false}
+	// What goes outside todopia for its answer says so.
+	open := []string{"find_cover_photos", "get_weather"}
 	res, err := e.connect(a.token, "").ListTools(e.ctx, nil)
 	if err != nil {
 		t.Fatal(err)
@@ -388,8 +437,8 @@ func TestMCPToolAnnotations(t *testing.T) {
 				t.Errorf("%s: destructiveHint %v, want %v", tool.Name, an.DestructiveHint, destructive)
 			}
 		}
-		if an.OpenWorldHint == nil || *an.OpenWorldHint {
-			t.Errorf("%s: openWorldHint %v, want false", tool.Name, an.OpenWorldHint)
+		if an.OpenWorldHint == nil || *an.OpenWorldHint != slices.Contains(open, tool.Name) {
+			t.Errorf("%s: openWorldHint %v", tool.Name, an.OpenWorldHint)
 		}
 		if tool.Title == "" || tool.Description == "" {
 			t.Errorf("%s: title %q, description %q, want both", tool.Name, tool.Title, tool.Description)

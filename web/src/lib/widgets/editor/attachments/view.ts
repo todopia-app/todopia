@@ -1,6 +1,7 @@
 import type { Editor } from "@tiptap/core";
 import type { Node as PMNode } from "@tiptap/pm/model";
 import type { NodeView } from "@tiptap/pm/view";
+import { t, tn } from "../../../core/i18n";
 import type { Attachment } from "../../../core/pb/todopia/sync/v1/entities_pb";
 import { UPLOAD_READY } from "../../../model/attachment";
 import type { FailReason, LocalAttachment } from "../../../model/attachments.svelte";
@@ -33,12 +34,12 @@ export function stateOf(row: Attachment | undefined, local: LocalAttachment | un
 
 /** The text a block shows for a state, empty for none. */
 export function stateText(s: Shown): string {
-  if (s.state === "pending") return "Uploading on another device…";
-  if (s.state === "unavailable") return "Attachment unavailable";
+  if (s.state === "pending") return t("Uploading on another device…");
+  if (s.state === "unavailable") return t("Attachment unavailable");
   if (s.state !== "failed") return "";
-  if (s.reason === "quota") return "Not enough space";
-  if (s.reason === "device-full") return "Not enough space on this device to keep the file until you are online";
-  return "Upload failed";
+  if (s.reason === "quota") return t("Not enough space");
+  if (s.reason === "device-full") return t("Not enough space on this device to keep the file until you are online");
+  return t("Upload failed");
 }
 
 export { formatSize } from "../../../model/attachment";
@@ -52,9 +53,10 @@ export function clock(ms: number): string {
 /** A duration in words, "42 seconds", "1 minute 5 seconds". */
 export function spoken(ms: number): string {
   const s = Math.round(ms / 1000);
-  const part = (n: number, w: string) => `${n} ${w}${n === 1 ? "" : "s"}`;
+  const seconds = (n: number) => tn(n, "{n} second", "{n} seconds");
+  const minutes = (n: number) => tn(n, "{n} minute", "{n} minutes");
   const m = Math.floor(s / 60);
-  return m === 0 ? part(s, "second") : s % 60 === 0 ? part(m, "minute") : `${part(m, "minute")} ${part(s % 60, "second")}`;
+  return m === 0 ? seconds(s) : s % 60 === 0 ? minutes(m) : `${minutes(m)} ${seconds(s % 60)}`;
 }
 
 // Feather icons (https://feathericons.com, MIT), the inner markup copied verbatim. Not `ui/icons.ts`

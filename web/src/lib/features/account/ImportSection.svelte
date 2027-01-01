@@ -1,9 +1,12 @@
 <script lang="ts">
   import { onMount, tick } from "svelte";
+  import { t, regionalLocale, tn, tx } from "../../core/i18n";
+  import { site } from "../../core/site";
   import type { Commands } from "../../commands";
   import { createImportClient, errorText, type ImportClient, type ImportErrorCode, type ImportSource, type PullStatus, type Run, type Summary } from "../../imports/client";
-  import { appName, emptyText, groupIssues, issueLine, LINE_CAP, overview, plural, previewHeadline, removedCounts, reportHeadline, runLine, summaryNotes, taskLine, taskTotal } from "../../imports/summary";
+  import { appName, emptyText, groupIssues, issueLine, LINE_CAP, overview, previewHeadline, removedCounts, reportHeadline, runLine, summaryNotes, taskLine, taskTotal } from "../../imports/summary";
   import { Button, Icon } from "../../ui";
+  import FullVersion from "../../widgets/FullVersion.svelte";
   import Group from "./Group.svelte";
 
   const SOURCES = [
@@ -54,7 +57,7 @@
   let alertEl = $state<HTMLElement>();
   // Quiet while an error is shown: the alert says it, the headline of a preview that is gone must not come back.
   const live = $derived(
-    error ? "" : busy === "reading" ? (source === "microsoft-todo" ? "Reading your tasks…" : "Reading the file…") : busy === "importing" ? "Importing…" : report ? reportHeadline(report.summary) : pending?.summary ? previewHeadline(pending.summary, appName(source)) : "",
+    error ? "" : busy === "reading" ? (source === "microsoft-todo" ? t("Reading your tasks…") : t("Reading the file…")) : busy === "importing" ? t("Importing…") : report ? reportHeadline(report.summary) : pending?.summary ? previewHeadline(pending.summary, appName(source)) : "",
   );
 
   /** The preview's or the report's heading takes the focus once it is in the DOM. */
@@ -199,7 +202,7 @@
           {#each g.issues.slice(0, LINE_CAP) as i, n (n)}
             <li>{issueLine(i)}</li>
           {/each}
-          {#if g.count > LINE_CAP}<li>…and {g.count - LINE_CAP} more</li>{/if}
+          {#if g.count > LINE_CAP}<li>{t("…and {n} more", { n: g.count - LINE_CAP })}</li>{/if}
         </ul>
       </details>
     {:else}
@@ -213,19 +216,19 @@
   {@const skips = groupIssues(s.skips, app)}
   {@const changes = groupIssues(s.changes, app)}
   {@const notes = summaryNotes(s)}
-  <p class="total"><span class="count">{taskTotal(s).toLocaleString()}</span> {taskTotal(s) === 1 ? "task" : "tasks"}</p>
+  <p class="total"><span class="count">{taskTotal(s).toLocaleString(regionalLocale())}</span> {tn(taskTotal(s), "task", "tasks")}</p>
   <!-- All of them open: the line says no more than the number. -->
   {#if s.tasks.open !== taskTotal(s)}<p class="kinds">{taskLine(s)}</p>{/if}
   <div class="facts">
-    {#each overview(s, app).filter((r) => r.label !== "Tasks") as row (row.label)}
+    {#each overview(s, app).filter((r) => r.label !== t("Tasks")) as row (row.label)}
       <p class="fact"><span class="label">{row.label}</span> <span class="text">{row.text}</span></p>
     {/each}
     {#if lines && s.rows !== taskTotal(s)}
-      <p class="fact"><span class="label">{app === "TickTick" ? "Rows in the file" : app === "Todoist" ? "Tasks in the files" : "Tasks in your account"}</span> <span class="text">{s.rows}</span></p>
+      <p class="fact"><span class="label">{app === "TickTick" ? t("Rows in the file") : app === "Todoist" ? t("Tasks in the files") : t("Tasks in your account")}</span> <span class="text">{s.rows}</span></p>
     {/if}
     {#if skips.length + changes.length + notes.length > 0}
       <div class="fact">
-        <span class="label">Good to know</span>
+        <span class="label">{t("Good to know")}</span>
         <div class="known">
           {@render issues(skips, lines)}
           {@render issues(changes, lines)}
@@ -237,7 +240,7 @@
 {/snippet}
 
 {#snippet activeOnly()}
-  <p class="note">Todoist’s files hold your active tasks only: completed ones stay in Todoist.</p>
+  <p class="note">{t("Todoist’s files hold your active tasks only: completed ones stay in Todoist.")}</p>
 {/snippet}
 
 {#snippet path(steps: readonly string[])}
@@ -249,7 +252,7 @@
   <span class="bridge" class:running={busy !== undefined} aria-hidden="true">
     <span class="end"><img src={mark(app)} alt="" draggable="false" /></span>
     <span class="dots"><i></i><i></i><i></i></span>
-    <span class="end"><img src="/logo.webp" alt="" draggable="false" /></span>
+    <span class="end"><img src={site.mark?.icon ?? "/logo.webp"} alt="" draggable="false" /></span>
   </span>
 {/snippet}
 
@@ -259,37 +262,37 @@
   <!-- The one live region: what is going on and the headline of the preview and the report. -->
   <p class="sr" role="status">{live}</p>
   {#if !report && !pending}
-    <p class="note">Bring your tasks, lists and tags. Preview first, import after, undo any time.</p>
+    <p class="note">{t("Bring your tasks, lists and tags. Preview first, import after, undo any time.")}</p>
   {/if}
   {#if error}
     <div class="alert">
       <p class="text" role="alert" tabindex="-1" bind:this={alertEl}>{errorText(error.code, error.version)}</p>
-      {#if error.alreadyImported !== undefined}<p class="text">{`${source === "microsoft-todo" ? plural(error.alreadyImported, "task", "tasks") : plural(error.alreadyImported, "row", "rows")} already imported.`}</p>{/if}
+      {#if error.alreadyImported !== undefined}<p class="text">{source === "microsoft-todo" ? tn(error.alreadyImported, "{n} task already imported.", "{n} tasks already imported.") : tn(error.alreadyImported, "{n} row already imported.", "{n} rows already imported.")}</p>{/if}
     </div>
   {/if}
 
   {#if report}
     {@const app = appName(report.source)}
-    <fieldset class="sheet" aria-label="Imported">
+    <fieldset class="sheet" aria-label={t("Imported")}>
       <div class="sheet-head">
         <span class="check" aria-hidden="true"><Icon name="check" size={15} /></span>
-        <h4 class="title" tabindex="-1" bind:this={heading}>Imported</h4>
-        <span class="aside">{`from ${app}`}</span>
+        <h4 class="title" tabindex="-1" bind:this={heading}>{t("Imported")}</h4>
+        <span class="aside">{t("from {app}", { app })}</span>
       </div>
       {@render summaryRows(report.summary, app, true)}
       {#if app === "Microsoft To Do"}
-        <p class="note">todopia kept no access to your Microsoft account. To take it off the account’s list of apps too, open <a class="ext" href="https://account.live.com/consent/Manage" target="_blank" rel="noopener noreferrer">account.live.com</a>.</p>
+        <p class="note">{#each tx("todopia kept no access to your Microsoft account. To take it off the account’s list of apps too, open {site}.") as piece, k (k)}{#if typeof piece === "string"}{piece}{:else}<a class="ext" href="https://account.live.com/consent/Manage" target="_blank" rel="noopener noreferrer">account.live.com</a>{/if}{/each}</p>
       {/if}
     </fieldset>
   {/if}
 
   {#if pending}
     {@const p = pending}
-    <fieldset class="sheet" aria-label="Preview" disabled={busy !== undefined}>
+    <fieldset class="sheet" aria-label={t("Preview")} disabled={busy !== undefined}>
       <div class="sheet-head">
         <img class="mark" src={mark(appName(source))} alt="" draggable="false" />
-        <h4 class="title" tabindex="-1" bind:this={heading}>Preview</h4>
-        {#if source !== "microsoft-todo"}<span class="aside">{p.files.length === 1 ? p.files[0]!.name : `${p.files.length} files`}</span>{/if}
+        <h4 class="title" tabindex="-1" bind:this={heading}>{t("Preview")}</h4>
+        {#if source !== "microsoft-todo"}<span class="aside">{p.files.length === 1 ? p.files[0]!.name : tn(p.files.length, "{n} file", "{n} files")}</span>{/if}
       </div>
       {#if p.summary}
         {#if p.summary.rows === 0}
@@ -297,25 +300,28 @@
         {:else}
           {@render summaryRows(p.summary, appName(source), false)}
           {#if source !== "todoist"}
-            <p class="note">Done tasks older than 90 days go to the archive: find them with search; they do not show on old calendar weeks.</p>
+            <p class="note">{t("Done tasks older than 90 days go to the archive: find them with search; they do not show on old calendar weeks.")}</p>
           {:else}
             {@render activeOnly()}
           {/if}
         {/if}
       {/if}
       <div class="actions">
-        <Button variant="primary" disabled={p.summary === undefined || p.summary.rows === 0} onclick={() => run(p)}>Import</Button>
+        <Button variant="primary" disabled={p.summary === undefined || p.summary.rows === 0} onclick={() => run(p)}>{t("Import")}</Button>
         {#if source === "microsoft-todo"}
-          <Button variant="ghost" onclick={leave}>Cancel</Button>
+          <Button variant="ghost" onclick={leave}>{t("Cancel")}</Button>
         {:else}
-          <Button variant="ghost" onclick={() => input.click()}>Choose another file</Button>
+          <Button variant="ghost" onclick={() => input.click()}>{t("Choose another file")}</Button>
         {/if}
         {#if busy}<span class="note" aria-hidden="true">{live}</span>{/if}
       </div>
     </fieldset>
+  {:else if commands.available("billing.upgrade")}
+    <!-- On Chill nothing is imported (ADR 0110); what was, stays below and can be undone. -->
+    <FullVersion {commands} what="imports" />
   {:else}
     <div class="apps">
-      <fieldset class="tiles" role="radiogroup" aria-label="Import from" disabled={busy !== undefined}>
+      <fieldset class="tiles" role="radiogroup" aria-label={t("Import from")} disabled={busy !== undefined}>
         {#each microsoft ? SOURCES : SOURCES.slice(0, 2) as app (app.value)}
           <label class="tile">
             <input type="radio" name="import-from" value={app.value} checked={source === app.value} onchange={() => from(app.value)} />
@@ -328,15 +334,15 @@
         <div class="drop">
           {@render bridge("Microsoft To Do")}
           {#if busy}
-            <span class="drop-busy" aria-hidden="true">{`${live}${came > 0 ? ` ${came.toLocaleString()} so far` : ""}`}</span>
-            <Button onclick={leave}>Cancel</Button>
+            <span class="drop-busy" aria-hidden="true">{`${live}${came > 0 ? ` ${t("{n} so far", { n: came.toLocaleString(regionalLocale()) })}` : ""}`}</span>
+            <Button onclick={leave}>{t("Cancel")}</Button>
           {:else}
-            <button type="button" class="drop-cta" onclick={() => commands.run("import.connectMicrosoft", { ws: workspaceId })}>Sign in with Microsoft</button>
-            <span class="drop-sub">and allow todopia to read your tasks</span>
+            <button type="button" class="drop-cta" onclick={() => commands.run("import.connectMicrosoft", { ws: workspaceId })}>{t("Sign in with Microsoft")}</button>
+            <span class="drop-sub">{t("and allow todopia to read your tasks")}</span>
           {/if}
         </div>
-        <p class="note">todopia reads your tasks once, changes nothing in Microsoft To Do and keeps no access. Files and flagged emails stay there.</p>
-        <p class="note">With a work or school account, your administrator may have to allow todopia first.</p>
+        <p class="note">{t("todopia reads your tasks once, changes nothing in Microsoft To Do and keeps no access. Files and flagged emails stay there.")}</p>
+        <p class="note">{t("With a work or school account, your administrator may have to allow todopia first.")}</p>
       {:else}
         <button
           type="button"
@@ -355,23 +361,23 @@
           {#if busy}
             <span class="drop-busy">{live}</span>
           {:else}
-            <span class="drop-cta">Choose file</span>
-            <span class="drop-sub">{source === "ticktick" ? "or drop the .csv here" : "or drop the .zip or .csv files here"}</span>
+            <span class="drop-cta">{t("Choose file")}</span>
+            <span class="drop-sub">{source === "ticktick" ? t("or drop the .csv here") : t("or drop the .zip or .csv files here")}</span>
           {/if}
         </button>
-        <Group title="Where to find it">
+        <Group title={t("Where to find it")}>
           {#if source === "ticktick"}
             <div class="where">
-              <span class="where-text"><span class="where-name">In TickTick on the web</span>{@render path(["Settings", "Backup", "Generate backup"])}</span>
-              <a class="open" href="https://ticktick.com" target="_blank" rel="noopener noreferrer">Open TickTick</a>
+              <span class="where-text"><span class="where-name">{t("In TickTick on the web")}</span>{@render path([t("Settings"), t("Backup"), t("Generate backup")])}</span>
+              <a class="open" href="https://ticktick.com" target="_blank" rel="noopener noreferrer">{t("Open TickTick")}</a>
             </div>
           {:else}
             <div class="where">
-              <span class="where-text"><span class="where-name">In Todoist on the web</span>{@render path(["Settings", "Backups", "Download the latest"])}</span>
-              <a class="open" href="https://app.todoist.com" target="_blank" rel="noopener noreferrer">Open Todoist</a>
+              <span class="where-text"><span class="where-name">{t("In Todoist on the web")}</span>{@render path([t("Settings"), t("Backups"), t("Download the latest")])}</span>
+              <a class="open" href="https://app.todoist.com" target="_blank" rel="noopener noreferrer">{t("Open Todoist")}</a>
             </div>
             <div class="where">
-              <span class="where-text"><span class="where-name">No backups on your plan?</span>{@render path(["Each project", "⋯", "Import & export", "Export to CSV"])}</span>
+              <span class="where-text"><span class="where-name">{t("No backups on your plan?")}</span>{@render path([t("Each project"), "⋯", t("Import & export"), t("Export to CSV")])}</span>
             </div>
           {/if}
         </Group>
@@ -383,15 +389,15 @@
   {#if runsError}
     <p class="alert" role="alert">{errorText(runsError.code, runsError.version)}</p>
   {:else if runs.length > 0}
-    <Group title="Your imports">
+    <Group title={t("Your imports")}>
       {#each runs as r (r.id)}
         <div class="run" class:undone={r.undone_at !== null}>
           <img class="mark" src={mark(appName(r.source))} alt="" draggable="false" />
           <span class="text">{runLine(r)}</span>
           {#if r.undone_at !== null}
-            <span class="note">Undone</span>
+            <span class="note">{t("Undone")}</span>
           {:else}
-            <Button disabled={undoing === r.id} onclick={() => undo(r)}>Undo import <span class="sr">{runLine(r)}</span></Button>
+            <Button disabled={undoing === r.id} onclick={() => undo(r)}>{t("Undo import")} <span class="sr">{runLine(r)}</span></Button>
           {/if}
         </div>
       {/each}

@@ -4,6 +4,7 @@
  * `<name>-180.png` (the touch icon), written by `scripts/app-icons/generate.py`; the cases are
  * `proto/testdata/app-icons/cases.json`, shared with Android and iOS.
  */
+import { t as tr } from "../core/i18n";
 import { resolveTheme, themeIconId, type ThemeChoice } from "./themes/catalog";
 
 export type AppIconStyle = "plastic" | "realistic" | "standard";
@@ -47,7 +48,7 @@ export function appManifestUrl(name: string): string {
  * ("App update available") when the new icon differs by 10 % or more, else it swaps it silently (at most once a day).
  */
 export const ICON_UPDATE_HINT =
-  "New app icon: if Chrome shows “App update available” at the top right, click it, then Update. Your Dock shows it after you reopen todopia.";
+  tr("New app icon: if Chrome shows “App update available” at the top right, click it, then Update. Your Dock shows it after you reopen todopia.");
 
 export interface ManifestPorts {
   /** The device store (`null`: the demo, which keeps nothing and links at once). */

@@ -1,3 +1,4 @@
+import { t as tr } from "../lib/core/i18n";
 import type { ProviderName } from "../lib/auth";
 import { isOAuthErrorCode, messageFor, providerName, type Notice } from "../lib/commands";
 
@@ -88,7 +89,7 @@ export function linkResult(search: string): { notice: Notice; refresh: boolean }
   const q = new URLSearchParams(search);
   const linked = q.get("linked");
   if (linked !== null && PROVIDERS.has(linked)) {
-    return { notice: { message: `${providerName(linked as ProviderName)} linked` }, refresh: true };
+    return { notice: { message: tr("{provider} linked", { provider: providerName(linked as ProviderName) }) }, refresh: true };
   }
   const error = q.get("error");
   if (isOAuthErrorCode(error)) return { notice: { tone: "error", message: messageFor(error) }, refresh: false };

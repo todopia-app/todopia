@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from "../../core/i18n";
   import { Icon } from "../../ui";
 
   // What every plan gives (billing spec §5.4), a compact two-column checklist (one column on a phone): the paywall's
@@ -6,7 +7,7 @@
   // (30 days), and the store apps are included as they ship (Android in closed testing, iOS after it).
   let { label }: { label: string } = $props();
 
-  const PERKS = ["Sync on every device", "Push reminders", "Google Calendar", "Photo covers", "Nightly backups", "Android and iOS apps as they ship"];
+  const PERKS = [t("Sync on every device"), t("Push reminders"), "Google Calendar", t("Photo covers"), t("Nightly backups"), t("Android and iOS apps as they ship")];
 </script>
 
 <ul class="perks" aria-label={label}>

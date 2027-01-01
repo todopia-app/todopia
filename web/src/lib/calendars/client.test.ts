@@ -36,6 +36,8 @@ describe("createCalendarsClient", () => {
     expect(await createCalendarsClient({ fetch: refusing("") }).link("w1", "u")).toBe("failed");
     expect(await createCalendarsClient({ fetch: answering(429) }).link("w1", "u")).toBe("rate_limited");
     expect(await createCalendarsClient({ fetch: answering(402) }).link("w1", "u")).toBe("payment_required");
+    const chill = (async () => new Response('{"error":"full_version"}', { status: 402 })) as unknown as typeof fetch;
+    expect(await createCalendarsClient({ fetch: chill }).link("w1", "https://a.test/a.ics")).toBe("full_version");
   });
 
   it("icloud POSTs the email and the app-specific password", async () => {

@@ -1,9 +1,10 @@
 <script lang="ts">
   import { untrack } from "svelte";
+  import { t } from "../../core/i18n";
   import { isApplePlatform, type Commands } from "../../commands";
   import { Dialog } from "../../ui";
   import { formatShortcut } from "../../widgets";
-  import { shortcutGroups } from "./groups";
+  import { sheetGroupLabel, shortcutGroups } from "./groups";
   import Keys from "./Keys.svelte";
   import { isModK } from "./keys";
 
@@ -27,11 +28,11 @@
 
 <svelte:window {onkeydown} />
 
-<Dialog title="Keyboard shortcuts" dataAttrs={{ "data-overlay": "shortcuts" }} {onclose}>
+<Dialog title={t("Keyboard shortcuts")} dataAttrs={{ "data-overlay": "shortcuts" }} {onclose}>
   <div class="sheet">
     {#each groups as group (group.name)}
       <section>
-        <h3 class="group">{group.name}</h3>
+        <h3 class="group">{sheetGroupLabel(group.name)}</h3>
         <ul class="rows">
           {#each group.rows as row (`${row.id}:${row.title}`)}
             <li class="row">
@@ -43,7 +44,7 @@
       </section>
     {/each}
     <div class="footer">
-      <button type="button" class="link" onclick={onpalette}>Open the command palette <Keys keys={paletteKeys} /></button>
+      <button type="button" class="link" onclick={onpalette}>{t("Open the command palette")} <Keys keys={paletteKeys} /></button>
     </div>
   </div>
 </Dialog>

@@ -11,6 +11,7 @@ import (
 	"google.golang.org/protobuf/proto"
 
 	"todopia/server/internal/planner"
+	"todopia/server/internal/planner/goal"
 	"todopia/server/internal/planner/goalcheckin"
 	"todopia/server/internal/platform/db"
 	"todopia/server/internal/platform/db/q"
@@ -200,6 +201,7 @@ func (GoalCheckinCodec) Validate(ctx context.Context, tx pgx.Tx, ws uuid.UUID, p
 		case goalErr == nil:
 			f.GoalFound, f.GoalLive, f.GoalSameWS = true, !gr.DeletedAt.Valid, goUUID(gr.WorkspaceID) == ws
 			f.GoalStartDate = pbDatepg(gr.StartDate)
+			f.GoalBySteps = gr.Measure == string(goal.MeasureSteps)
 		case !errors.Is(goalErr, pgx.ErrNoRows):
 			return nil, fmt.Errorf("load check-in goal: %w", goalErr)
 		}

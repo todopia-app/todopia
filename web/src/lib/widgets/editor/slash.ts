@@ -1,4 +1,5 @@
 import { Extension, type Editor, type Range } from "@tiptap/core";
+import { t, tk } from "../../core/i18n";
 import { PluginKey } from "@tiptap/pm/state";
 import { Suggestion } from "@tiptap/suggestion";
 
@@ -24,18 +25,18 @@ const chain = (editor: Editor, range: Range) => editor.chain().focus().deleteRan
 
 /** Every block type of the description's schema (StarterKit's blocks, the checklist and a GFM table). */
 export const BLOCKS: readonly Block[] = [
-  { id: "h1", label: "Heading 1", keywords: ["h1", "title"], apply: (e, r) => void chain(e, r).setNode("heading", { level: 1 }).run() },
-  { id: "h2", label: "Heading 2", keywords: ["h2", "subtitle"], apply: (e, r) => void chain(e, r).setNode("heading", { level: 2 }).run() },
-  { id: "h3", label: "Heading 3", keywords: ["h3"], apply: (e, r) => void chain(e, r).setNode("heading", { level: 3 }).run() },
-  { id: "bullet", label: "Bulleted list", keywords: ["ul", "unordered"], apply: (e, r) => void chain(e, r).toggleBulletList().run() },
-  { id: "ordered", label: "Numbered list", keywords: ["ol", "ordered"], apply: (e, r) => void chain(e, r).toggleOrderedList().run() },
-  { id: "check", label: "Checklist", keywords: ["todo", "task"], apply: (e, r) => void chain(e, r).toggleTaskList().run() },
-  { id: "quote", label: "Quote", keywords: ["blockquote"], apply: (e, r) => void chain(e, r).toggleBlockquote().run() },
-  { id: "code", label: "Code block", keywords: ["pre"], apply: (e, r) => void chain(e, r).toggleCodeBlock().run() },
-  { id: "rule", label: "Divider", keywords: ["hr", "rule", "line"], apply: (e, r) => void chain(e, r).setHorizontalRule().run() },
+  { id: "h1", label: t("Heading 1"), keywords: tk("h1, title"), apply: (e, r) => void chain(e, r).setNode("heading", { level: 1 }).run() },
+  { id: "h2", label: t("Heading 2"), keywords: tk("h2, subtitle"), apply: (e, r) => void chain(e, r).setNode("heading", { level: 2 }).run() },
+  { id: "h3", label: t("Heading 3"), keywords: tk("h3"), apply: (e, r) => void chain(e, r).setNode("heading", { level: 3 }).run() },
+  { id: "bullet", label: t("Bulleted list"), keywords: tk("ul, unordered"), apply: (e, r) => void chain(e, r).toggleBulletList().run() },
+  { id: "ordered", label: t("Numbered list"), keywords: tk("ol, ordered"), apply: (e, r) => void chain(e, r).toggleOrderedList().run() },
+  { id: "check", label: t("Checklist"), keywords: tk("todo, task"), apply: (e, r) => void chain(e, r).toggleTaskList().run() },
+  { id: "quote", label: t("Quote"), keywords: tk("blockquote"), apply: (e, r) => void chain(e, r).toggleBlockquote().run() },
+  { id: "code", label: t("Code block"), keywords: tk("pre"), apply: (e, r) => void chain(e, r).toggleCodeBlock().run() },
+  { id: "rule", label: t("Divider"), keywords: tk("hr, rule, line"), apply: (e, r) => void chain(e, r).setHorizontalRule().run() },
   // A 3 × 3 table with a header row, the caret in its first header cell. The command (and its type)
   // comes from the lazy table chunk; while the editor's schema has no table, `SlashCommands` loads it.
-  { id: "table", label: "Table", keywords: ["grid"], apply: (e, r) => void chain(e, r).insertTable({ rows: 3, cols: 3 }).run() },
+  { id: "table", label: t("Table"), keywords: tk("grid"), apply: (e, r) => void chain(e, r).insertTable({ rows: 3, cols: 3 }).run() },
 ];
 
 /**
@@ -45,9 +46,9 @@ export const BLOCKS: readonly Block[] = [
  */
 export const ATTACH_BLOCKS: readonly Block[] = (
   [
-    ["image", "Image", ["picture", "photo", "screenshot"]],
-    ["file", "File", ["attach", "upload", "document"]],
-    ["voice", "Voice note", ["record", "audio", "microphone"]],
+    ["image", t("Image"), ["picture", "photo", "screenshot"]],
+    ["file", t("File"), ["attach", "upload", "document"]],
+    ["voice", t("Voice note"), ["record", "audio", "microphone"]],
   ] as const
 ).map(([id, label, keywords]) => ({ id, label, keywords, apply: () => {} }));
 

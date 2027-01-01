@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t as tr } from "../../core/i18n";
   import { errorText, type Action, type AssistantErrorCode } from "../../assistants";
   import { Button } from "../../ui";
   import AssistantMark from "./AssistantMark.svelte";
@@ -35,13 +36,13 @@
 </script>
 
 <div class="part">
-  <h4 class="title">Recent changes</h4>
+  <h4 class="title">{tr("Recent changes")}</h4>
   {#if error}
     <p class="alert" role="alert">{errorText(error)}</p>
   {:else if actions.length === 0}
-    <p class="empty-card">No changes in the last 30 days.</p>
+    <p class="empty-card">{tr("No changes in the last 30 days.")}</p>
   {:else}
-    <ul class="card" aria-label="Recent changes">
+    <ul class="card" aria-label={tr("Recent changes")}>
       {#each actions as a (a.id)}
         <li class="row" data-action={a.id}>
           <AssistantMark known={a.known} />
@@ -50,24 +51,24 @@
             <span class="note">{`${a.client} · ${ago(Date.parse(a.createdAt), now)}`}</span>
             {#if a.titles.length > 0}
               <details class="touched">
-                <summary>What it changed</summary>
+                <summary>{tr("What it changed")}</summary>
                 <ul>
-                  {#each a.titles as t, i (i)}<li>{t || "Untitled"}</li>{/each}
+                  {#each a.titles as t, i (i)}<li>{t || tr("Untitled")}</li>{/each}
                 </ul>
               </details>
             {/if}
           </span>
           {#if a.undone}
-            <span class="note">Undone</span>
-          {:else}
-            <Button disabled={undoing.includes(a.id)} onclick={() => onundo(a)}>Undo<span class="sr"> {a.summary}</span></Button>
+            <span class="note">{tr("Undone")}</span>
+          {:else if !a.final}
+            <Button disabled={undoing.includes(a.id)} onclick={() => onundo(a)}>{tr("Undo")}<span class="sr"> {a.summary}</span></Button>
           {/if}
         </li>
       {/each}
     </ul>
     {#if moreError}<p class="alert" role="alert">{errorText(moreError)}</p>{/if}
     {#if more}
-      <div><Button variant="ghost" disabled={loadingMore} onclick={onmore}>Show more</Button></div>
+      <div><Button variant="ghost" disabled={loadingMore} onclick={onmore}>{tr("Show more")}</Button></div>
     {/if}
   {/if}
 </div>

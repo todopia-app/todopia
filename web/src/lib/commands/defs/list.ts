@@ -1,6 +1,8 @@
+import { t, tk, tn } from "../../core/i18n";
 import { CoverSource, ListKind, type List } from "../../core/pb/todopia/sync/v1/entities_pb";
 import {
   HUES,
+  hueTitle,
   MAX_LIST_NAME,
   canMoveList,
   cleanName,
@@ -47,9 +49,6 @@ function customList(ctx: CommandContext, id: string): List | undefined {
 /** Whether `a` is a list command's set form (its wording counts: "Delete 3 lists"); the single form keeps today's. */
 const isListSet = (a: object): a is ListSet => "ids" in a;
 
-/** "1 list", "3 lists" (list multi-selection, ADR 0039). */
-const lists = (n: number) => `${n} ${n === 1 ? "list" : "lists"}`;
-
 /** The selected lists a set form counts in its wording: the live custom ones, else what was given. */
 const countOf = (ctx: CommandContext, a: ListSet) => listTreeOrder(ctx.engine, a.ids).length || a.ids.length;
 
@@ -94,7 +93,7 @@ const cancelled: EffectOutcome = { ok: false, error: "cancelled" };
 export const newList: Command<"list.new"> = {
   id: "list.new",
   input: true,
-  title: (_ctx, a) => (a.parentId === undefined ? "New list" : "New sublist"),
+  title: (_ctx, a) => (a.parentId === undefined ? t("New list") : t("New sublist")),
   when: (ctx, a) => ctx.ui.route().name === "home" && canNestUnder(ctx, a.parentId),
   run: (ctx, a) => {
     if (a.parentId !== undefined) ctx.view.expand(a.parentId);
@@ -105,7 +104,7 @@ export const newList: Command<"list.new"> = {
 
 export const create: Command<"list.create"> = {
   id: "list.create",
-  title: "Create list",
+  title: t("Create list"),
   when: (ctx, a) => {
     const name = cleanName(a.name);
     return name !== "" && !tooLong(name) && canNestUnder(ctx, a.parentId);
@@ -125,7 +124,7 @@ export const create: Command<"list.create"> = {
 export const startRename: Command<"list.startRename"> = {
   id: "list.startRename",
   input: true,
-  title: "Rename",
+  title: t("Rename"),
   when: (ctx, a) => customList(ctx, a.id) !== undefined,
   run: (ctx, a) => {
     ctx.ui.focus({ kind: "listName", id: a.id });
@@ -135,7 +134,7 @@ export const startRename: Command<"list.startRename"> = {
 
 export const rename: Command<"list.rename"> = {
   id: "list.rename",
-  title: "Rename list",
+  title: t("Rename list"),
   when: (ctx, a) => {
     const l = customList(ctx, a.id);
     const name = cleanName(a.name);
@@ -151,7 +150,7 @@ export const rename: Command<"list.rename"> = {
 
 export const setColor: Command<"list.setColor"> = {
   id: "list.setColor",
-  title: (_ctx, a) => a.color.charAt(0).toUpperCase() + a.color.slice(1),
+  title: (_ctx, a) => hueTitle(a.color),
   // Allowed on the Inbox.
   when: (ctx, a) => {
     const l = liveList(ctx, a.id);
@@ -169,7 +168,7 @@ export const pickCover: Command<"list.pickCover"> = {
   id: "list.pickCover",
   input: true,
   server: true,
-  title: (ctx, a) => (liveList(ctx, a.id)?.cover === undefined ? "Set cover…" : "Change cover…"),
+  title: (ctx, a) => (liveList(ctx, a.id)?.cover === undefined ? t("Set cover…") : t("Change cover…")),
   // Allowed on the Inbox, like the colour.
   when: (ctx, a) => liveList(ctx, a.id) !== undefined,
   variants: forOneList,
@@ -184,7 +183,7 @@ export const pickCover: Command<"list.pickCover"> = {
 export const setCoverCmd: Command<"list.setCover"> = {
   id: "list.setCover",
   server: true,
-  title: "Set cover",
+  title: t("Set cover"),
   internal: true,
   when: (ctx, a) => liveList(ctx, a.id) !== undefined && a.cover.source !== CoverSource.NONE,
   run: (ctx, a) => {
@@ -204,8 +203,8 @@ const applyGoal = viaGoalStep("list.applyGoal");
  */
 export const setGoal: Command<"list.setGoal"> = {
   id: "list.setGoal",
-  title: (ctx, a) => (a.goalId === "" ? "Clear list goal" : `Set list goal: ${liveGoal(ctx.engine, a.goalId)?.title ?? ""}`.trimEnd()),
-  keywords: ["goal", "step", "default"],
+  title: (ctx, a) => (a.goalId === "" ? t("Clear list goal") : t("Set list goal: {title}", { title: liveGoal(ctx.engine, a.goalId)?.title ?? "" }).trimEnd()),
+  keywords: tk("goal, step, default"),
   // The list's own goal (and None while it has none) stays available: the menu's checked row, a run that changes nothing.
   when: (ctx, a) => liveList(ctx, a.id) !== undefined && (a.goalId === "" || liveGoal(ctx.engine, a.goalId) !== undefined),
   variants: (ctx) =>
@@ -219,7 +218,7 @@ export const setGoal: Command<"list.setGoal"> = {
 
 export const applyGoalCmd: Command<"list.applyGoal"> = {
   id: "list.applyGoal",
-  title: "Set list goal",
+  title: t("Set list goal"),
   internal: true,
   when: (ctx, a) => {
     const l = liveList(ctx, a.id);
@@ -230,7 +229,7 @@ export const applyGoalCmd: Command<"list.applyGoal"> = {
 
 export const removeCover: Command<"list.removeCover"> = {
   id: "list.removeCover",
-  title: "Remove cover",
+  title: t("Remove cover"),
   when: (ctx, a) => liveList(ctx, a.id)?.cover !== undefined,
   variants: forOneList,
   run: (ctx, a) => {
@@ -278,7 +277,7 @@ function viaListSetStep<I extends "list.move" | "list.delete" | "list.trash">(
 
 export const move: Command<"list.move"> = {
   id: "list.move",
-  title: (ctx, a) => (isListSet(a) ? `Move ${lists(countOf(ctx, a))}` : "Move list"),
+  title: (ctx, a) => (isListSet(a) ? tn(countOf(ctx, a), "Move {n} list", "Move {n} lists") : t("Move list")),
   // No `variants`: a drop names its target.
   when: (ctx, a) => (isListSet(a) ? movingSet(ctx, a) !== undefined : validIndex(a.index) && canMoveList(ctx.engine, a.id, a.parentId)),
   run: (ctx, a) => {
@@ -306,7 +305,7 @@ export const move: Command<"list.move"> = {
   },
 };
 
-const pickParentTitle = (ctx: CommandContext, a: CommandArgs["list.pickParent"]) => (isListSet(a) ? `Move ${lists(countOf(ctx, a))} to…` : "Move list to…");
+const pickParentTitle = (ctx: CommandContext, a: CommandArgs["list.pickParent"]) => (isListSet(a) ? tn(countOf(ctx, a), "Move {n} list to…", "Move {n} lists to…") : t("Move list to…"));
 
 export const pickParent: Command<"list.pickParent"> = {
   id: "list.pickParent",
@@ -322,11 +321,11 @@ export const pickParent: Command<"list.pickParent"> = {
 };
 
 function trashed(ctx: CommandContext, l: List) {
-  ctx.ui.notify({ message: "List deleted", action: { label: "Undo", command: "app.undo" } });
+  ctx.ui.notify({ message: t("List deleted"), action: { label: t("Undo"), command: "app.undo" } });
   return { kind: "data" as const, mutations: [trashList(l)] };
 }
 
-const deleteTitle = (ctx: CommandContext, a: CommandArgs["list.delete"]) => (isListSet(a) ? `Delete ${lists(countOf(ctx, a))}` : "Delete list");
+const deleteTitle = (ctx: CommandContext, a: CommandArgs["list.delete"]) => (isListSet(a) ? tn(countOf(ctx, a), "Delete {n} list", "Delete {n} lists") : t("Delete list"));
 
 export const remove: Command<"list.delete"> = {
   id: "list.delete",
@@ -336,8 +335,8 @@ export const remove: Command<"list.delete"> = {
   danger: true,
   variants: forListSet,
   keys: [
-    { shortcut: "Backspace", title: "Delete lists", args: onListSet },
-    { shortcut: "Delete", title: "Delete lists", args: onListSet },
+    { shortcut: "Backspace", title: t("Delete lists"), args: onListSet },
+    { shortcut: "Delete", title: t("Delete lists"), args: onListSet },
   ],
   when: (ctx, a) => (isListSet(a) ? topmostLists(ctx.engine, a.ids).length > 0 : customList(ctx, a.id) !== undefined),
   run: (ctx, a) => {
@@ -375,7 +374,7 @@ export const trash: Command<"list.trash"> = {
 
 export const reveal: Command<"list.reveal"> = {
   id: "list.reveal",
-  title: "Go to list",
+  title: t("Go to list"),
   // No `variants`: lists have their own palette section (ADR 0013).
   when: (ctx, a) => liveList(ctx, a.id) !== undefined,
   run: (ctx, a) => {

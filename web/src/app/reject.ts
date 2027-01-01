@@ -1,3 +1,4 @@
+import { t } from "../lib/core/i18n";
 import { EntityKind, Op, RejectCode } from "../lib/core/pb/todopia/sync/v1/entities_pb";
 import type { RejectInfo } from "../lib/sync";
 import { createLazyChunk } from "./editor-chunk";
@@ -10,7 +11,7 @@ const messages = createLazyChunk(() => import("../lib/commands/messages"));
 export const loadMessages = messages.load;
 
 /** What a reject notice says until the messages chunk has loaded (the text of `RejectCode.UNSPECIFIED`). */
-const GENERIC = "The server rejected a change.";
+const GENERIC = t("The server rejected a change.");
 
 /**
  * The notice for a rejected mutation (the runner's `rejectMessage` option), `undefined` for none.

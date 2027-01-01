@@ -1,3 +1,4 @@
+import { t } from "../../../core/i18n";
 import type { Attachment } from "../../../core/pb/todopia/sync/v1/entities_pb";
 import { UPLOAD_READY } from "../../../model/attachment";
 import { originalUrl, STILL_UPLOADING } from "./open";
@@ -12,7 +13,7 @@ import { spoken } from "./view";
 
 function optionsOf(id: string, port: AttachmentsPort | null, row: Attachment): PlayerOptions {
   return {
-    label: `Voice note, ${spoken(row.durationMs)}`,
+    label: t("Voice note, {spoken}", { spoken: spoken(row.durationMs) }),
     durationMs: row.durationMs,
     waveform: row.waveform.length > 0 ? row.waveform : undefined,
     async source() {
@@ -22,7 +23,7 @@ function optionsOf(id: string, port: AttachmentsPort | null, row: Attachment): P
       port?.notify(STILL_UPLOADING);
       return undefined;
     },
-    failed: () => port?.notify("This voice note can't be played on this device"),
+    failed: () => port?.notify(t("This voice note can't be played on this device")),
   };
 }
 

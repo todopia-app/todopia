@@ -155,39 +155,46 @@ func (s *Store) Request(ctx context.Context, id uuid.UUID) (Request, error) {
 // when a.Write and the request asked for it. A request answered once is ErrNotFound; an expired one is ErrExpired
 // (and deleted).
 func (s *Store) Approve(ctx context.Context, id uuid.UUID, a Approval) (code string, r Request, err error) {
-	code, err = newToken(prefixCode)
-	if err != nil {
-		return "", Request{}, err
-	}
 	err = s.inTx(ctx, func(qs *q.Queries) error {
-		row, err := qs.TakeAssistantRequest(ctx, pgUUID(id))
-		if errors.Is(err, pgx.ErrNoRows) {
-			return ErrNotFound
-		}
-		if err != nil {
-			return fmt.Errorf("grant: take request: %w", err)
-		}
-		now := s.now()
-		if !row.ExpiresAt.Time.After(now) {
-			return ErrExpired
-		}
-		r = requestOf(row)
-		codeID, err := uuid.NewV7()
-		if err != nil {
-			return fmt.Errorf("grant: code id: %w", err)
-		}
-		err = qs.CreateAssistantCode(ctx, q.CreateAssistantCodeParams{
-			ID: pgUUID(codeID), Hash: secret.Hash(code), UserID: pgUUID(a.User), WorkspaceID: pgUUID(a.Workspace),
-			ClientID: r.ClientID, ClientName: a.ClientName, Hosted: a.Hosted, Known: a.Known, Scopes: strs(granted(r.Scopes, a.Write)),
-			Zone: a.Zone, RedirectUri: r.RedirectURI, Challenge: r.Challenge, ExpiresAt: ts(now.Add(CodeTTL)),
-		})
-		if err != nil {
-			return fmt.Errorf("grant: create code: %w", err)
-		}
-		return nil
+		code, r, err = s.ApproveIn(ctx, qs, id, a)
+		return err
 	})
 	if err != nil {
 		return "", Request{}, err
+	}
+	return code, r, nil
+}
+
+// ApproveIn is Approve with the queries of the caller's transaction, for an Allow that changes something else with it
+// (the consent page's Money and Journal, ADR 0103): both are kept or neither. The caller rolls back on any error, so
+// an expired request stays until it is pruned.
+func (s *Store) ApproveIn(ctx context.Context, qs *q.Queries, id uuid.UUID, a Approval) (code string, r Request, err error) {
+	if code, err = newToken(prefixCode); err != nil {
+		return "", Request{}, err
+	}
+	row, err := qs.TakeAssistantRequest(ctx, pgUUID(id))
+	if errors.Is(err, pgx.ErrNoRows) {
+		return "", Request{}, ErrNotFound
+	}
+	if err != nil {
+		return "", Request{}, fmt.Errorf("grant: take request: %w", err)
+	}
+	now := s.now()
+	if !row.ExpiresAt.Time.After(now) {
+		return "", Request{}, ErrExpired
+	}
+	r = requestOf(row)
+	codeID, err := uuid.NewV7()
+	if err != nil {
+		return "", Request{}, fmt.Errorf("grant: code id: %w", err)
+	}
+	err = qs.CreateAssistantCode(ctx, q.CreateAssistantCodeParams{
+		ID: pgUUID(codeID), Hash: secret.Hash(code), UserID: pgUUID(a.User), WorkspaceID: pgUUID(a.Workspace),
+		ClientID: r.ClientID, ClientName: a.ClientName, Hosted: a.Hosted, Known: a.Known, Scopes: strs(granted(r.Scopes, a.Write)),
+		Zone: a.Zone, RedirectUri: r.RedirectURI, Challenge: r.Challenge, ExpiresAt: ts(now.Add(CodeTTL)),
+	})
+	if err != nil {
+		return "", Request{}, fmt.Errorf("grant: create code: %w", err)
 	}
 	return code, r, nil
 }

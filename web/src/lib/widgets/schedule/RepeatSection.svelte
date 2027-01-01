@@ -1,5 +1,6 @@
 <script lang="ts">
   import { untrack } from "svelte";
+  import { t, tc, tn } from "../../core/i18n";
   import type { Commands } from "../../commands";
   import { RepeatMode, ScheduleKind } from "../../core/pb/todopia/sync/v1/entities_pb";
   import { dateOfEpochDay, deviceZone, epochDayOfIso, formatDay, formatWeekday, instantOf, isoDate, isoOfEpochDay, localDay, nowInstant, wallClock, weekdayOfEpochDay } from "../../core/time";
@@ -34,14 +35,14 @@
 
   const NEXT_DATES = 3;
   const UNITS: { value: Freq; label: string }[] = [
-    { value: "daily", label: "Day" },
-    { value: "weekly", label: "Week" },
-    { value: "monthly", label: "Month" },
-    { value: "yearly", label: "Year" },
+    { value: "daily", label: tc("unit", "Day") },
+    { value: "weekly", label: tc("unit", "Week") },
+    { value: "monthly", label: tc("unit", "Month") },
+    { value: "yearly", label: tc("unit", "Year") },
   ];
   /** The presets simple rules have: completion mode takes no weekday or ordinal (A9). */
   const SIMPLE = new Set(["daily", "weekly", "monthly-day", "yearly"]);
-  const SIMPLE_LABELS: Record<string, string> = { daily: "Daily", weekly: "Weekly", "monthly-day": "Monthly", yearly: "Yearly" };
+  const SIMPLE_LABELS: Record<string, string> = { daily: t("Daily"), weekly: t("Weekly"), "monthly-day": t("Monthly"), yearly: t("Yearly") };
 
   const hidden = $derived(isClosed(task));
   const rule = $derived(task.rrule === "" ? null : parseRule(task.rrule));
@@ -69,8 +70,8 @@
   const presets = $derived(panelPresets(start).filter((p) => !completion || SIMPLE.has(p.key)));
   const presetKey = $derived(rule === null ? "none" : presetKeyOf(rule, start));
   const buttonLabel = $derived.by(() => {
-    if (task.rrule === "") return "None";
-    if (rule === null) return "Repeats";
+    if (task.rrule === "") return tc("repeat", "None");
+    if (rule === null) return t("Repeats");
     const p = presets.find((x) => x.key === presetKey);
     return p === undefined ? describe(rule, start, mode) : completion ? SIMPLE_LABELS[p.key]! : p.label;
   });
@@ -81,9 +82,9 @@
   let menuButton = $state<HTMLButtonElement>();
 
   const items = $derived<MenuItem[]>([
-    { id: "none", label: "None", checked: task.rrule === "" },
+    { id: "none", label: tc("repeat", "None"), checked: task.rrule === "" },
     ...presets.map((p) => ({ id: p.key, label: completion ? SIMPLE_LABELS[p.key]! : p.label, checked: presetKey === p.key })),
-    { id: "custom", label: "Custom…", checked: presetKey === "custom" },
+    { id: "custom", label: t("Custom…"), checked: presetKey === "custom" },
   ]);
 
   /**
@@ -191,8 +192,17 @@
     const s = seriesOf(task);
     if (s === undefined || rule === null) return undefined;
     if (completion) {
-      const unit = UNITS.find((u) => u.value === rule.freq)!.label.toLowerCase();
-      return `${rule.interval} ${unit}${rule.interval > 1 ? "s" : ""} after you complete it`;
+      const n = rule.interval;
+      switch (rule.freq) {
+        case "daily":
+          return tn(n, "{n} day after you complete it", "{n} days after you complete it");
+        case "weekly":
+          return tn(n, "{n} week after you complete it", "{n} weeks after you complete it");
+        case "monthly":
+          return tn(n, "{n} month after you complete it", "{n} months after you complete it");
+        case "yearly":
+          return tn(n, "{n} year after you complete it", "{n} years after you complete it");
+      }
     }
     // Windows of growing length: a daily rule needs 3 days, a yearly one 3 years.
     let found: number[] = [];
@@ -200,19 +210,19 @@
       found = futureOccurrences(s, s.anchor + 1, s.anchor + span).slice(0, NEXT_DATES);
       if (found.length === NEXT_DATES) break;
     }
-    return found.length === 0 ? "No more occurrences" : `Next: ${found.map((d) => formatDay(dateOfEpochDay(d), "chip")).join(" · ")}`;
+    return found.length === 0 ? t("No more occurrences") : t("Next: {dates}", { dates: found.map((d) => formatDay(dateOfEpochDay(d), "chip")).join(" · ") });
   });
 </script>
 
 {#if !hidden}
-  <section class="repeat" aria-label="Repeat">
+  <section class="repeat" aria-label={t("Repeat")}>
     <div class="row">
-      <span class="name">Repeat</span>
+      <span class="name">{t("Repeat")}</span>
       <button
         bind:this={menuButton}
         type="button"
         class="pick"
-        aria-label={`Repeat: ${buttonLabel}`}
+        aria-label={t("Repeat: {rule}", { rule: buttonLabel })}
         aria-haspopup="menu"
         aria-expanded={menu !== undefined}
         onclick={() => (menu = menu ? undefined : menuButton)}
@@ -225,25 +235,25 @@
       {#if showCustom}
         <div class="custom">
           <div class="every">
-            <span class="name">Every</span>
+            <span class="name">{t("Every")}</span>
             <div class="number">
               <TextInput
                 bind:value={intervalText}
                 type="number"
-                attrs={{ "aria-label": "Repeat every", min: 1, max: 99, inputmode: "numeric", readonly: !canEdit, oninput: onintervalinput }}
+                attrs={{ "aria-label": t("Repeat every"), min: 1, max: 99, inputmode: "numeric", readonly: !canEdit, oninput: onintervalinput }}
               />
             </div>
-            <Segmented label="Unit" options={UNITS} value={rule.freq} onselect={(f) => change(withInterval(rule, rule.interval, f))} />
+            <Segmented label={t("Unit")} options={UNITS} value={rule.freq} onselect={(f) => change(withInterval(rule, rule.interval, f))} />
           </div>
           {#if rule.freq === "weekly" && !completion}
-            <div class="days" role="group" aria-label="Weekdays">
+            <div class="days" role="group" aria-label={t("Weekdays")}>
               {#each weekdays as d (d)}
                 <button type="button" class="day" aria-label={weekdayName(d)} aria-pressed={days.includes(d)} onclick={() => toggleDay(d)}>{formatWeekday(d)}</button>
               {/each}
             </div>
           {:else if rule.freq === "monthly" && !completion}
             {#key refusals}
-              <div class="radios" role="radiogroup" aria-label="Monthly on">
+              <div class="radios" role="radiogroup" aria-label={t("Monthly on")}>
                 {#each monthlyRadios as c (c.kind)}
                   <label class="radio">
                     <input type="radio" name={`monthly-${session}`} checked={c.checked} onchange={() => change(withMonthly(rule, c.kind, start))} />
@@ -260,13 +270,13 @@
            date or count goes on the line under it, at the end too. -->
       <div class="field">
         <div class="row">
-          <span class="name">Ends</span>
+          <span class="name">{t("Ends")}</span>
           <Segmented
-            label="Ends"
+            label={t("Ends")}
             options={[
-              { value: "never", label: "Never" },
-              { value: "on", label: "On date" },
-              { value: "after", label: "After" },
+              { value: "never", label: t("Never") },
+              { value: "on", label: t("On date") },
+              { value: "after", label: tc("ends", "After") },
             ]}
             value={endKind}
             onselect={onend}
@@ -275,14 +285,14 @@
         {#if endKind === "on"}
           <div class="end">
             <div class="number wide">
-              <TextInput value={rule.until ?? ""} type="date" attrs={{ "aria-label": "Ends on", min: start, readonly: !canEdit, onchange: onuntilchange }} />
+              <TextInput value={rule.until ?? ""} type="date" attrs={{ "aria-label": t("Ends on"), min: start, readonly: !canEdit, onchange: onuntilchange }} />
             </div>
           </div>
         {:else if endKind === "after"}
           <div class="end">
-            <span class="hint">counting from {startLabel}</span>
+            <span class="hint">{t("counting from {date}", { date: startLabel })}</span>
             <div class="number">
-              <TextInput bind:value={countText} type="number" attrs={{ "aria-label": "Occurrences", min: 1, max: 999, inputmode: "numeric", readonly: !canEdit, oninput: oncountinput }} />
+              <TextInput bind:value={countText} type="number" attrs={{ "aria-label": t("Occurrences"), min: 1, max: 999, inputmode: "numeric", readonly: !canEdit, oninput: oncountinput }} />
             </div>
           </div>
         {/if}
@@ -290,18 +300,18 @@
 
       <div class="field">
         <div class="row">
-          <span class="name">Repeat from</span>
+          <span class="name">{t("Repeat from")}</span>
           <Segmented
-            label="Repeat from"
+            label={t("Repeat from")}
             options={[
-              { value: "due", label: "Due date" },
-              { value: "completion", label: "Completion" },
+              { value: "due", label: t("Due date") },
+              { value: "completion", label: t("Completion") },
             ]}
             value={mode}
             onselect={onmode}
           />
         </div>
-        {#if completion}<p class="hint">The next one counts from the day you complete it, so weekdays and month days are not kept.</p>{/if}
+        {#if completion}<p class="hint">{t("The next one counts from the day you complete it, so weekdays and month days are not kept.")}</p>{/if}
       </div>
 
       {#if preview !== undefined}<p class="preview" role="status">{preview}</p>{/if}

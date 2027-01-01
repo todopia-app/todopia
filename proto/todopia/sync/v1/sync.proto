@@ -53,6 +53,7 @@ message Mutation {
     Entitlement entitlement = 19;
     Goal goal = 20;
     GoalCheckin goal_checkin = 21;
+    LifeRecord life_record = 22;
   }
 }
 
@@ -76,6 +77,7 @@ message Change {
     Entitlement entitlement = 19;
     Goal goal = 20;
     GoalCheckin goal_checkin = 21;
+    LifeRecord life_record = 22;
   }
 }
 
@@ -147,6 +149,8 @@ message Snapshot {
   // Goals (goals spec §4.6): every goal of the workspace, trashed ones included, and their check-ins.
   repeated Goal goals = 13;
   repeated GoalCheckin goal_checkins = 14;
+  // The life pages' records (ADR 0096).
+  repeated LifeRecord life_records = 15;
 }
 
 // ArchivePage is one page of GET /sync/archive (M4b, ADR 0014): rows the bootstrap leaves out.

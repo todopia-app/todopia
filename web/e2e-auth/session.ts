@@ -161,7 +161,7 @@ function devSessionAsync(email: string, completed: CompletedTasks = "shown", onb
     const child = ensureSessionProc();
     const line = await new Promise<string>((resolve, reject) => {
       pendingLine = { resolve, reject };
-      child.stdin.write(`${JSON.stringify({ email, show_completed: completed === "shown", onboarding })}\n`, (err) => {
+      child.stdin.write(`${JSON.stringify({ email, show_completed: completed === "shown", onboarding, life_pages: true })}\n`, (err) => {
         if (err && pendingLine) {
           const p = pendingLine;
           pendingLine = null;
@@ -180,7 +180,7 @@ function devSessionAsync(email: string, completed: CompletedTasks = "shown", onb
 
 /**
  * Creates a password-less dev account + workspace + Inbox + session cookie over the persistent worker pool. The account
- * has seen the welcome tour unless `o.onboarding` (onboarding spec: the tour would cover every spec's planner); `o.email`
+ * has the life pages switched on (off until then on todopia, ADR 0111) and has seen the welcome tour unless `o.onboarding` (onboarding spec: the tour would cover every spec's planner); `o.email`
  * reuses an account (a fresh session for it).
  */
 export async function createAccount(completed: CompletedTasks = "shown", o: { onboarding?: boolean; email?: string } = {}): Promise<DevAccount> {
@@ -1276,12 +1276,12 @@ export const notice = (page: Page, text: string) => page.getByText(text, { exact
  * Creates the list `name` (top level, the first hue) with `tasks` tasks titled `${name} ${i}` through
  * the server (`pushMutations`). Returns the list's id and the tasks' ids.
  */
-export async function seedList(page: Page, workspaceId: string, name: string, tasks: number): Promise<{ listId: string; taskIds: string[] }> {
+export async function seedList(page: Page, workspaceId: string, name: string, tasks: number, o: { status?: TaskStatus.BACKLOG | TaskStatus.NOTE; text?: string } = {}): Promise<{ listId: string; taskIds: string[] }> {
   const list = createListMutation({ name, parentId: null, color: HUES[0]!, sortKey: keyBetween(null, null) });
   list.clientMutId = uuidv7();
   let sortKey: string | null = null;
   const taskMutations = Array.from({ length: tasks }, (_, i) => {
-    const m = createTaskMutation({ listId: list.id, title: `${name} ${i + 1}`, sortKey: (sortKey = keyBetween(sortKey, null)) });
+    const m = createTaskMutation({ listId: list.id, title: `${name} ${i + 1}`, status: o.status, descriptionMd: o.text, sortKey: (sortKey = keyBetween(sortKey, null)) });
     m.clientMutId = uuidv7();
     return m;
   });

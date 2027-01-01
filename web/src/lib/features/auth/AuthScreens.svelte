@@ -1,5 +1,7 @@
 <script lang="ts">
   import { onMount } from "svelte";
+  import { t } from "../../core/i18n";
+  import { site } from "../../core/site";
   import type { AuthClient, Me, SignInWays } from "../../auth";
   import { isOAuthErrorCode } from "../../commands";
   import { messageFor } from "../../commands/messages";
@@ -78,22 +80,29 @@
   <main>
     {#if ways}
       <div class="form" data-testid="auth">
-        <div class="brand"><img src="/logo.webp" alt="" width="28" height="28" />todopia</div>
-        {#if offline}<p role="status" class="lead" data-testid="offline">You are offline. Connect to the internet to sign in.</p>{/if}
-        {#if route === "reset"}
+        <div class="brand"><img src={site.mark?.icon ?? "/logo.webp"} alt="" width="28" height="28" />{site.name}</div>
+        {#if offline}<p role="status" class="lead" data-testid="offline">{t("You are offline. Connect to the internet to sign in.")}</p>{/if}
+        {#if site.codeOnly}
+          <!-- A chunk of its own: only this site has it. -->
+          {#await import("./CodeEnter.svelte") then m}
+            <m.default {auth} bind:coding {beforeSignIn} {onSignedIn} />
+          {:catch}
+            <p role="alert">{t("Could not load. Reload the page.")}</p>
+          {/await}
+        {:else if route === "reset"}
           <Reset {auth} bind:coding {beforeSignIn} {onSignedIn} onNavigate={go} />
         {:else}
           <Enter {auth} up={route === "signup"} {ways} {notice} bind:coding bind:chosen {beforeSignIn} {onSignedIn} onNavigate={go} />
         {/if}
       </div>
       <!-- Halfway through a code or a reset nothing leads away. A self-hosted server has no landing. -->
-      {#if route !== "reset" && !coding}
+      {#if route !== "reset" && !coding && !site.codeOnly}
         {@const other = route === "signup" ? "signin" : "signup"}
         <div class="last">
           {#if ways.trial}<Week href={landing} {spare} />{/if}
           <p>
-            {route === "signup" ? "Have an account?" : "New here?"}
-            <a href={AUTH_PATHS[other] + planSearch(location.search)} onclick={(e) => followLink(e, () => go(other))}>{route === "signup" ? "Sign in" : "Start free"}</a>
+            {route === "signup" ? t("Have an account?") : t("New here?")}
+            <a href={AUTH_PATHS[other] + planSearch(location.search)} onclick={(e) => followLink(e, () => go(other))}>{route === "signup" ? t("Sign in") : t("Start free")}</a>
           </p>
         </div>
       {/if}

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from "../lib/core/i18n";
   import type { PickListOptions } from "../lib/commands";
   import type { SyncEngine } from "../lib/sync";
   import { Dialog } from "../lib/ui";
@@ -58,9 +59,9 @@
     {:else}
       <Dialog title={o.title} onclose={() => answer(undefined)}>
         {#if failed}
-          <p class="note" role="alert">The list picker could not load.</p>
+          <p class="note" role="alert">{t("The list picker could not load.")}</p>
         {:else}
-          <p class="note" role="status">Loading…</p>
+          <p class="note" role="status">{t("Loading…")}</p>
         {/if}
       </Dialog>
     {/if}

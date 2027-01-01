@@ -27,6 +27,7 @@ import (
 	dbq "todopia/server/internal/platform/db/q"
 	pmail "todopia/server/internal/platform/mail"
 	"todopia/server/internal/platform/ratelimit"
+	"todopia/server/internal/platform/site"
 )
 
 // Sockets closes live sync sockets; the sync hub implements it. Calls happen only after the
@@ -56,9 +57,10 @@ type Deps struct {
 	// Created, when set, is told after the commit that a flow created the account userID, with the
 	// flow's context (funnel analytics: cmd/server wires growth/funnel's SignedUp). It must not block.
 	Created func(ctx context.Context, userID uuid.UUID)
-	// PublicOrigin is TP_PUBLIC_ORIGIN; its host is the site the emails name. Empty = todopia.app.
-	PublicOrigin string
-	Log          *slog.Logger
+	// Site is the site whose requests this service serves (ADR 0111): its name, sender and host are in the emails, and a
+	// new account remembers it. The zero value is todopia at todopia.app.
+	Site site.Site
+	Log  *slog.Logger
 }
 
 // Me describes the signed-in account (spec §5.2).
@@ -71,8 +73,8 @@ type Me struct {
 	// StorageQuotaOverride is app_user.storage_quota_bytes (worker storage-quota); 0 = none: api/authapi
 	// fills in the server's quota for EntitlementPlan.
 	StorageQuotaOverride int64
-	// EntitlementPlan is the account's entitlement plan as stored ("trial", "pro_monthly", …; "" = no
-	// row yet), read only for the quota (billing spec §5.3); identity gives it no meaning.
+	// EntitlementPlan is the account's entitlement plan ("trial", "pro_monthly", …; "" = no row yet;
+	// "chill" once the full version of an account with Chill has ended, ADR 0110), read only for the quota (billing spec §5.3); identity gives it no meaning.
 	EntitlementPlan string
 }
 
@@ -121,6 +123,9 @@ type Service struct {
 func New(d Deps) *Service {
 	if d.Log == nil {
 		d.Log = slog.Default()
+	}
+	if d.Site.Key == "" {
+		d.Site = site.NewTodopia(d.Site.Origin)
 	}
 	return &Service{d: d}
 }
@@ -176,9 +181,9 @@ func loadMe(ctx context.Context, db dbq.DBTX, userID uuid.UUID) (Me, error) {
 		return Me{}, fmt.Errorf("account: load workspace: %w", err)
 	}
 	var plan string
-	switch ent, err := qs.GetEntitlement(ctx, u.ID); {
+	switch p, err := qs.EntitlementPlanAt(ctx, dbq.EntitlementPlanAtParams{ID: u.ID, Now: pgtype.Timestamptz{Time: time.Now(), Valid: true}}); {
 	case err == nil:
-		plan = ent.Plan
+		plan = p
 	case !errors.Is(err, pgx.ErrNoRows):
 		return Me{}, fmt.Errorf("account: load entitlement: %w", err)
 	}
@@ -249,7 +254,7 @@ func (s *Service) createUser(ctx context.Context, tx pgx.Tx, email string, passw
 		}
 	}
 	u, err := dbq.New(tx).CreateUserWithPassword(ctx, dbq.CreateUserWithPasswordParams{
-		ID: pgUUID(id), Email: email, PasswordHash: hash, SignupChannel: t.Channel(), SignupUtm: utm, SignupSource: sourceText(source),
+		ID: pgUUID(id), Email: email, PasswordHash: hash, SignupChannel: t.Channel(), SignupUtm: utm, SignupSource: sourceText(source), Site: string(s.d.Site.Key),
 	})
 	if isUniqueViolation(err) {
 		return Me{}, ErrAccountExists

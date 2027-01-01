@@ -1,0 +1,2 @@
+/* Slices of the headline font for letters that only people write, see rare-letters.ts. The name keeps it out of the service worker, see offline.ts. */
+@import '@fontsource/gowun-batang/700.css';

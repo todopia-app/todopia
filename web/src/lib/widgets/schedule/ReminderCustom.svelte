@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t, tc } from "../../core/i18n";
   import { formatTime } from "../../core/time";
   import { reminderCode, type Reminder, type ReminderKind } from "../../model/reminders";
   import { Button, Segmented, TextInput } from "../../ui";
@@ -24,13 +25,13 @@
 
   type Unit = "minutes" | "hours" | "days";
   const UNITS: { value: Unit; label: string }[] = [
-    { value: "minutes", label: "Minutes" },
-    { value: "hours", label: "Hours" },
-    { value: "days", label: "Days" },
+    { value: "minutes", label: t("Minutes") },
+    { value: "hours", label: t("Hours") },
+    { value: "days", label: t("Days") },
   ];
   const FACTOR: Record<Unit, number> = { minutes: 1, hours: 60, days: 1440 };
   const MAX_DAYS = 28;
-  const WHOLE = "Whole numbers only";
+  const WHOLE = t("Whole numbers only");
   const STEP = 15;
   const suggestions = $derived(Array.from({ length: 1440 / STEP }, (_, i) => ({ minute: i * STEP, label: formatTime(i * STEP, hour12) })));
 
@@ -49,36 +50,36 @@
       const n = numberOf(amount);
       if (Number.isNaN(n)) return {};
       if (!Number.isInteger(n) || n < 0) return { problem: WHOLE };
-      if (n * FACTOR[unit] > MAX_DAYS * 1440) return { problem: `At most ${MAX_DAYS} days` };
+      if (n * FACTOR[unit] > MAX_DAYS * 1440) return { problem: t("At most {n} days", { n: MAX_DAYS }) };
       r = { kind, beforeMin: n * FACTOR[unit] };
     } else {
       const d = numberOf(daysBefore);
       if (Number.isNaN(d)) return {};
       if (!Number.isInteger(d) || d < 0) return { problem: WHOLE };
-      if (d > MAX_DAYS) return { problem: `At most ${MAX_DAYS} days` };
+      if (d > MAX_DAYS) return { problem: t("At most {n} days", { n: MAX_DAYS }) };
       r = { kind, daysBefore: d, minute };
     }
-    return present.has(reminderCode(r)) ? { problem: "Already added" } : { reminder: r };
+    return present.has(reminderCode(r)) ? { problem: t("Already added") } : { reminder: r };
   });
 </script>
 
 <div class="custom">
   {#if kind === "timed"}
     <div class="number">
-      <TextInput bind:value={amount} autofocus type="number" attrs={{ "aria-label": "Amount", min: 0, inputmode: "numeric" }} />
+      <TextInput bind:value={amount} autofocus type="number" attrs={{ "aria-label": t("Amount"), min: 0, inputmode: "numeric" }} />
     </div>
-    <Segmented label="Unit" options={UNITS} value={unit} onselect={(u) => (unit = u)} />
-    <span class="word">before</span>
+    <Segmented label={t("Unit")} options={UNITS} value={unit} onselect={(u) => (unit = u)} />
+    <span class="word">{tc("amount of time", "before")}</span>
   {:else}
     <div class="number">
-      <TextInput bind:value={daysBefore} autofocus type="number" attrs={{ "aria-label": "Days before", min: 0, max: MAX_DAYS, inputmode: "numeric" }} />
+      <TextInput bind:value={daysBefore} autofocus type="number" attrs={{ "aria-label": t("Days before"), min: 0, max: MAX_DAYS, inputmode: "numeric" }} />
     </div>
-    <span class="word">days before, at</span>
+    <span class="word">{t("days before, at")}</span>
     <div class="time">
-      <TimeField label="At" value={minute} {hour12} {suggestions} onchange={(m) => (minute = m)} />
+      <TimeField label={tc("time", "At")} value={minute} {hour12} {suggestions} onchange={(m) => (minute = m)} />
     </div>
   {/if}
-  <Button variant="secondary" disabled={form.reminder === undefined} onclick={() => form.reminder && onadd(form.reminder)}>Add</Button>
+  <Button variant="secondary" disabled={form.reminder === undefined} onclick={() => form.reminder && onadd(form.reminder)}>{t("Add")}</Button>
   {#if form.problem !== undefined}<p class="hint" role="status">{form.problem}</p>{/if}
 </div>
 

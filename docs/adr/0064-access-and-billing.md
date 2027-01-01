@@ -1,6 +1,7 @@
 # ADR 0064 — Access and billing: a server-owned entitlement and held mutations
 
 - **Status:** Accepted (owner approved the billing spec 2026-12-04).
+- **Amended:** access has two levels since [ADR 0110](0110-two-levels.md).
 - **Context:** [Billing spec](../specs/2026-12-04-billing-design.md). Extends ADR 0045's read-only server kinds;
   amends the sync engine's reject contract (a reject rolls the client's mutation back) and invariant 3's reach
   (server-side refusal by account state, not by row rules).

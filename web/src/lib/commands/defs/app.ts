@@ -1,3 +1,4 @@
+import { t, tk } from "../../core/i18n";
 import type { Command, CommandContext, SettingsSection, SidePanel } from "../types";
 import { SETTINGS_SECTIONS, settingsSections } from "../settings-sections";
 import { sidebarHidden } from "./sidebar";
@@ -7,7 +8,7 @@ import { leaveGoal } from "./goal";
 
 export const undo: Command<"app.undo"> = {
   id: "app.undo",
-  title: "Undo",
+  title: t("Undo"),
   shortcut: "mod+z",
   repeat: true, // a held ⌘Z keeps undoing, as native apps do
   when: (ctx) => ctx.history.canUndo,
@@ -19,7 +20,7 @@ export const undo: Command<"app.undo"> = {
 
 export const redo: Command<"app.redo"> = {
   id: "app.redo",
-  title: "Redo",
+  title: t("Redo"),
   shortcut: "shift+mod+z",
   repeat: true,
   when: (ctx) => ctx.history.canRedo,
@@ -31,9 +32,9 @@ export const redo: Command<"app.redo"> = {
 
 export const palette: Command<"app.palette"> = {
   id: "app.palette",
-  title: "Command palette",
+  title: t("Command palette"),
   shortcut: "mod+k",
-  keywords: ["search", "find", "commands", "go to"],
+  keywords: tk("search, find, commands, go to"),
   // The palette closes itself on its own shortcut (M4a spec §5.6).
   when: (ctx) => ctx.ui.overlay() !== "palette",
   run: (ctx) => {
@@ -44,9 +45,9 @@ export const palette: Command<"app.palette"> = {
 
 export const shortcuts: Command<"app.shortcuts"> = {
   id: "app.shortcuts",
-  title: "Keyboard shortcuts",
+  title: t("Keyboard shortcuts"),
   shortcut: "?",
-  keywords: ["help", "keys", "hotkeys", "cheat sheet"],
+  keywords: tk("help, keys, hotkeys, cheat sheet"),
   when: (ctx) => ctx.ui.overlay() !== "shortcuts",
   run: (ctx) => {
     ctx.ui.showOverlay("shortcuts");
@@ -56,9 +57,9 @@ export const shortcuts: Command<"app.shortcuts"> = {
 
 export const search: Command<"app.search"> = {
   id: "app.search",
-  title: "Search tasks",
+  title: t("Search tasks"),
   shortcut: "mod+f",
-  keywords: ["find", "tasks", "tag"],
+  keywords: tk("find, tasks, tag"),
   // Available everywhere: from settings it goes home first; narrow, it shows the lists pane.
   run: (ctx) => {
     if (ctx.ui.route().name !== "home") ctx.ui.navigate({ name: "home" });
@@ -70,7 +71,7 @@ export const search: Command<"app.search"> = {
 
 export const reload: Command<"app.reload"> = {
   id: "app.reload",
-  title: "Reload",
+  title: t("Reload"),
   // Only the upgrade notice offers it ("todopia was updated — reload to continue"): never in menus or `⌘K`.
   internal: true,
   run: (ctx) => {
@@ -81,10 +82,10 @@ export const reload: Command<"app.reload"> = {
 
 export const home: Command<"nav.home"> = {
   id: "nav.home",
-  title: "Back to planner",
-  when: (ctx) => ctx.ui.route().name !== "home",
+  title: t("Back to planner"),
+  when: (ctx) => ctx.ui.route().name === "settings" || ctx.ui.route().name === "connect",
   run: (ctx) => {
-    ctx.ui.navigate({ name: "home" });
+    ctx.ui.back();
     return { kind: "effect" };
   },
 };
@@ -92,9 +93,9 @@ export const home: Command<"nav.home"> = {
 export const settings: Command<"nav.settings"> = {
   id: "nav.settings",
   server: true,
-  title: "Settings",
+  title: t("Settings"),
   shortcut: "g s",
-  keywords: ["preferences"],
+  keywords: tk("preferences"),
   when: (ctx) => ctx.ui.route().name !== "settings",
   run: (ctx) => {
     ctx.ui.navigate({ name: "settings" });
@@ -112,7 +113,7 @@ const section = (id: SettingsSection | undefined) => SETTINGS_SECTIONS.find((s) 
 export const settingsSection: Command<"nav.settingsSection"> = {
   id: "nav.settingsSection",
   server: true,
-  title: (_ctx, a) => "Settings: " + (section(a?.section)?.title ?? ""),
+  title: (_ctx, a) => t("Settings: {section}", { section: section(a?.section)?.title ?? "" }),
   keywords: (a) => section(a?.section)?.words ?? [],
   searchOnly: true,
   variants: (ctx) => settingsSections(ctx.account.account?.attachments, ctx.access.current.billing).map((s) => ({ section: s.id })),
@@ -150,9 +151,9 @@ export function revealList(ctx: CommandContext, id: string): void {
 
 export const inbox: Command<"nav.inbox"> = {
   id: "nav.inbox",
-  title: "Go to Inbox",
+  title: t("Go to Inbox"),
   shortcut: "g i",
-  keywords: ["home", "lists"],
+  keywords: tk("home, lists"),
   when: (ctx) => ctx.inboxId() !== undefined,
   run: (ctx) => {
     const id = ctx.inboxId();
@@ -166,7 +167,7 @@ export const inbox: Command<"nav.inbox"> = {
 
 export const lists: Command<"nav.lists"> = {
   id: "nav.lists",
-  title: "Show lists",
+  title: t("Show lists"),
   when: (ctx) => ctx.ui.layout().narrow && ctx.ui.layout().pane !== "lists",
   run: (ctx) => {
     ctx.ui.showPane("lists");
@@ -176,9 +177,9 @@ export const lists: Command<"nav.lists"> = {
 
 export const calendar: Command<"nav.calendar"> = {
   id: "nav.calendar",
-  title: "Go to calendar",
+  title: t("Go to calendar"),
   shortcut: "g c",
-  keywords: ["week", "day", "schedule"],
+  keywords: tk("week, day, schedule"),
   // Available everywhere: from settings it goes home first; narrow, it shows the calendar pane.
   run: (ctx) => {
     leaveGoal(ctx);
@@ -200,9 +201,9 @@ function panelInView(ctx: CommandContext, p: SidePanel): boolean {
  * (home first when off it, the lists pane when narrow: the panel lives there), then focus the
  * shown panel's header control (A4). `nav.lists` stays the narrow pane switch: it never closes a panel.
  */
-function panelToggle(p: "backlog" | "trash", label: string): Pick<Command<"nav.backlog">, "title" | "when" | "run"> {
+function panelToggle(p: "backlog" | "trash", closeTitle: string, goTitle: string): Pick<Command<"nav.backlog">, "title" | "when" | "run"> {
   return {
-    title: (ctx) => (panelInView(ctx, p) ? `Close ${label}` : `Go to ${label}`),
+    title: (ctx) => (panelInView(ctx, p) ? closeTitle : goTitle),
     when: (ctx) => ctx.inboxId() !== undefined,
     run: (ctx) => {
       const close = panelInView(ctx, p);
@@ -219,15 +220,15 @@ function panelToggle(p: "backlog" | "trash", label: string): Pick<Command<"nav.b
 export const backlog: Command<"nav.backlog"> = {
   id: "nav.backlog",
   shortcut: "g b",
-  keywords: ["someday", "later", "panel"],
-  ...panelToggle("backlog", "backlog"),
+  keywords: tk("someday, later, panel"),
+  ...panelToggle("backlog", t("Close backlog"), t("Go to backlog")),
 };
 
 export const trash: Command<"nav.trash"> = {
   id: "nav.trash",
   shortcut: "g t",
-  keywords: ["deleted", "bin", "restore", "panel"],
-  ...panelToggle("trash", "trash"),
+  keywords: tk("deleted, bin, restore, panel"),
+  ...panelToggle("trash", t("Close trash"), t("Go to trash")),
 };
 
 /**
@@ -256,14 +257,14 @@ function step(by: 1 | -1, extend = false): Pick<Command<"nav.next">, "when" | "r
   };
 }
 
-export const nextTask: Command<"nav.next"> = { id: "nav.next", title: "Next task", shortcut: "j", ...step(1) };
+export const nextTask: Command<"nav.next"> = { id: "nav.next", title: t("Next task"), shortcut: "j", ...step(1) };
 
-export const prevTask: Command<"nav.prev"> = { id: "nav.prev", title: "Previous task", shortcut: "k", ...step(-1) };
+export const prevTask: Command<"nav.prev"> = { id: "nav.prev", title: t("Previous task"), shortcut: "k", ...step(-1) };
 
 export const extendNext: Command<"nav.extendNext"> = {
   id: "nav.extendNext",
   searchOnly: true,
-  title: "Add the next task to the selection",
+  title: t("Add the next task to the selection"),
   shortcut: "shift+j",
   ...step(1, true),
 };
@@ -271,7 +272,7 @@ export const extendNext: Command<"nav.extendNext"> = {
 export const extendPrev: Command<"nav.extendPrev"> = {
   id: "nav.extendPrev",
   searchOnly: true,
-  title: "Add the previous task to the selection",
+  title: t("Add the previous task to the selection"),
   shortcut: "shift+k",
   ...step(-1, true),
 };
@@ -287,9 +288,9 @@ export const extendPrev: Command<"nav.extendPrev"> = {
  */
 export const clearSelection: Command<"selection.clear"> = {
   id: "selection.clear",
-  title: "Clear selection",
+  title: t("Clear selection"),
   shortcut: "Escape",
-  keywords: ["deselect", "unselect"],
+  keywords: tk("deselect, unselect"),
   when: (ctx) => {
     const s = ctx.ui.selection();
     const set = (s !== null && (s.items.length > 1 || s.marked === true)) || ctx.ui.listSelection() !== null;

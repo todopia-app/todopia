@@ -1,25 +1,31 @@
 <script lang="ts">
   import { onMount } from "svelte";
+  import { t } from "../../core/i18n";
   import { createAssistantsClient, type Action, type AssistantErrorCode, type AssistantResult, type AssistantsClient, type Grant } from "../../assistants";
   import type { Commands } from "../../commands";
+  import FullVersion from "../../widgets/FullVersion.svelte";
   import ConnectedList from "./ConnectedList.svelte";
   import ConnectPanel from "./ConnectPanel.svelte";
   import RecentChanges from "./RecentChanges.svelte";
+  import WhatTheySee from "./WhatTheySee.svelte";
 
   // Settings → AI assistants (AI assistants spec §1.1, §6; its own lazy chunk, handed to the settings screen by `app`):
-  // Connect, Connected and Recent changes. The two lists are server data the section awaits, like the import's runs
+  // Connect, What assistants may see, Connected and Recent changes. The two lists are server data the section awaits, like the import's runs
   // (invariant 1 is about the person's own data); Disconnect and Undo are commands (`assistants.disconnect`, which asks
   // first, and `assistants.undo`), which say their outcome in a notice. The connections reload once a disconnect
   // settles; a change reads "Undone" once its undo succeeds. Every failure of a list is an inline alert; offline, one
   // line stands for both lists and they load again when the browser is back online.
   let {
     commands,
+    sees,
     client = createAssistantsClient(),
     origin = location.origin,
     now = Date.now,
     clipboard = navigator.clipboard,
   }: {
     commands: Commands;
+    /** The private pages that are open to assistants (ADR 0101), from the person's settings. */
+    sees: Record<"money" | "journal", boolean>;
     client?: AssistantsClient;
     origin?: string;
     now?: () => number;
@@ -91,11 +97,13 @@
 <svelte:window ononline={() => offline && void load()} />
 
 <div class="section">
-  <ConnectPanel {origin} {clipboard} />
+  <!-- On Chill no assistant connects and a connected one is paused (ADR 0110). -->
+  {#if commands.available("billing.upgrade")}<FullVersion {commands} what="assistants" paused={grants?.ok === true && grants.value.length > 0} />{:else}<ConnectPanel {origin} {clipboard} />{/if}
+  <WhatTheySee {sees} onchange={(page, on) => commands.run("settings.assistantsSee", { page, on })} />
   {#if offline}
-    <p class="alert" role="alert">AI assistants need a connection.</p>
+    <p class="alert" role="alert">{t("AI assistants need a connection.")}</p>
   {:else if !grants || !actionsLoaded}
-    <p class="note" role="status">Loading…</p>
+    <p class="note" role="status">{t("Loading…")}</p>
   {:else}
     <ConnectedList result={grants} busy={disconnecting} now={now()} ondisconnect={disconnect} />
     <RecentChanges {actions} error={actionsError} more={next !== ""} {moreError} {loadingMore} {undoing} now={now()} onundo={undo} onmore={showMore} />

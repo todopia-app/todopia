@@ -1,7 +1,7 @@
 import { SvelteMap, SvelteSet } from "svelte/reactivity";
 import { vi, type Mock } from "vitest";
 import { compareOrder } from "../src/lib/core/order";
-import type { Attachment, CalendarAccount, Entitlement, ExternalCalendar, ExternalEvent, Goal, GoalCheckin, RejectCode } from "../src/lib/core/pb/todopia/sync/v1/entities_pb";
+import type { Attachment, CalendarAccount, Entitlement, ExternalCalendar, ExternalEvent, Goal, GoalCheckin, LifeRecord, RejectCode } from "../src/lib/core/pb/todopia/sync/v1/entities_pb";
 import { EntityKind, Op, ScheduleKind } from "../src/lib/core/pb/todopia/sync/v1/entities_pb";
 import type {
   CalendarScrollTarget,
@@ -63,6 +63,8 @@ export interface FakeEngine extends SyncEngine {
   /** Every goal, trashed ones included (`goals` and `goalRow` read it); the test may edit it. */
   readonly goalRows: Map<string, Goal>;
   readonly checkins: Map<string, GoalCheckin>;
+  /** The life pages' records (ADR 0096); the test may edit it. */
+  readonly lifeRecords: Map<string, LifeRecord>;
   readonly settings: Map<string, UserSettings>;
   readonly attachmentRows: Map<string, Attachment>;
   readonly calendarAccountRows: Map<string, CalendarAccount>;
@@ -112,6 +114,7 @@ export function fakeEngine(
     taskTags?: TaskTag[];
     goals?: Goal[];
     goalCheckins?: GoalCheckin[];
+    lifeRecords?: LifeRecord[];
     settings?: UserSettings[];
     attachments?: Attachment[];
     calendarAccounts?: CalendarAccount[];
@@ -130,6 +133,7 @@ export function fakeEngine(
   const taskTags: Map<string, TaskTag> = new MapOf((o.taskTags ?? []).map((l) => [l.id, l]));
   const goalRows: Map<string, Goal> = new MapOf((o.goals ?? []).map((g) => [g.id, g]));
   const checkins: Map<string, GoalCheckin> = new MapOf((o.goalCheckins ?? []).map((c) => [c.id, c]));
+  const lifeRecords: Map<string, LifeRecord> = new MapOf((o.lifeRecords ?? []).map((r) => [r.id, r]));
   const settings: Map<string, UserSettings> = new MapOf((o.settings ?? []).map((u) => [u.id, u]));
   const attachmentRows: Map<string, Attachment> = new MapOf((o.attachments ?? []).map((a) => [a.id, a]));
   const calendarAccountRows: Map<string, CalendarAccount> = new MapOf((o.calendarAccounts ?? []).map((a) => [a.id, a]));
@@ -144,6 +148,7 @@ export function fakeEngine(
     [EntityKind.TASK_TAG]: taskTags,
     [EntityKind.GOAL]: goalRows,
     [EntityKind.GOAL_CHECKIN]: checkins,
+    [EntityKind.LIFE_RECORD]: lifeRecords,
     [EntityKind.USER_SETTINGS]: settings,
     [EntityKind.ATTACHMENT]: attachmentRows,
     [EntityKind.CALENDAR_ACCOUNT]: calendarAccountRows,
@@ -176,7 +181,9 @@ export function fakeEngine(
     goals: new LiveRows(goalRows),
     goalRow: (id) => goalRows.get(id),
     checkins,
+    lifeRecords,
     checkinsOf: (goalId) => byId([...checkins.values()].filter((c) => c.goalId === goalId && !c.deletedAt)),
+    stepsOf: (goalId) => sorted(tasks.values(), (t) => t.goalId === goalId && !t.deletedAt),
     settings,
     attachmentRows,
     calendarAccountRows,
@@ -276,6 +283,7 @@ export function fakeEngine(
         tag: [],
         goal: [],
         goal_checkin: [],
+        life_record: [],
         task_tag: [],
         user_settings: [],
         attachment: [],
@@ -394,6 +402,7 @@ export function fakeUi(): FakeUi {
   const ui: FakeUi = {
     route: vi.fn<UiPorts["route"]>(() => ({ name: "home" })),
     navigate: vi.fn<UiPorts["navigate"]>(),
+    back: vi.fn<UiPorts["back"]>(),
     confirm: vi.fn<UiPorts["confirm"]>(async () => true),
     focus: vi.fn<UiPorts["focus"]>(),
     notify: vi.fn<UiPorts["notify"]>(),

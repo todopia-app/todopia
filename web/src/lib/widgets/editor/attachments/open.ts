@@ -1,6 +1,7 @@
 import type { Editor } from "@tiptap/core";
 import { NodeSelection } from "@tiptap/pm/state";
 import { mount, unmount } from "svelte";
+import { t } from "../../../core/i18n";
 import { KIND_AUDIO, KIND_IMAGE, UPLOAD_READY } from "../../../model/attachment";
 import type { AttachmentsPort } from "./port";
 import Viewer from "./Viewer.svelte";
@@ -12,7 +13,7 @@ import Viewer from "./Viewer.svelte";
 // (a 302 to a five-minute link; `?download=1` forces a download). A file that has not finished
 // uploading is never asked for: the user is told instead.
 
-export const STILL_UPLOADING = "This file is still uploading";
+export const STILL_UPLOADING = t("This file is still uploading");
 
 /** The original's URL (a 302 to a short-lived link). */
 export const originalUrl = (id: string): string => `/api/attachments/${id}/original`;
@@ -90,7 +91,7 @@ export function openViewer(editor: Editor, port: AttachmentsPort, id: string): v
     if (n.type.name === "attachmentImage" && !previewless(port, n.attrs.id as string) && !items.some((i) => i.id === n.attrs.id)) items.push({ id: n.attrs.id as string, name: n.attrs.name as string });
   });
   let start = items.findIndex((i) => i.id === id);
-  if (start < 0) start = items.push({ id, name: port.row(id)?.name ?? "Image" }) - 1;
+  if (start < 0) start = items.push({ id, name: port.row(id)?.name ?? t("Image") }) - 1;
   let at = start;
   viewing = true;
   const app = mount(Viewer, {

@@ -1,3 +1,4 @@
+import { t } from "../lib/core/i18n";
 import type { SyncEngine } from "../lib/sync";
 
 /**
@@ -16,4 +17,4 @@ export function onFirstTask(engine: Pick<SyncEngine, "tasks" | "onChange">, firs
 }
 
 /** What a phone says then: the same plan is on the computer. `host` is this site's own (a self-host's is not todopia.app). */
-export const computerNotice = (host: string): string => `Your plan is on your computer too: ${host}`;
+export const computerNotice = (host: string): string => t("Your plan is on your computer too: {host}", { host });

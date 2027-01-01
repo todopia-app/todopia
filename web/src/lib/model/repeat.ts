@@ -295,6 +295,7 @@ function copyOf(
   detached: ReminderDefaults | null,
   headerSortKey = "",
   closed: ClosedStatus = TaskStatus.DONE,
+  goalId = t.goalId,
 ): Mutation[] {
   const done = detached === null;
   const reminders = done || schedule.kind === "none" ? undefined : convertReminders(remindersOf(t.reminders), schedule.kind, detached);
@@ -310,7 +311,7 @@ function copyOf(
     sortKey: endSortKey(parent === "" ? e.tasksIn(t.listId) : e.childrenOf(parent)),
     schedule,
     headerSortKey,
-    goalId: t.goalId,
+    goalId,
     ...(done ? { status: closed } : {}),
     ...(reminders === undefined ? {} : { reminders }),
   });
@@ -345,15 +346,16 @@ function resolve(t: Task, date: string | undefined): { s: Series; day: number } 
 export function closeOccurrence(
   e: Repo,
   t: Task,
-  o: { date?: string; copyId: string; today: number; status: ClosedStatus },
+  o: { date?: string; copyId: string; today: number; status: ClosedStatus; /** The goal counts its steps (ADR 0100): a completed occurrence is none of them. */ uncounted?: boolean },
 ): { mutations: Mutation[]; next: number | undefined } | null {
   const r = resolve(t, o.date);
   if (r === undefined) return null;
   const { s, day } = r;
-  if (day !== s.anchor) return { mutations: [...copyOf(e, t, o.copyId, scheduleAt(s, day), null, "", o.status), exdate(t, day)], next: nextOccurrence(s, day)?.day };
+  const goal = o.uncounted ? "" : t.goalId;
+  if (day !== s.anchor) return { mutations: [...copyOf(e, t, o.copyId, scheduleAt(s, day), null, "", o.status, goal), exdate(t, day)], next: nextOccurrence(s, day)?.day };
   const a = advance(e, t, s, o.today);
   if (a === undefined) return { mutations: closeTree(e, t, o.status), next: undefined };
-  return { mutations: [...copyOf(e, t, o.copyId, scheduleOf(t), null, "", o.status), ...a.mutations], next: a.next };
+  return { mutations: [...copyOf(e, t, o.copyId, scheduleOf(t), null, "", o.status, goal), ...a.mutations], next: a.next };
 }
 
 /**

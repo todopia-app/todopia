@@ -496,7 +496,7 @@ func TestOAuthFlowWithDCR(t *testing.T) {
 		t.Fatalf("GET request = %d %s", rec.Code, rec.Body)
 	}
 	noStore(t, rec)
-	if got, want := rec.Body.String(), `{"client":{"name":"Claude Code","host":"","known":"claude-code","native":true,"selfDeclared":false},"scopes":["tasks:read","tasks:write"]}`+"\n"; got != want {
+	if got, want := rec.Body.String(), `{"client":{"name":"Claude Code","host":"","known":"claude-code","native":true,"selfDeclared":false},"scopes":["tasks:read","tasks:write"],"sees":{"money":true,"journal":true,"shared":false}}`+"\n"; got != want {
 		t.Fatalf("GET request = %s, want %s", got, want)
 	}
 
@@ -538,7 +538,7 @@ func TestAuthorizeIgnoresOfflineAccess(t *testing.T) {
 		v.Set("scope", scope)
 		id := requestID(t, e.authorize(v, ""))
 		rec := e.get("/api/assistants/requests/"+id, e.tok)
-		if want := `"scopes":` + asked + "}\n"; rec.Code != http.StatusOK || !strings.HasSuffix(rec.Body.String(), want) {
+		if want := `"scopes":` + asked + `,"sees":`; rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), want) {
 			t.Fatalf("scope %q: GET request = %d %s, want …%s", scope, rec.Code, rec.Body, want)
 		}
 		back := redirectOf(t, e.answer(id, map[string]any{"allow": true, "write": true}, origin, e.tok), claudeRedirect)
@@ -581,7 +581,7 @@ func TestOAuthFlowWithCIMD(t *testing.T) {
 	}
 
 	rec := e.get("/api/assistants/requests/"+id, e.tok)
-	if got, want := rec.Body.String(), `{"client":{"name":"Claude","host":"claude.ai","known":"claude","native":false,"selfDeclared":false},"scopes":["tasks:read"]}`+"\n"; rec.Code != http.StatusOK || got != want {
+	if got, want := rec.Body.String(), `{"client":{"name":"Claude","host":"claude.ai","known":"claude","native":false,"selfDeclared":false},"scopes":["tasks:read"],"sees":{"money":true,"journal":true,"shared":false}}`+"\n"; rec.Code != http.StatusOK || got != want {
 		t.Fatalf("GET request = %d %s, want %s", rec.Code, got, want)
 	}
 
@@ -616,7 +616,7 @@ func TestConsentShowsUnknownClient(t *testing.T) {
 	_, challenge := pkce(t)
 	id := requestID(t, e.authorize(params(reg.ClientID, "https://bot.example:8443/cb", challenge), ""))
 	rec = e.get("/api/assistants/requests/"+id, e.tok)
-	if got, want := rec.Body.String(), `{"client":{"name":"Planner Bot","host":"bot.example:8443","native":false,"selfDeclared":true},"scopes":["tasks:read","tasks:write"]}`+"\n"; got != want {
+	if got, want := rec.Body.String(), `{"client":{"name":"Planner Bot","host":"bot.example:8443","native":false,"selfDeclared":true},"scopes":["tasks:read","tasks:write"],"sees":{"money":true,"journal":true,"shared":false}}`+"\n"; got != want {
 		t.Fatalf("GET request = %s, want %s", got, want)
 	}
 
@@ -627,7 +627,7 @@ func TestConsentShowsUnknownClient(t *testing.T) {
 	}
 	id = requestID(t, e.authorize(params(reg.ClientID, "someeditor://oauth/callback", challenge), ""))
 	rec = e.get("/api/assistants/requests/"+id, e.tok)
-	if got, want := rec.Body.String(), `{"client":{"name":"Some Editor","host":"","native":true,"selfDeclared":true},"scopes":["tasks:read","tasks:write"]}`+"\n"; got != want {
+	if got, want := rec.Body.String(), `{"client":{"name":"Some Editor","host":"","native":true,"selfDeclared":true},"scopes":["tasks:read","tasks:write"],"sees":{"money":true,"journal":true,"shared":false}}`+"\n"; got != want {
 		t.Fatalf("GET request = %s, want %s", got, want)
 	}
 	if rec := e.answer(id, map[string]any{"allow": false}, origin, e.tok); rec.Code != http.StatusOK {
@@ -686,11 +686,11 @@ func TestConsentNamesAnAppCallingItselfKnown(t *testing.T) {
 	_, challenge := pkce(t)
 	for _, tc := range []struct{ client, redirect, want string }{
 		{register(`{"client_name":"Claude","redirect_uris":["` + lookalike + `"]}`), lookalike,
-			`{"client":{"name":"an app calling itself “Claude”","host":"xn--laude-0ye.ai","native":false,"selfDeclared":true},"scopes":["tasks:read","tasks:write"]}`},
+			`{"client":{"name":"an app calling itself “Claude”","host":"xn--laude-0ye.ai","native":false,"selfDeclared":true},"scopes":["tasks:read","tasks:write"],"sees":{"money":true,"journal":true,"shared":false}}`},
 		{register(`{"client_name":" chatgpt ","redirect_uris":["http://127.0.0.1/cb"]}`), "http://127.0.0.1:4711/cb",
-			`{"client":{"name":"an app calling itself “chatgpt”","host":"","native":true,"selfDeclared":true},"scopes":["tasks:read","tasks:write"]}`},
+			`{"client":{"name":"an app calling itself “chatgpt”","host":"","native":true,"selfDeclared":true},"scopes":["tasks:read","tasks:write"],"sees":{"money":true,"journal":true,"shared":false}}`},
 		{docID, "https://evil.example/cb",
-			`{"client":{"name":"an app calling itself “ＣＬＡＵＤＥ”","host":"evil.example","native":false,"selfDeclared":false},"scopes":["tasks:read","tasks:write"]}`},
+			`{"client":{"name":"an app calling itself “ＣＬＡＵＤＥ”","host":"evil.example","native":false,"selfDeclared":false},"scopes":["tasks:read","tasks:write"],"sees":{"money":true,"journal":true,"shared":false}}`},
 	} {
 		id := requestID(t, e.authorize(params(tc.client, tc.redirect, challenge), ""))
 		rec := e.get("/api/assistants/requests/"+id, e.tok)

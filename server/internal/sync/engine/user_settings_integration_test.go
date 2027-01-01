@@ -728,6 +728,54 @@ func TestSettingsLifetimeOfferSeen(t *testing.T) {
 	}
 }
 
+// nav_hidden and language (the life pages' side menu, the interface's language): shown and the device's by default, each
+// set and cleared by a masked UPDATE; a word that is no language code is refused.
+func TestSettingsNavAndLanguage(t *testing.T) {
+	t.Parallel()
+	e := newEnv(t)
+	s0 := e.settings()
+	if s0.NavHidden || s0.Language != "" {
+		t.Fatalf("default: %v", s0)
+	}
+	ackID(t, e.apply(settingsMut(s0.Id, pb.Op_OP_UPDATE, &pb.UserSettings{NavHidden: true, Language: "ru"}, "nav_hidden"))[0])
+	if s := e.settings(); !s.NavHidden || s.Language != "" {
+		t.Fatalf("after hiding the menu: %v", s)
+	}
+	seq := ackID(t, e.apply(settingsMut(s0.Id, pb.Op_OP_UPDATE, &pb.UserSettings{Language: "ru"}, "language"))[0])
+	if s := e.settings(); !s.NavHidden || s.Language != "ru" {
+		t.Fatalf("after the language: %v", s)
+	}
+	if ch := e.changes(seq - 1); len(ch) != 1 || ch[0].GetUserSettings().GetLanguage() != "ru" || !ch[0].GetUserSettings().GetNavHidden() {
+		t.Fatalf("delta: %v", ch)
+	}
+	if r := e.apply(settingsMut(s0.Id, pb.Op_OP_UPDATE, &pb.UserSettings{Language: "Russian"}, "language"))[0]; r.GetReject().GetCode() != pb.RejectCode_REJECT_CODE_INVALID {
+		t.Fatalf("a word for a language: %v", r)
+	}
+	ackID(t, e.apply(settingsMut(s0.Id, pb.Op_OP_UPDATE, &pb.UserSettings{}, "nav_hidden", "language"))[0])
+	if s := e.settings(); s.NavHidden || s.Language != "" {
+		t.Fatalf("after clear: %v", s)
+	}
+}
+
+// assistants_money and assistants_journal (ADR 0101): both pages are closed to assistants on a new account; each is
+// opened and closed by its own masked UPDATE.
+func TestSettingsAssistantsPages(t *testing.T) {
+	t.Parallel()
+	e := newEnv(t)
+	s0 := e.settings()
+	if s0.AssistantsMoney || s0.AssistantsJournal {
+		t.Fatalf("default: %v", s0)
+	}
+	ackID(t, e.apply(settingsMut(s0.Id, pb.Op_OP_UPDATE, &pb.UserSettings{AssistantsMoney: true, AssistantsJournal: true}, "assistants_money"))[0])
+	if s := e.settings(); !s.AssistantsMoney || s.AssistantsJournal {
+		t.Fatalf("after opening Money: %v", s)
+	}
+	ackID(t, e.apply(settingsMut(s0.Id, pb.Op_OP_UPDATE, &pb.UserSettings{AssistantsJournal: true}, "assistants_journal", "assistants_money"))[0])
+	if s := e.settings(); s.AssistantsMoney || !s.AssistantsJournal {
+		t.Fatalf("after closing Money and opening the Journal: %v", s)
+	}
+}
+
 // tab_navigation_off (Tab held on the main screen) is a plain boolean keyboard preference, off by default: a masked
 // UPDATE sets and clears it, and one unmasked in the patch is not touched.
 func TestSettingsTabNavigation(t *testing.T) {

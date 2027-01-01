@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { t } from "../../core/i18n";
+  import { site } from "../../core/site";
   import type { ProviderName } from "../../auth";
   import { providerName, type Commands } from "../../commands";
   import { messageFor } from "../../commands/messages";
@@ -11,7 +13,8 @@
     commands,
     hasPassword,
     linked,
-  }: { commands: Commands; hasPassword: boolean; linked: readonly ProviderName[] } = $props();
+    codeOnly = site.codeOnly,
+  }: { commands: Commands; hasPassword: boolean; linked: readonly ProviderName[]; codeOnly?: boolean } = $props();
 
   const errorId = $props.id();
   let current = $state("");
@@ -38,7 +41,7 @@
   <form class="form" onsubmit={onSubmit}>
     <div class="fields">
       <Field
-        label="Current password"
+        label={t("Current password")}
         type="password"
         bind:value={current}
         required
@@ -47,7 +50,7 @@
         aria-describedby={error ? errorId : undefined}
       />
       <Field
-        label="New password"
+        label={t("New password")}
         type="password"
         bind:value={password}
         required
@@ -59,13 +62,19 @@
     </div>
     {#if error}<p id={errorId} role="alert" class="error">{error}</p>{/if}
     <div class="foot">
-      <button type="submit" class="submit" disabled={busy}>Change password</button>
+      <button type="submit" class="submit" disabled={busy}>{t("Change password")}</button>
     </div>
   </form>
 {:else}
   <p class="note">
-    You sign in with {joinNames(linked.map(providerName))}. To add a password, sign out and use “Forgot password” on
-    the sign-in screen.
+    {#if linked.length > 0}
+      {t("You sign in with {providers}. To add a password, sign out and use “Forgot password” on the sign-in screen.", { providers: joinNames(linked.map(providerName)) })}
+    {:else if codeOnly}
+      {t("We’ll email you a code. No password needed.")}
+    {:else}
+      <!-- Made by a code on Chill Planner (ADR 0111): here a password is a way in. -->
+      {t("To add a password, sign out and use “Forgot password” on the sign-in screen.")}
+    {/if}
   </p>
 {/if}
 

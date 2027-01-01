@@ -1,6 +1,7 @@
 # platform/metno
 
 - **What:** the MET Norway Locationforecast 2.0 (compact) client of the weather feature (spec weather §3, §7): `New(Options{BaseURL, UserAgent, HTTP, Now, Log})`, `Forecast(ctx, lat, lon) (Forecast{Steps, Fetched, Expires}, error)` (`Fetched` is when the cached steps were last fetched or confirmed by a 304; `Expires` the time before which asking again is pointless), `SkyOf(symbol) (Sky, day)`. `Step{At, TempC, Sky, Day, PrecipMM, Hours}`: hourly steps take `next_1_hours` (`Hours: 1`), the later 6-hourly ones `next_6_hours` (`Hours: 6`); a step with neither summary, or without an air temperature, is skipped. Errors: `ErrUpstream` (unreachable, non-2xx, unreadable body), `ErrUnavailable` (a 429; always a `*RetryError{RetryAfter}`, so `errors.Is` and `errors.As` both work).
+  `Days(steps, zone, now)` (`days.go`) sums the steps up into local days for the forecast endpoint and the assistants' `get_weather`.
 - **Layer:** 1 (platform).
 - **May import:** standard library only.
 - **Must not import:** any other `todopia/server/internal/...` block.

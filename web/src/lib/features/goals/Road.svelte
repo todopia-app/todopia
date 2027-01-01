@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t as tr } from "../../core/i18n";
   import type { Goal, GoalCheckin, Task } from "../../core/pb/todopia/sync/v1/entities_pb";
   import { isoOfEpochDay, wallClock } from "../../core/time";
   import { formatCompact, progress } from "../../model/goal-math";
@@ -175,7 +176,7 @@
   class="ridge"
   viewBox="58 78 942 164"
   role="img"
-  aria-label="Road to {formatCompact(goal.targetValue, goal.prefix, locale)}"
+  aria-label={tr("Road to {value}", { value: formatCompact(goal.targetValue, goal.prefix, locale) })}
 >
   <defs>
     <linearGradient id="{uid}-edges" x1="0" y1="0" x2="1" y2="0">
@@ -238,7 +239,7 @@
       <line class="plan-stem" x1={q.x} y1={q.y - 6.5} x2={q.x} y2={q.y - 22} />
       <circle cx={q.x} cy={q.y} r="5" />
       <text class="cap halo" class:anchor-start={nearStart} x={nearStart ? q.x - 4 : q.x} y={q.y - 27}>
-        plan: {formatCompact(plan, goal.prefix, locale)}
+        {tr("plan: {value}", { value: formatCompact(plan, goal.prefix, locale) })}
       </text>
     </g>
   {/if}

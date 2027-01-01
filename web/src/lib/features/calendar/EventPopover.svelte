@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t as tr, tc } from "../../core/i18n";
   import { EventResponse, ScheduleKind } from "../../core/pb/todopia/sync/v1/entities_pb";
   import { dateOfEpochDay, epochDayOfIso, formatDay, formatTime, formatTimeRange, wallClock } from "../../core/time";
   import { accountLabel, openLabel } from "../../model/calendar-providers";
@@ -63,12 +64,12 @@
   });
 
   /** The meeting service's name for "Join …": a known host by name, else the link's host. */
-  function hostName(url: string): string {
+  function hostName(url: string): string | undefined {
     let host = "";
     try {
       host = new URL(url).hostname.toLowerCase();
     } catch {
-      return "meeting";
+      return undefined;
     }
     const is = (h: string) => host === h || host.endsWith(`.${h}`);
     if (host === "meet.google.com") return "Google Meet";
@@ -79,7 +80,7 @@
   }
 
   const answer = $derived(
-    event?.response === EventResponse.ACCEPTED ? "Going" : event?.response === EventResponse.TENTATIVE ? "Maybe" : event?.response === EventResponse.NEEDS_ACTION ? "Not answered" : undefined,
+    event?.response === EventResponse.ACCEPTED ? tc("meeting", "Going") : event?.response === EventResponse.TENTATIVE ? tc("meeting", "Maybe") : event?.response === EventResponse.NEEDS_ACTION ? tr("Not answered") : undefined,
   );
 
   /** The description as text with its http(s) links; a link's trailing punctuation stays text. */
@@ -113,16 +114,17 @@
       <p class="line" data-when>{when}</p>
       {#if calendar}<p class="line muted">{calendar.name}{account ? ` · ${accountLabel(account)}` : ""}</p>{/if}
       {#if event.conferenceUrl}
-        <a class="join" href={event.conferenceUrl} target="_blank" rel="noopener noreferrer">Join {hostName(event.conferenceUrl)}</a>
+        {@const service = hostName(event.conferenceUrl)}
+        <a class="join" href={event.conferenceUrl} target="_blank" rel="noopener noreferrer">{service === undefined ? tr("Join meeting") : tr("Join {service}", { service })}</a>
       {/if}
       {#if event.location}<p class="line">{event.location}</p>{/if}
-      {#if answer}<p class="line muted">You: {answer}</p>{/if}
-      {#if event.recurring}<p class="line muted">Repeats</p>{/if}
+      {#if answer}<p class="line muted">{tr("You: {answer}", { answer })}</p>{/if}
+      {#if event.recurring}<p class="line muted">{tr("Repeats")}</p>{/if}
       {#if parts.length > 0}
         <p class="description" class:clamped={!expanded} bind:this={desc} data-description>
           {#each parts as p, i (i)}{#if p.url}<a href={p.text} target="_blank" rel="noopener noreferrer">{p.text}</a>{:else}{p.text}{/if}{/each}
         </p>
-        {#if overflows && !expanded}<button type="button" class="more" onclick={() => (expanded = true)}>Show more</button>{/if}
+        {#if overflows && !expanded}<button type="button" class="more" onclick={() => (expanded = true)}>{tr("Show more")}</button>{/if}
       {/if}
       {#if event.htmlLink}<a class="open" href={event.htmlLink} target="_blank" rel="noopener noreferrer">{openLabel(account)}</a>{/if}
     </div>

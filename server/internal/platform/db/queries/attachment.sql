@@ -34,20 +34,27 @@ SELECT * FROM attachment WHERE workspace_id = $1 ORDER BY id;
 
 -- name: StorageUsage :one
 -- Spec A6: the bytes of the user's attachments (in the workspaces the user owns) that are referenced,
--- or were never referenced and are still fresh (created after @fresh_since).
-SELECT COALESCE(SUM(a.size_bytes + a.preview_bytes), 0)::bigint AS used
-FROM attachment a
-JOIN workspace w ON w.id = a.workspace_id
-WHERE w.owner_id = @user_id
-  AND (a.referenced OR (a.unreferenced_since = a.created_at AND a.created_at > @fresh_since::timestamptz));
+-- or were never referenced and are still fresh (created after @fresh_since), and of the life pages' photos
+-- not found unused (ADR 0096 §6).
+SELECT (COALESCE((
+    SELECT SUM(a.size_bytes + a.preview_bytes) FROM attachment a
+    JOIN workspace w ON w.id = a.workspace_id
+    WHERE w.owner_id = @user_id
+      AND (a.referenced OR (a.unreferenced_since = a.created_at AND a.created_at > @fresh_since::timestamptz))
+), 0) + COALESCE((
+    SELECT SUM(p.size_bytes) FROM life_photo p
+    JOIN workspace w ON w.id = p.workspace_id
+    WHERE w.owner_id = @user_id AND p.unused_since IS NULL
+), 0))::bigint AS used;
 
 -- name: StorageQuotaOf :one
 -- What the user's attachment quota is made of (sync/entity's Quota, billing spec §5.3): the override (NULL = none)
--- and the plan of their entitlement ('' = no row yet).
-SELECT u.storage_quota_bytes, COALESCE(e.plan, '')::text AS plan
+-- and the plan of their entitlement at @now ('' = no row yet; an ended full version on an account with Chill reads as
+-- chill, ADR 0110).
+SELECT u.storage_quota_bytes, COALESCE(CASE WHEN e.full_until <= @now::timestamptz THEN 'chill' ELSE e.plan END, '')::text AS plan
 FROM app_user u
 LEFT JOIN entitlement e ON e.id = u.id
-WHERE u.id = $1;
+WHERE u.id = @user_id;
 
 -- name: AttachmentRefExists :one
 -- Whether a task of the workspace refers to the attachment (A3: a reference may precede the CREATE).

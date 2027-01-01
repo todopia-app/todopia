@@ -10,7 +10,7 @@ import { goal, goalCheckin, list, mut, ts } from "../../../test/sync-fixtures";
 // Goals (goals spec §4, ADR 0069): the goal and goal_checkin kinds, `goals` without the trashed ones, `goalRow`,
 // `checkins`, `checkinsOf`, a goal's trash batch with its check-ins.
 
-const SHAPE = "attachment,calendar_account,entitlement,external_calendar,external_event,goal,goal_checkin,list,tag,task,task_tag,user_settings+trash";
+const SHAPE = "attachment,calendar_account,entitlement,external_calendar,external_event,goal,goal_checkin,life_record,list,tag,task,task_tag,user_settings+trash";
 
 let env: Env | undefined;
 

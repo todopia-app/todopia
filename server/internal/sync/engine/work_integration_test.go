@@ -81,7 +81,7 @@ func TestBootstrapWork(t *testing.T) {
 		}
 	})
 	t.Logf("%+v", w)
-	if limit := (dbtest.Work{Statements: 15, Rows: 8100}); w.Statements > limit.Statements || w.Rows > limit.Rows {
+	if limit := (dbtest.Work{Statements: 16, Rows: 8100}); w.Statements > limit.Statements || w.Rows > limit.Rows {
 		t.Errorf("bootstrap = %+v, at most %+v", w, limit)
 	}
 }

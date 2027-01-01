@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { earlyKeys } from "./early-keys.svelte";
   import type { Commands, UiPorts } from "../lib/commands";
   import type { Search } from "../lib/search";
   import type { SyncEngine } from "../lib/sync";
@@ -68,29 +69,12 @@
   });
 
   /** Typed while the palette was still loading. */
-  let early = $state("");
-  const waiting = $derived(overlay === "palette" && !palette);
-  $effect(() => {
-    if (overlay !== "palette") early = ""; // it was for that opening alone
-  });
-  $effect(() => {
-    if (!waiting) return;
-    const type = (e: KeyboardEvent) => {
-      e.stopImmediatePropagation(); // the shell's shortcuts, on the window too
-      if (e.metaKey || e.ctrlKey) return; // the browser's own (reload, a new tab)
-      e.preventDefault();
-      if (e.key === "Escape") close();
-      else if (e.key === "Backspace") early = early.slice(0, -1);
-      else if (e.key.length === 1) early += e.key;
-    };
-    window.addEventListener("keydown", type, true);
-    return () => window.removeEventListener("keydown", type, true);
-  });
+  const early = earlyKeys({ isOpen: () => overlay === "palette", isLoading: () => !palette, close: () => close() });
 </script>
 
 {#if palette}
   {#if overlay === "palette"}
-    <palette.Palette {commands} {engine} {search} {storage} initial={early} onclose={close} onshortcuts={() => commands.run("app.shortcuts")} />
+    <palette.Palette {commands} {engine} {search} {storage} initial={early.text} onclose={close} onshortcuts={() => commands.run("app.shortcuts")} />
   {:else if overlay === "shortcuts"}
     <palette.ShortcutSheet {commands} onclose={close} onpalette={() => commands.run("app.palette")} />
   {/if}

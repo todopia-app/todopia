@@ -221,6 +221,14 @@ public nonisolated struct Todopia_Sync_V1_Mutation: @unchecked Sendable {
     set {_uniqueStorage()._patch = .goalCheckin(newValue)}
   }
 
+  public var lifeRecord: Todopia_Sync_V1_LifeRecord {
+    get {
+      if case .lifeRecord(let v)? = _storage._patch {return v}
+      return Todopia_Sync_V1_LifeRecord()
+    }
+    set {_uniqueStorage()._patch = .lifeRecord(newValue)}
+  }
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public nonisolated enum OneOf_Patch: Equatable, Sendable {
@@ -236,6 +244,7 @@ public nonisolated struct Todopia_Sync_V1_Mutation: @unchecked Sendable {
     case entitlement(Todopia_Sync_V1_Entitlement)
     case goal(Todopia_Sync_V1_Goal)
     case goalCheckin(Todopia_Sync_V1_GoalCheckin)
+    case lifeRecord(Todopia_Sync_V1_LifeRecord)
 
   }
 
@@ -376,6 +385,14 @@ public nonisolated struct Todopia_Sync_V1_Change: @unchecked Sendable {
     set {_uniqueStorage()._row = .goalCheckin(newValue)}
   }
 
+  public var lifeRecord: Todopia_Sync_V1_LifeRecord {
+    get {
+      if case .lifeRecord(let v)? = _storage._row {return v}
+      return Todopia_Sync_V1_LifeRecord()
+    }
+    set {_uniqueStorage()._row = .lifeRecord(newValue)}
+  }
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public nonisolated enum OneOf_Row: Equatable, Sendable {
@@ -391,6 +408,7 @@ public nonisolated struct Todopia_Sync_V1_Change: @unchecked Sendable {
     case entitlement(Todopia_Sync_V1_Entitlement)
     case goal(Todopia_Sync_V1_Goal)
     case goalCheckin(Todopia_Sync_V1_GoalCheckin)
+    case lifeRecord(Todopia_Sync_V1_LifeRecord)
 
   }
 
@@ -546,56 +564,101 @@ public nonisolated struct Todopia_Sync_V1_Pong: Sendable {
 }
 
 /// Snapshot is a workspace's full state at sync_id.
-public nonisolated struct Todopia_Sync_V1_Snapshot: Sendable {
+public nonisolated struct Todopia_Sync_V1_Snapshot: @unchecked Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
   public var workspace: Todopia_Sync_V1_Workspace {
-    get {_workspace ?? Todopia_Sync_V1_Workspace()}
-    set {_workspace = newValue}
+    get {_storage._workspace ?? Todopia_Sync_V1_Workspace()}
+    set {_uniqueStorage()._workspace = newValue}
   }
   /// Returns true if `workspace` has been explicitly set.
-  public var hasWorkspace: Bool {self._workspace != nil}
+  public var hasWorkspace: Bool {_storage._workspace != nil}
   /// Clears the value of `workspace`. Subsequent reads from it will return its default value.
-  public mutating func clearWorkspace() {self._workspace = nil}
+  public mutating func clearWorkspace() {_uniqueStorage()._workspace = nil}
 
-  public var lists: [Todopia_Sync_V1_List] = []
+  public var lists: [Todopia_Sync_V1_List] {
+    get {_storage._lists}
+    set {_uniqueStorage()._lists = newValue}
+  }
 
-  public var tasks: [Todopia_Sync_V1_Task] = []
+  public var tasks: [Todopia_Sync_V1_Task] {
+    get {_storage._tasks}
+    set {_uniqueStorage()._tasks = newValue}
+  }
 
-  public var syncID: UInt64 = 0
+  public var syncID: UInt64 {
+    get {_storage._syncID}
+    set {_uniqueStorage()._syncID = newValue}
+  }
 
-  public var tags: [Todopia_Sync_V1_Tag] = []
+  public var tags: [Todopia_Sync_V1_Tag] {
+    get {_storage._tags}
+    set {_uniqueStorage()._tags = newValue}
+  }
 
-  public var taskTags: [Todopia_Sync_V1_TaskTag] = []
+  public var taskTags: [Todopia_Sync_V1_TaskTag] {
+    get {_storage._taskTags}
+    set {_uniqueStorage()._taskTags = newValue}
+  }
 
-  public var userSettings: [Todopia_Sync_V1_UserSettings] = []
+  public var userSettings: [Todopia_Sync_V1_UserSettings] {
+    get {_storage._userSettings}
+    set {_uniqueStorage()._userSettings = newValue}
+  }
 
   /// Every attachment of the workspace (M5d A24).
-  public var attachments: [Todopia_Sync_V1_Attachment] = []
+  public var attachments: [Todopia_Sync_V1_Attachment] {
+    get {_storage._attachments}
+    set {_uniqueStorage()._attachments = newValue}
+  }
 
   /// External calendars (ADR 0045): every account and calendar of the workspace, and the events of the
   /// calendars whose events are synced (spec 2026-11-27 §5.9).
-  public var calendarAccounts: [Todopia_Sync_V1_CalendarAccount] = []
+  public var calendarAccounts: [Todopia_Sync_V1_CalendarAccount] {
+    get {_storage._calendarAccounts}
+    set {_uniqueStorage()._calendarAccounts = newValue}
+  }
 
-  public var externalCalendars: [Todopia_Sync_V1_ExternalCalendar] = []
+  public var externalCalendars: [Todopia_Sync_V1_ExternalCalendar] {
+    get {_storage._externalCalendars}
+    set {_uniqueStorage()._externalCalendars = newValue}
+  }
 
-  public var externalEvents: [Todopia_Sync_V1_ExternalEvent] = []
+  public var externalEvents: [Todopia_Sync_V1_ExternalEvent] {
+    get {_storage._externalEvents}
+    set {_uniqueStorage()._externalEvents = newValue}
+  }
 
   /// The account's entitlement (ADR 0064).
-  public var entitlements: [Todopia_Sync_V1_Entitlement] = []
+  public var entitlements: [Todopia_Sync_V1_Entitlement] {
+    get {_storage._entitlements}
+    set {_uniqueStorage()._entitlements = newValue}
+  }
 
   /// Goals (goals spec §4.6): every goal of the workspace, trashed ones included, and their check-ins.
-  public var goals: [Todopia_Sync_V1_Goal] = []
+  public var goals: [Todopia_Sync_V1_Goal] {
+    get {_storage._goals}
+    set {_uniqueStorage()._goals = newValue}
+  }
 
-  public var goalCheckins: [Todopia_Sync_V1_GoalCheckin] = []
+  public var goalCheckins: [Todopia_Sync_V1_GoalCheckin] {
+    get {_storage._goalCheckins}
+    set {_uniqueStorage()._goalCheckins = newValue}
+  }
+
+  /// The life pages' records (ADR 0096).
+  public var lifeRecords: [Todopia_Sync_V1_LifeRecord] {
+    get {_storage._lifeRecords}
+    set {_uniqueStorage()._lifeRecords = newValue}
+  }
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
 
-  fileprivate var _workspace: Todopia_Sync_V1_Workspace? = nil
+  fileprivate var _storage = _StorageClass.defaultInstance
 }
 
 /// ArchivePage is one page of GET /sync/archive (M4b, ADR 0014): rows the bootstrap leaves out.
@@ -889,7 +952,7 @@ nonisolated extension Todopia_Sync_V1_Subscription: SwiftProtobuf.Message, Swift
 
 nonisolated extension Todopia_Sync_V1_Mutation: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".Mutation"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}client_mut_id\0\u{1}entity\0\u{1}id\0\u{1}op\0\u{1}mask\0\u{3}trash_batch_id\0\u{2}\u{4}list\0\u{1}task\0\u{1}tag\0\u{3}task_tag\0\u{3}user_settings\0\u{1}attachment\0\u{3}calendar_account\0\u{3}external_calendar\0\u{3}external_event\0\u{1}entitlement\0\u{1}goal\0\u{3}goal_checkin\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}client_mut_id\0\u{1}entity\0\u{1}id\0\u{1}op\0\u{1}mask\0\u{3}trash_batch_id\0\u{2}\u{4}list\0\u{1}task\0\u{1}tag\0\u{3}task_tag\0\u{3}user_settings\0\u{1}attachment\0\u{3}calendar_account\0\u{3}external_calendar\0\u{3}external_event\0\u{1}entitlement\0\u{1}goal\0\u{3}goal_checkin\0\u{3}life_record\0")
 
   fileprivate class _StorageClass {
     var _clientMutID: String = String()
@@ -1096,6 +1159,19 @@ nonisolated extension Todopia_Sync_V1_Mutation: SwiftProtobuf.Message, SwiftProt
             _storage._patch = .goalCheckin(v)
           }
         }()
+        case 22: try {
+          var v: Todopia_Sync_V1_LifeRecord?
+          var hadOneofValue = false
+          if let current = _storage._patch {
+            hadOneofValue = true
+            if case .lifeRecord(let m) = current {v = m}
+          }
+          try decoder.decodeSingularMessageField(value: &v)
+          if let v = v {
+            if hadOneofValue {try decoder.handleConflictingOneOf()}
+            _storage._patch = .lifeRecord(v)
+          }
+        }()
         default: break
         }
       }
@@ -1175,6 +1251,10 @@ nonisolated extension Todopia_Sync_V1_Mutation: SwiftProtobuf.Message, SwiftProt
         guard case .goalCheckin(let v)? = _storage._patch else { preconditionFailure() }
         try visitor.visitSingularMessageField(value: v, fieldNumber: 21)
       }()
+      case .lifeRecord?: try {
+        guard case .lifeRecord(let v)? = _storage._patch else { preconditionFailure() }
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 22)
+      }()
       case nil: break
       }
     }
@@ -1204,7 +1284,7 @@ nonisolated extension Todopia_Sync_V1_Mutation: SwiftProtobuf.Message, SwiftProt
 
 nonisolated extension Todopia_Sync_V1_Change: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".Change"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}sync_id\0\u{1}entity\0\u{3}entity_id\0\u{1}op\0\u{3}client_mut_id\0\u{2}\u{5}list\0\u{1}task\0\u{1}tag\0\u{3}task_tag\0\u{3}user_settings\0\u{1}attachment\0\u{3}calendar_account\0\u{3}external_calendar\0\u{3}external_event\0\u{1}entitlement\0\u{1}goal\0\u{3}goal_checkin\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}sync_id\0\u{1}entity\0\u{3}entity_id\0\u{1}op\0\u{3}client_mut_id\0\u{2}\u{5}list\0\u{1}task\0\u{1}tag\0\u{3}task_tag\0\u{3}user_settings\0\u{1}attachment\0\u{3}calendar_account\0\u{3}external_calendar\0\u{3}external_event\0\u{1}entitlement\0\u{1}goal\0\u{3}goal_checkin\0\u{3}life_record\0")
 
   fileprivate class _StorageClass {
     var _syncID: UInt64 = 0
@@ -1408,6 +1488,19 @@ nonisolated extension Todopia_Sync_V1_Change: SwiftProtobuf.Message, SwiftProtob
             _storage._row = .goalCheckin(v)
           }
         }()
+        case 22: try {
+          var v: Todopia_Sync_V1_LifeRecord?
+          var hadOneofValue = false
+          if let current = _storage._row {
+            hadOneofValue = true
+            if case .lifeRecord(let m) = current {v = m}
+          }
+          try decoder.decodeSingularMessageField(value: &v)
+          if let v = v {
+            if hadOneofValue {try decoder.handleConflictingOneOf()}
+            _storage._row = .lifeRecord(v)
+          }
+        }()
         default: break
         }
       }
@@ -1483,6 +1576,10 @@ nonisolated extension Todopia_Sync_V1_Change: SwiftProtobuf.Message, SwiftProtob
       case .goalCheckin?: try {
         guard case .goalCheckin(let v)? = _storage._row else { preconditionFailure() }
         try visitor.visitSingularMessageField(value: v, fieldNumber: 21)
+      }()
+      case .lifeRecord?: try {
+        guard case .lifeRecord(let v)? = _storage._row else { preconditionFailure() }
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 22)
       }()
       case nil: break
       }
@@ -1837,98 +1934,167 @@ nonisolated extension Todopia_Sync_V1_Pong: SwiftProtobuf.Message, SwiftProtobuf
 
 nonisolated extension Todopia_Sync_V1_Snapshot: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".Snapshot"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}workspace\0\u{1}lists\0\u{1}tasks\0\u{3}sync_id\0\u{1}tags\0\u{3}task_tags\0\u{3}user_settings\0\u{1}attachments\0\u{3}calendar_accounts\0\u{3}external_calendars\0\u{3}external_events\0\u{1}entitlements\0\u{1}goals\0\u{3}goal_checkins\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}workspace\0\u{1}lists\0\u{1}tasks\0\u{3}sync_id\0\u{1}tags\0\u{3}task_tags\0\u{3}user_settings\0\u{1}attachments\0\u{3}calendar_accounts\0\u{3}external_calendars\0\u{3}external_events\0\u{1}entitlements\0\u{1}goals\0\u{3}goal_checkins\0\u{3}life_records\0")
+
+  fileprivate class _StorageClass {
+    var _workspace: Todopia_Sync_V1_Workspace? = nil
+    var _lists: [Todopia_Sync_V1_List] = []
+    var _tasks: [Todopia_Sync_V1_Task] = []
+    var _syncID: UInt64 = 0
+    var _tags: [Todopia_Sync_V1_Tag] = []
+    var _taskTags: [Todopia_Sync_V1_TaskTag] = []
+    var _userSettings: [Todopia_Sync_V1_UserSettings] = []
+    var _attachments: [Todopia_Sync_V1_Attachment] = []
+    var _calendarAccounts: [Todopia_Sync_V1_CalendarAccount] = []
+    var _externalCalendars: [Todopia_Sync_V1_ExternalCalendar] = []
+    var _externalEvents: [Todopia_Sync_V1_ExternalEvent] = []
+    var _entitlements: [Todopia_Sync_V1_Entitlement] = []
+    var _goals: [Todopia_Sync_V1_Goal] = []
+    var _goalCheckins: [Todopia_Sync_V1_GoalCheckin] = []
+    var _lifeRecords: [Todopia_Sync_V1_LifeRecord] = []
+
+      // This property is used as the initial default value for new instances of the type.
+      // The type itself is protecting the reference to its storage via CoW semantics.
+      // This will force a copy to be made of this reference when the first mutation occurs;
+      // hence, it is safe to mark this as `nonisolated(unsafe)`.
+      static nonisolated(unsafe) let defaultInstance = _StorageClass()
+
+    private init() {}
+
+    init(copying source: _StorageClass) {
+      _workspace = source._workspace
+      _lists = source._lists
+      _tasks = source._tasks
+      _syncID = source._syncID
+      _tags = source._tags
+      _taskTags = source._taskTags
+      _userSettings = source._userSettings
+      _attachments = source._attachments
+      _calendarAccounts = source._calendarAccounts
+      _externalCalendars = source._externalCalendars
+      _externalEvents = source._externalEvents
+      _entitlements = source._entitlements
+      _goals = source._goals
+      _goalCheckins = source._goalCheckins
+      _lifeRecords = source._lifeRecords
+    }
+  }
+
+  fileprivate mutating func _uniqueStorage() -> _StorageClass {
+    if !isKnownUniquelyReferenced(&_storage) {
+      _storage = _StorageClass(copying: _storage)
+    }
+    return _storage
+  }
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
-    while let fieldNumber = try decoder.nextFieldNumber() {
-      // The use of inline closures is to circumvent an issue where the compiler
-      // allocates stack space for every case branch when no optimizations are
-      // enabled. https://github.com/apple/swift-protobuf/issues/1034
-      switch fieldNumber {
-      case 1: try { try decoder.decodeSingularMessageField(value: &self._workspace) }()
-      case 2: try { try decoder.decodeRepeatedMessageField(value: &self.lists) }()
-      case 3: try { try decoder.decodeRepeatedMessageField(value: &self.tasks) }()
-      case 4: try { try decoder.decodeSingularUInt64Field(value: &self.syncID) }()
-      case 5: try { try decoder.decodeRepeatedMessageField(value: &self.tags) }()
-      case 6: try { try decoder.decodeRepeatedMessageField(value: &self.taskTags) }()
-      case 7: try { try decoder.decodeRepeatedMessageField(value: &self.userSettings) }()
-      case 8: try { try decoder.decodeRepeatedMessageField(value: &self.attachments) }()
-      case 9: try { try decoder.decodeRepeatedMessageField(value: &self.calendarAccounts) }()
-      case 10: try { try decoder.decodeRepeatedMessageField(value: &self.externalCalendars) }()
-      case 11: try { try decoder.decodeRepeatedMessageField(value: &self.externalEvents) }()
-      case 12: try { try decoder.decodeRepeatedMessageField(value: &self.entitlements) }()
-      case 13: try { try decoder.decodeRepeatedMessageField(value: &self.goals) }()
-      case 14: try { try decoder.decodeRepeatedMessageField(value: &self.goalCheckins) }()
-      default: break
+    _ = _uniqueStorage()
+    try withExtendedLifetime(_storage) { (_storage: _StorageClass) in
+      while let fieldNumber = try decoder.nextFieldNumber() {
+        // The use of inline closures is to circumvent an issue where the compiler
+        // allocates stack space for every case branch when no optimizations are
+        // enabled. https://github.com/apple/swift-protobuf/issues/1034
+        switch fieldNumber {
+        case 1: try { try decoder.decodeSingularMessageField(value: &_storage._workspace) }()
+        case 2: try { try decoder.decodeRepeatedMessageField(value: &_storage._lists) }()
+        case 3: try { try decoder.decodeRepeatedMessageField(value: &_storage._tasks) }()
+        case 4: try { try decoder.decodeSingularUInt64Field(value: &_storage._syncID) }()
+        case 5: try { try decoder.decodeRepeatedMessageField(value: &_storage._tags) }()
+        case 6: try { try decoder.decodeRepeatedMessageField(value: &_storage._taskTags) }()
+        case 7: try { try decoder.decodeRepeatedMessageField(value: &_storage._userSettings) }()
+        case 8: try { try decoder.decodeRepeatedMessageField(value: &_storage._attachments) }()
+        case 9: try { try decoder.decodeRepeatedMessageField(value: &_storage._calendarAccounts) }()
+        case 10: try { try decoder.decodeRepeatedMessageField(value: &_storage._externalCalendars) }()
+        case 11: try { try decoder.decodeRepeatedMessageField(value: &_storage._externalEvents) }()
+        case 12: try { try decoder.decodeRepeatedMessageField(value: &_storage._entitlements) }()
+        case 13: try { try decoder.decodeRepeatedMessageField(value: &_storage._goals) }()
+        case 14: try { try decoder.decodeRepeatedMessageField(value: &_storage._goalCheckins) }()
+        case 15: try { try decoder.decodeRepeatedMessageField(value: &_storage._lifeRecords) }()
+        default: break
+        }
       }
     }
   }
 
   public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
-    // The use of inline closures is to circumvent an issue where the compiler
-    // allocates stack space for every if/case branch local when no optimizations
-    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
-    // https://github.com/apple/swift-protobuf/issues/1182
-    try { if let v = self._workspace {
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 1)
-    } }()
-    if !self.lists.isEmpty {
-      try visitor.visitRepeatedMessageField(value: self.lists, fieldNumber: 2)
-    }
-    if !self.tasks.isEmpty {
-      try visitor.visitRepeatedMessageField(value: self.tasks, fieldNumber: 3)
-    }
-    if self.syncID != 0 {
-      try visitor.visitSingularUInt64Field(value: self.syncID, fieldNumber: 4)
-    }
-    if !self.tags.isEmpty {
-      try visitor.visitRepeatedMessageField(value: self.tags, fieldNumber: 5)
-    }
-    if !self.taskTags.isEmpty {
-      try visitor.visitRepeatedMessageField(value: self.taskTags, fieldNumber: 6)
-    }
-    if !self.userSettings.isEmpty {
-      try visitor.visitRepeatedMessageField(value: self.userSettings, fieldNumber: 7)
-    }
-    if !self.attachments.isEmpty {
-      try visitor.visitRepeatedMessageField(value: self.attachments, fieldNumber: 8)
-    }
-    if !self.calendarAccounts.isEmpty {
-      try visitor.visitRepeatedMessageField(value: self.calendarAccounts, fieldNumber: 9)
-    }
-    if !self.externalCalendars.isEmpty {
-      try visitor.visitRepeatedMessageField(value: self.externalCalendars, fieldNumber: 10)
-    }
-    if !self.externalEvents.isEmpty {
-      try visitor.visitRepeatedMessageField(value: self.externalEvents, fieldNumber: 11)
-    }
-    if !self.entitlements.isEmpty {
-      try visitor.visitRepeatedMessageField(value: self.entitlements, fieldNumber: 12)
-    }
-    if !self.goals.isEmpty {
-      try visitor.visitRepeatedMessageField(value: self.goals, fieldNumber: 13)
-    }
-    if !self.goalCheckins.isEmpty {
-      try visitor.visitRepeatedMessageField(value: self.goalCheckins, fieldNumber: 14)
+    try withExtendedLifetime(_storage) { (_storage: _StorageClass) in
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every if/case branch local when no optimizations
+      // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+      // https://github.com/apple/swift-protobuf/issues/1182
+      try { if let v = _storage._workspace {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 1)
+      } }()
+      if !_storage._lists.isEmpty {
+        try visitor.visitRepeatedMessageField(value: _storage._lists, fieldNumber: 2)
+      }
+      if !_storage._tasks.isEmpty {
+        try visitor.visitRepeatedMessageField(value: _storage._tasks, fieldNumber: 3)
+      }
+      if _storage._syncID != 0 {
+        try visitor.visitSingularUInt64Field(value: _storage._syncID, fieldNumber: 4)
+      }
+      if !_storage._tags.isEmpty {
+        try visitor.visitRepeatedMessageField(value: _storage._tags, fieldNumber: 5)
+      }
+      if !_storage._taskTags.isEmpty {
+        try visitor.visitRepeatedMessageField(value: _storage._taskTags, fieldNumber: 6)
+      }
+      if !_storage._userSettings.isEmpty {
+        try visitor.visitRepeatedMessageField(value: _storage._userSettings, fieldNumber: 7)
+      }
+      if !_storage._attachments.isEmpty {
+        try visitor.visitRepeatedMessageField(value: _storage._attachments, fieldNumber: 8)
+      }
+      if !_storage._calendarAccounts.isEmpty {
+        try visitor.visitRepeatedMessageField(value: _storage._calendarAccounts, fieldNumber: 9)
+      }
+      if !_storage._externalCalendars.isEmpty {
+        try visitor.visitRepeatedMessageField(value: _storage._externalCalendars, fieldNumber: 10)
+      }
+      if !_storage._externalEvents.isEmpty {
+        try visitor.visitRepeatedMessageField(value: _storage._externalEvents, fieldNumber: 11)
+      }
+      if !_storage._entitlements.isEmpty {
+        try visitor.visitRepeatedMessageField(value: _storage._entitlements, fieldNumber: 12)
+      }
+      if !_storage._goals.isEmpty {
+        try visitor.visitRepeatedMessageField(value: _storage._goals, fieldNumber: 13)
+      }
+      if !_storage._goalCheckins.isEmpty {
+        try visitor.visitRepeatedMessageField(value: _storage._goalCheckins, fieldNumber: 14)
+      }
+      if !_storage._lifeRecords.isEmpty {
+        try visitor.visitRepeatedMessageField(value: _storage._lifeRecords, fieldNumber: 15)
+      }
     }
     try unknownFields.traverse(visitor: &visitor)
   }
 
   public static func ==(lhs: Todopia_Sync_V1_Snapshot, rhs: Todopia_Sync_V1_Snapshot) -> Bool {
-    if lhs._workspace != rhs._workspace {return false}
-    if lhs.lists != rhs.lists {return false}
-    if lhs.tasks != rhs.tasks {return false}
-    if lhs.syncID != rhs.syncID {return false}
-    if lhs.tags != rhs.tags {return false}
-    if lhs.taskTags != rhs.taskTags {return false}
-    if lhs.userSettings != rhs.userSettings {return false}
-    if lhs.attachments != rhs.attachments {return false}
-    if lhs.calendarAccounts != rhs.calendarAccounts {return false}
-    if lhs.externalCalendars != rhs.externalCalendars {return false}
-    if lhs.externalEvents != rhs.externalEvents {return false}
-    if lhs.entitlements != rhs.entitlements {return false}
-    if lhs.goals != rhs.goals {return false}
-    if lhs.goalCheckins != rhs.goalCheckins {return false}
+    if lhs._storage !== rhs._storage {
+      let storagesAreEqual: Bool = withExtendedLifetime((lhs._storage, rhs._storage)) { (_args: (_StorageClass, _StorageClass)) in
+        let _storage = _args.0
+        let rhs_storage = _args.1
+        if _storage._workspace != rhs_storage._workspace {return false}
+        if _storage._lists != rhs_storage._lists {return false}
+        if _storage._tasks != rhs_storage._tasks {return false}
+        if _storage._syncID != rhs_storage._syncID {return false}
+        if _storage._tags != rhs_storage._tags {return false}
+        if _storage._taskTags != rhs_storage._taskTags {return false}
+        if _storage._userSettings != rhs_storage._userSettings {return false}
+        if _storage._attachments != rhs_storage._attachments {return false}
+        if _storage._calendarAccounts != rhs_storage._calendarAccounts {return false}
+        if _storage._externalCalendars != rhs_storage._externalCalendars {return false}
+        if _storage._externalEvents != rhs_storage._externalEvents {return false}
+        if _storage._entitlements != rhs_storage._entitlements {return false}
+        if _storage._goals != rhs_storage._goals {return false}
+        if _storage._goalCheckins != rhs_storage._goalCheckins {return false}
+        if _storage._lifeRecords != rhs_storage._lifeRecords {return false}
+        return true
+      }
+      if !storagesAreEqual {return false}
+    }
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

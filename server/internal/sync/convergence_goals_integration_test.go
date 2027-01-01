@@ -494,6 +494,8 @@ func (p *goalPair) mut(c *simClient, kind pb.EntityKind, id string, op pb.Op, pa
 		withTask(m, x, paths...)
 	case *pb.List:
 		withList(m, x, paths...)
+	case *pb.LifeRecord:
+		withLife(m, x, paths...)
 	}
 	c.mutate(m)
 	return m

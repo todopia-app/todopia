@@ -41,6 +41,9 @@ public nonisolated enum DopeIcon: String, CaseIterable, Sendable {
     case checkSquare
     case code
     case link
+    case user
+    case info
+    case smartphone
     case strikethrough
     case listOrdered
     case textQuote
@@ -50,6 +53,7 @@ public nonisolated enum DopeIcon: String, CaseIterable, Sendable {
     case sidebarOpen
     case chevronsDownUp
     case chevronsUpDown
+    case palette
 
     /// The Feather name (`more-horizontal`), the web's icon name.
     public var featherName: String {
@@ -89,6 +93,9 @@ public nonisolated enum DopeIcon: String, CaseIterable, Sendable {
         case .checkSquare: "check-square"
         case .code: "code"
         case .link: "link"
+        case .user: "user"
+        case .info: "info"
+        case .smartphone: "smartphone"
         case .strikethrough: "strikethrough"
         case .listOrdered: "list-ordered"
         case .textQuote: "text-quote"
@@ -98,6 +105,7 @@ public nonisolated enum DopeIcon: String, CaseIterable, Sendable {
         case .sidebarOpen: "sidebar-open"
         case .chevronsDownUp: "chevrons-down-up"
         case .chevronsUpDown: "chevrons-up-down"
+        case .palette: "palette"
         }
     }
 
@@ -186,6 +194,22 @@ public nonisolated enum DopeIcon: String, CaseIterable, Sendable {
                 "M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71",
                 "M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71",
             ]
+        case .user:
+            [
+                "M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2",
+                "M8 7a4 4 0 1 0 8 0a4 4 0 1 0 -8 0Z",
+            ]
+        case .info:
+            [
+                "M2 12a10 10 0 1 0 20 0a10 10 0 1 0 -20 0Z",
+                "M12 16L12 12",
+                "M12 8L12.01 8",
+            ]
+        case .smartphone:
+            [
+                "M7 2H17a2 2 0 0 1 2 2V20a2 2 0 0 1 -2 2H7a2 2 0 0 1 -2 -2V4a2 2 0 0 1 2 -2Z",
+                "M12 18L12.01 18",
+            ]
         case .strikethrough: ["M16 4H9a3 3 0 0 0-2.83 4", "M14 12a4 4 0 0 1 0 8H6", "M4 12L20 12"]
         case .listOrdered: ["M10 12h11", "M10 18h11", "M10 6h11", "M4 10h2", "M4 6h1v4", "M6 18H4c0-1 2-2 2-3s-1-1.5-2-1"]
         case .textQuote: ["M17 6H3", "M21 12H8", "M21 18H8", "M3 12v6"]
@@ -201,6 +225,14 @@ public nonisolated enum DopeIcon: String, CaseIterable, Sendable {
             ]
         case .chevronsDownUp: ["M7 20L12 15L17 20", "M7 4L12 9L17 4"]
         case .chevronsUpDown: ["M7 15L12 20L17 15", "M7 9L12 4L17 9"]
+        case .palette:
+            [
+                "M13 6.5a0.5 0.5 0 1 0 1 0a0.5 0.5 0 1 0 -1 0Z",
+                "M17 10.5a0.5 0.5 0 1 0 1 0a0.5 0.5 0 1 0 -1 0Z",
+                "M8 7.5a0.5 0.5 0 1 0 1 0a0.5 0.5 0 1 0 -1 0Z",
+                "M6 12.5a0.5 0.5 0 1 0 1 0a0.5 0.5 0 1 0 -1 0Z",
+                "M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 11.995 2z",
+            ]
         }
     }
 }

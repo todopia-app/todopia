@@ -1,5 +1,6 @@
 <script lang="ts">
   // Sign in and sign up: one screen with two sets of words, so what was typed stays when the visitor switches.
+  import { t } from "../../core/i18n";
   import type { AuthClient, Me, SignInWays } from "../../auth";
   import { messageFor } from "../../commands/messages";
   import { pageTouch } from "../../stats";
@@ -65,10 +66,10 @@
 </script>
 
 {#if up && coding}
-  <h1>Check your email</h1>
+  <h1>{t("Check your email")}</h1>
   <CodeStep
     {email}
-    submitLabel="Confirm"
+    submitLabel={t("Confirm")}
     submit={(code) => auth.verifySignUp(email, code, { attribution: pageTouch() })}
     resend={() => auth.signUp(email, password)}
     {beforeSignIn}
@@ -77,22 +78,22 @@
   />
 {:else}
   <div>
-    <h1>{up ? "Plan your life on a calendar" : "Welcome back"}</h1>
-    <p class="lead">{up ? "Drag your to-dos into your week. See what fits and what can wait." : "Your week is where you left it."}</p>
+    <h1>{up ? t("Plan your life on a calendar") : t("Welcome back")}</h1>
+    <p class="lead">{up ? t("Drag your to-dos into your week. See what fits and what can wait.") : t("Your week is where you left it.")}</p>
   </div>
   {#if notice}<p role="alert" class="problem" data-testid="notice">{notice}</p>{/if}
   <div>
     {#if byEmail}
       <form class="step" onsubmit={onSubmit}>
-        <TextInput type="email" placeholder="Email" bind:value={email} autofocus attrs={{ "aria-label": "Email", required: true, autocomplete: "email", ...invalid }} />
+        <TextInput type="email" placeholder={t("Email")} bind:value={email} autofocus attrs={{ "aria-label": t("Email"), required: true, autocomplete: "email", ...invalid }} />
         <TextInput
           type="password"
-          placeholder={up ? "Password, 10 characters or more" : "Password"}
+          placeholder={up ? t("Password, 10 characters or more") : t("Password")}
           bind:value={password}
-          attrs={{ "aria-label": "Password", required: true, minlength: up ? 10 : undefined, autocomplete: up ? "new-password" : "current-password", ...invalid }}
+          attrs={{ "aria-label": t("Password"), required: true, minlength: up ? 10 : undefined, autocomplete: up ? "new-password" : "current-password", ...invalid }}
         />
         {#if error}<p id={errorId} role="alert" class="problem">{error}</p>{/if}
-        <Button type="submit" variant="primary" disabled={busy}>{up ? "Create account" : "Sign in"}</Button>
+        <Button type="submit" variant="primary" disabled={busy}>{up ? t("Create account") : t("Sign in")}</Button>
       </form>
     {:else}
       <div class="step"><Ways {auth} names={ways.names} {beforeSignIn} onEmail={() => (chosen = true)} /></div>
@@ -100,8 +101,8 @@
     <!-- One quiet line whatever it says: the form does not move when the fields open. -->
     {#if !up || ways.trial || ways.names.length > 0}
       <p class="under">
-        {#if chosen && ways.names.length > 0}<button type="button" onclick={() => (chosen = false)}>Other ways</button>{:else if up && ways.trial}Free for 14 days, no card{/if}
-        {#if !up && byEmail}<a href={AUTH_PATHS.reset} onclick={(e) => followLink(e, () => onNavigate("reset"))}>Forgot password?</a>{/if}
+        {#if chosen && ways.names.length > 0}<button type="button" onclick={() => (chosen = false)}>{t("Other ways")}</button>{:else if up && ways.trial}{t("Free for 14 days, no card")}{/if}
+        {#if !up && byEmail}<a href={AUTH_PATHS.reset} onclick={(e) => followLink(e, () => onNavigate("reset"))}>{t("Forgot password?")}</a>{/if}
       </p>
     {/if}
   </div>

@@ -128,7 +128,7 @@ struct ThemeCatalogTests {
 
     @Test func theCatalogMatchesTheWebsCatalog() throws {
         let web = try RepoRoot.read("web/src/lib/ui/themes/catalog.ts")
-        let entry = try Regex(#"\{ id: "([a-z0-9-]+)", title: "([^"]+)", scheme: "(light|dark)""#)
+        let entry = try Regex(#"\{ id: "([a-z0-9-]+)", title: (?:tr\()?"([^"]+)"\)?, scheme: "(light|dark)""#)
         let themes = web.matches(of: entry).map { match in
             (id: String(match.output[1].substring ?? ""), title: String(match.output[2].substring ?? ""),
              scheme: String(match.output[3].substring ?? ""))

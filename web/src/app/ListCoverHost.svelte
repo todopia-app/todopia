@@ -1,5 +1,6 @@
 <script lang="ts">
   import { tick } from "svelte";
+  import { t } from "../lib/core/i18n";
   import type { Commands } from "../lib/commands";
   import type { SyncEngine } from "../lib/sync";
   import { Popover } from "../lib/ui";
@@ -85,11 +86,11 @@
     {#if chunk}
       <chunk.CoverPicker target={{ kind: "list", list }} {commands} anchor={shown?.anchor ?? null} open placement="bottom-start" onclose={close} />
     {:else}
-      <Popover anchor={shown?.anchor ?? null} open label="Cover photo" placement="bottom-start" onclose={close}>
+      <Popover anchor={shown?.anchor ?? null} open label={t("Cover photo")} placement="bottom-start" onclose={close}>
         {#if failed}
-          <p class="note" role="alert">The cover picker could not load.</p>
+          <p class="note" role="alert">{t("The cover picker could not load.")}</p>
         {:else}
-          <p class="note" role="status">Loading…</p>
+          <p class="note" role="status">{t("Loading…")}</p>
         {/if}
       </Popover>
     {/if}

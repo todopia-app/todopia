@@ -44,6 +44,8 @@ interface StageOptions {
   onzoom: (to: (Point & { k: number; w: number; phone?: number }) | null) => void;
   /** The scene never types: the focus stays where the visitor has it. */
   still?: boolean;
+  /** A touch screen's: a thumb is seen while it presses or moves the page, and nothing is ever hovered. */
+  touch?: boolean;
 }
 
 export type Stage = ReturnType<typeof createStage>;
@@ -52,10 +54,10 @@ export type Stage = ReturnType<typeof createStage>;
  * The stage of one scene. `apple`: the platform's `mod` is ⌘, else Ctrl. `signal` stops it: every wait throws `Stopped`.
  * `onzoom` hears what to bring close (the landing's camera); `onlook` hears where to look: at the pointer, or where `look` says (the landing's camera on a phone).
  */
-export function createStage({ signal, apple, onlook, onzoom, onstep, onclosing, still }: StageOptions) {
+export function createStage({ signal, apple, onlook, onzoom, onstep, onclosing, still, touch = false }: StageOptions) {
   const cursor = document.createElement("div");
-  cursor.className = "scene-cursor";
-  cursor.innerHTML = ARROW;
+  cursor.className = touch ? "scene-cursor scene-thumb" : "scene-cursor";
+  if (!touch) cursor.innerHTML = ARROW;
   const keys = document.createElement("div");
   keys.className = "scene-keys";
   document.body.append(cursor, keys);
@@ -120,7 +122,7 @@ export function createStage({ signal, apple, onlook, onzoom, onstep, onclosing, 
       screenX: at.x,
       screenY: at.y,
       pointerId: POINTER,
-      pointerType: "mouse",
+      pointerType: touch ? "touch" : "mouse",
       isPrimary: true,
       button,
       buttons,
@@ -160,6 +162,7 @@ export function createStage({ signal, apple, onlook, onzoom, onstep, onclosing, 
     Object.assign(at, p);
     cursor.style.translate = `${p.x - 2}px ${p.y - 1}px`;
     if (aim === undefined) onlook(p.x);
+    if (touch && !buttons) return;
     const e = target();
     enter(e);
     send("pointermove", e);
@@ -224,10 +227,16 @@ export function createStage({ signal, apple, onlook, onzoom, onstep, onclosing, 
 
     async glide(x: number, y: number, ms = 600) {
       const from = { ...at };
+      // A thumb in the air is not seen.
+      if (touch && !buttons) {
+        await during(ms);
+        return move({ x, y });
+      }
       await during(ms, (t) => move({ x: from.x + (x - from.x) * ease(t), y: from.y + (y - from.y) * ease(t) }));
     },
 
     down() {
+      cursor.classList.add("on");
       buttons = 1;
       const e = target();
       pressed = e;
@@ -239,6 +248,7 @@ export function createStage({ signal, apple, onlook, onzoom, onstep, onclosing, 
     },
 
     up() {
+      cursor.classList.remove("on");
       buttons = 0;
       const e = target();
       send("pointerup", e, 0);
@@ -323,7 +333,16 @@ export function createStage({ signal, apple, onlook, onzoom, onstep, onclosing, 
     /** Scrolls `e` by `dy`, smoothly. */
     async scroll(e: Element, dy: number, ms = 700) {
       const from = e.scrollTop;
-      await during(ms, (t) => (e.scrollTop = from + dy * ease(t)));
+      if (!touch) return during(ms, (t) => (e.scrollTop = from + dy * ease(t)));
+      // The thumb takes the page along.
+      const y = innerHeight * (dy > 0 ? 0.72 : 0.3);
+      move({ x: innerWidth * 0.62, y });
+      cursor.classList.add("on");
+      await during(ms, (t) => {
+        e.scrollTop = from + dy * ease(t);
+        move({ x: at.x, y: y - Math.sign(dy) * Math.min(Math.abs(dy), innerHeight * 0.42) * ease(t) });
+      });
+      cursor.classList.remove("on");
     },
 
     /** The pointer leaves; the camera stays with what it did. Every scene ends with it. */

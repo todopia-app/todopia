@@ -1,6 +1,7 @@
 package blob
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -100,6 +101,21 @@ func (s *Store) PresignGet(ctx context.Context, key string, ttl time.Duration, c
 		return "", fmt.Errorf("blob: presign get: %w", err)
 	}
 	return req.URL, nil
+}
+
+// Put writes body as key with the type mime, replacing what is there.
+func (s *Store) Put(ctx context.Context, key, mime string, body []byte) error {
+	_, err := s.client.PutObject(ctx, &s3.PutObjectInput{
+		Bucket:        aws.String(s.bucket),
+		Key:           aws.String(key),
+		Body:          bytes.NewReader(body),
+		ContentType:   aws.String(mime),
+		ContentLength: aws.Int64(int64(len(body))),
+	})
+	if err != nil {
+		return wrap("put", err)
+	}
+	return nil
 }
 
 // Head returns the size of key, or ErrNotFound.

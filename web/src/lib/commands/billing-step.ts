@@ -1,3 +1,4 @@
+import { t } from "../core/i18n";
 import { archivePages, buildExport, download, exportFileName, type ArchivePageLike } from "../billing/export";
 import { PROTOCOL_VERSION } from "../sync/transport";
 import type { CommandContext, EffectOutcome } from "./types";
@@ -17,11 +18,11 @@ export async function exportData(ctx: CommandContext): Promise<EffectOutcome> {
   try {
     const r = await buildExport(ctx.engine, pages, now);
     download(r.blob, exportFileName(now));
-    if (!r.complete) ctx.ui.notify({ message: "Exported, but older completed tasks could not be read. Export again when you are online to include them." });
+    if (!r.complete) ctx.ui.notify({ message: t("Exported, but older completed tasks could not be read. Export again when you are online to include them.") });
     return { ok: true };
   } catch (e) {
     console.error("export: the file could not be written", e);
-    ctx.ui.notify({ message: "Couldn't export your data. Try again.", tone: "error" });
+    ctx.ui.notify({ message: t("Couldn't export your data. Try again."), tone: "error" });
     return cancelled;
   }
 }

@@ -48,6 +48,9 @@ public nonisolated enum Todopia_Sync_V1_EntityKind: SwiftProtobuf.Enum, Swift.Ca
   /// Goals (spec 2026-12-13-goals-design.md §4): a number moving from a start to a target, and its logged values.
   case goal // = 11
   case goalCheckin // = 12
+
+  /// Life pages (ADR 0096): one record of a habit, a book, a journal day, …
+  case lifeRecord // = 13
   case UNRECOGNIZED(Int)
 
   public init() {
@@ -69,6 +72,7 @@ public nonisolated enum Todopia_Sync_V1_EntityKind: SwiftProtobuf.Enum, Swift.Ca
     case 10: self = .entitlement
     case 11: self = .goal
     case 12: self = .goalCheckin
+    case 13: self = .lifeRecord
     default: self = .UNRECOGNIZED(rawValue)
     }
   }
@@ -88,6 +92,7 @@ public nonisolated enum Todopia_Sync_V1_EntityKind: SwiftProtobuf.Enum, Swift.Ca
     case .entitlement: return 10
     case .goal: return 11
     case .goalCheckin: return 12
+    case .lifeRecord: return 13
     case .UNRECOGNIZED(let i): return i
     }
   }
@@ -107,6 +112,7 @@ public nonisolated enum Todopia_Sync_V1_EntityKind: SwiftProtobuf.Enum, Swift.Ca
     .entitlement,
     .goal,
     .goalCheckin,
+    .lifeRecord,
   ]
 
 }
@@ -501,6 +507,45 @@ public nonisolated enum Todopia_Sync_V1_CheckinSource: SwiftProtobuf.Enum, Swift
 
 }
 
+/// GoalMeasure is how far a goal is counted.
+public nonisolated enum Todopia_Sync_V1_GoalMeasure: SwiftProtobuf.Enum, Swift.CaseIterable {
+  public typealias RawValue = Int
+
+  /// a number moving from a start to a target, as every goal before 2027
+  case unspecified // = 0
+
+  /// the share of its steps that are done; a check-in on it is INVALID
+  case steps // = 1
+  case UNRECOGNIZED(Int)
+
+  public init() {
+    self = .unspecified
+  }
+
+  public init?(rawValue: Int) {
+    switch rawValue {
+    case 0: self = .unspecified
+    case 1: self = .steps
+    default: self = .UNRECOGNIZED(rawValue)
+    }
+  }
+
+  public var rawValue: Int {
+    switch self {
+    case .unspecified: return 0
+    case .steps: return 1
+    case .UNRECOGNIZED(let i): return i
+    }
+  }
+
+  // The compiler won't synthesize support with the UNRECOGNIZED case.
+  public static let allCases: [Todopia_Sync_V1_GoalMeasure] = [
+    .unspecified,
+    .steps,
+  ]
+
+}
+
 /// TimeFormat is the clock style of the calendar.
 public nonisolated enum Todopia_Sync_V1_TimeFormat: SwiftProtobuf.Enum, Swift.CaseIterable {
   public typealias RawValue = Int
@@ -719,6 +764,45 @@ public nonisolated enum Todopia_Sync_V1_AppIcon: SwiftProtobuf.Enum, Swift.CaseI
     .plastic,
     .realistic,
     .standard,
+  ]
+
+}
+
+/// LifePages is the switch of the life pages (UserSettings.life_pages).
+public nonisolated enum Todopia_Sync_V1_LifePages: SwiftProtobuf.Enum, Swift.CaseIterable {
+  public typealias RawValue = Int
+  case unspecified // = 0
+  case on // = 1
+  case off // = 2
+  case UNRECOGNIZED(Int)
+
+  public init() {
+    self = .unspecified
+  }
+
+  public init?(rawValue: Int) {
+    switch rawValue {
+    case 0: self = .unspecified
+    case 1: self = .on
+    case 2: self = .off
+    default: self = .UNRECOGNIZED(rawValue)
+    }
+  }
+
+  public var rawValue: Int {
+    switch self {
+    case .unspecified: return 0
+    case .on: return 1
+    case .off: return 2
+    case .UNRECOGNIZED(let i): return i
+    }
+  }
+
+  // The compiler won't synthesize support with the UNRECOGNIZED case.
+  public static let allCases: [Todopia_Sync_V1_LifePages] = [
+    .unspecified,
+    .on,
+    .off,
   ]
 
 }
@@ -1253,6 +1337,11 @@ public nonisolated enum Todopia_Sync_V1_Plan: SwiftProtobuf.Enum, Swift.CaseIter
 
   /// A one-time year pass (2026-12-21 pay once, ADR 0088): access_until is the stacked passes' end, renews false.
   case yearPass // = 6
+
+  /// Chill, bought once (ADR 0110): the account keeps everything but the full version's connections for good. access_until
+  /// is unset; full_until is the end of the trial's full version, in the past when there was none. An older client reads the
+  /// unknown value as PLAN_UNSPECIFIED: it can edit.
+  case chill // = 7
   case UNRECOGNIZED(Int)
 
   public init() {
@@ -1268,6 +1357,7 @@ public nonisolated enum Todopia_Sync_V1_Plan: SwiftProtobuf.Enum, Swift.CaseIter
     case 4: self = .lifetime
     case 5: self = .unlimited
     case 6: self = .yearPass
+    case 7: self = .chill
     default: self = .UNRECOGNIZED(rawValue)
     }
   }
@@ -1281,6 +1371,7 @@ public nonisolated enum Todopia_Sync_V1_Plan: SwiftProtobuf.Enum, Swift.CaseIter
     case .lifetime: return 4
     case .unlimited: return 5
     case .yearPass: return 6
+    case .chill: return 7
     case .UNRECOGNIZED(let i): return i
     }
   }
@@ -1294,6 +1385,7 @@ public nonisolated enum Todopia_Sync_V1_Plan: SwiftProtobuf.Enum, Swift.CaseIter
     .lifetime,
     .unlimited,
     .yearPass,
+    .chill,
   ]
 
 }
@@ -1601,6 +1693,13 @@ public nonisolated struct Todopia_Sync_V1_Task: @unchecked Sendable {
     set {_uniqueStorage()._goalSortKey = newValue}
   }
 
+  /// The note stands before the others on the Notes page (ADR 0102). Kept only while status is NOTE: the server clears it on
+  /// anything else.
+  public var pinned: Bool {
+    get {_storage._pinned}
+    set {_uniqueStorage()._pinned = newValue}
+  }
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -1859,6 +1958,25 @@ public nonisolated struct Todopia_Sync_V1_Goal: @unchecked Sendable {
   public var trashBatchID: String {
     get {_storage._trashBatchID}
     set {_uniqueStorage()._trashBatchID = newValue}
+  }
+
+  /// How the goal is measured (spec 2027-01-01 one goal); absent = a number. By steps its share is its done tasks of all
+  /// its tasks; start_value, target_value, unit, prefix, milestones and its check-ins are then kept and not read.
+  public var measure: Todopia_Sync_V1_GoalMeasure {
+    get {_storage._measure}
+    set {_uniqueStorage()._measure = newValue}
+  }
+
+  /// the reason in the person's words, 0-500 characters
+  public var why: String {
+    get {_storage._why}
+    set {_uniqueStorage()._why = newValue}
+  }
+
+  /// the life area it belongs to (body, mind, work, money, home, social, growth), or ""
+  public var area: String {
+    get {_storage._area}
+    set {_uniqueStorage()._area = newValue}
   }
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
@@ -2278,6 +2396,39 @@ public nonisolated struct Todopia_Sync_V1_UserSettings: @unchecked Sendable {
     set {_uniqueStorage()._lifetimeOfferSeen = newValue}
   }
 
+  /// Was: the side menu with the pages beside the calendar is hidden (ADR 0097). No client reads it since life_pages (70).
+  public var navHidden: Bool {
+    get {_storage._navHidden}
+    set {_uniqueStorage()._navHidden = newValue}
+  }
+
+  /// The interface's language, a BCP 47 primary subtag of the client's list ("ru"); "" = the device's language (ADR 0098).
+  public var language: String {
+    get {_storage._language}
+    set {_uniqueStorage()._language = newValue}
+  }
+
+  /// AI assistants may read and change the Money page (ADR 0101; false, the default, keeps it closed to them). Only the
+  /// person sets it: no assistant's tool writes settings.
+  public var assistantsMoney: Bool {
+    get {_storage._assistantsMoney}
+    set {_uniqueStorage()._assistantsMoney = newValue}
+  }
+
+  /// AI assistants may read and write the Journal, its moods included (ADR 0101; false, the default, keeps it closed).
+  public var assistantsJournal: Bool {
+    get {_storage._assistantsJournal}
+    set {_uniqueStorage()._assistantsJournal = newValue}
+  }
+
+  /// The life pages beside the calendar (ADR 0111; web, client-side): on, off, or never chosen, which reads as the site's
+  /// default (off on todopia). The server sets on for an account made on a site that opens on them. It takes the place of nav_hidden, which no client
+  /// reads any more. 52 to 69 are free.
+  public var lifePages: Todopia_Sync_V1_LifePages {
+    get {_storage._lifePages}
+    set {_uniqueStorage()._lifePages = newValue}
+  }
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -2402,6 +2553,53 @@ public nonisolated struct Todopia_Sync_V1_Attachment: @unchecked Sendable {
   public init() {}
 
   fileprivate var _storage = _StorageClass.defaultInstance
+}
+
+/// LifeRecord is one record of the life pages (ADR 0096): a habit, a book, a journal day. The server keeps it and checks
+/// its envelope; what `data` means is the clients' business. Two rows of one collection and key may exist (two devices
+/// offline): the one that arrived last counts. Never in the trash: a client CREATEs, UPDATEs and PURGEs one.
+public nonisolated struct Todopia_Sync_V1_LifeRecord: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var id: String = String()
+
+  public var workspaceID: String = String()
+
+  /// One of: habits, tx, books, goals, budgets, notes, board, doc, heat, moods. Set on CREATE, never changed.
+  public var collection: String = String()
+
+  /// The record's name inside its collection, 1-128 characters. Set on CREATE, never changed.
+  public var key: String = String()
+
+  /// A JSON object, at most 128 KB (131072 bytes) of UTF-8.
+  public var data: String = String()
+
+  public var createdAt: SwiftProtobuf.Google_Protobuf_Timestamp {
+    get {_createdAt ?? SwiftProtobuf.Google_Protobuf_Timestamp()}
+    set {_createdAt = newValue}
+  }
+  /// Returns true if `createdAt` has been explicitly set.
+  public var hasCreatedAt: Bool {self._createdAt != nil}
+  /// Clears the value of `createdAt`. Subsequent reads from it will return its default value.
+  public mutating func clearCreatedAt() {self._createdAt = nil}
+
+  public var updatedAt: SwiftProtobuf.Google_Protobuf_Timestamp {
+    get {_updatedAt ?? SwiftProtobuf.Google_Protobuf_Timestamp()}
+    set {_updatedAt = newValue}
+  }
+  /// Returns true if `updatedAt` has been explicitly set.
+  public var hasUpdatedAt: Bool {self._updatedAt != nil}
+  /// Clears the value of `updatedAt`. Subsequent reads from it will return its default value.
+  public mutating func clearUpdatedAt() {self._updatedAt = nil}
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+
+  fileprivate var _createdAt: SwiftProtobuf.Google_Protobuf_Timestamp? = nil
+  fileprivate var _updatedAt: SwiftProtobuf.Google_Protobuf_Timestamp? = nil
 }
 
 /// CalendarAccount is a connected provider account (spec 2026-11-27 §6.1, ADR 0045). Written by the
@@ -2711,6 +2909,18 @@ public nonisolated struct Todopia_Sync_V1_Entitlement: Sendable {
   /// Clears the value of `updatedAt`. Subsequent reads from it will return its default value.
   public mutating func clearUpdatedAt() {self._updatedAt = nil}
 
+  /// The end of the full version on an account whose access goes on after it at the Chill level (ADR 0110); then
+  /// access_until is unset, so a client that does not know this field reads access. Unset = the level is full for as long
+  /// as there is access. The level is derived from it and the clock, never stored.
+  public var fullUntil: SwiftProtobuf.Google_Protobuf_Timestamp {
+    get {_fullUntil ?? SwiftProtobuf.Google_Protobuf_Timestamp()}
+    set {_fullUntil = newValue}
+  }
+  /// Returns true if `fullUntil` has been explicitly set.
+  public var hasFullUntil: Bool {self._fullUntil != nil}
+  /// Clears the value of `fullUntil`. Subsequent reads from it will return its default value.
+  public mutating func clearFullUntil() {self._fullUntil = nil}
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -2718,6 +2928,7 @@ public nonisolated struct Todopia_Sync_V1_Entitlement: Sendable {
   fileprivate var _accessUntil: SwiftProtobuf.Google_Protobuf_Timestamp? = nil
   fileprivate var _trialEndsAt: SwiftProtobuf.Google_Protobuf_Timestamp? = nil
   fileprivate var _updatedAt: SwiftProtobuf.Google_Protobuf_Timestamp? = nil
+  fileprivate var _fullUntil: SwiftProtobuf.Google_Protobuf_Timestamp? = nil
 }
 
 // MARK: - Code below here is support for the SwiftProtobuf runtime.
@@ -2725,7 +2936,7 @@ public nonisolated struct Todopia_Sync_V1_Entitlement: Sendable {
 fileprivate nonisolated let _protobuf_package = "todopia.sync.v1"
 
 nonisolated extension Todopia_Sync_V1_EntityKind: SwiftProtobuf._ProtoNameProviding {
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0ENTITY_KIND_UNSPECIFIED\0\u{1}ENTITY_KIND_LIST\0\u{1}ENTITY_KIND_TASK\0\u{1}ENTITY_KIND_TAG\0\u{1}ENTITY_KIND_TASK_TAG\0\u{1}ENTITY_KIND_USER_SETTINGS\0\u{1}ENTITY_KIND_ATTACHMENT\0\u{1}ENTITY_KIND_CALENDAR_ACCOUNT\0\u{1}ENTITY_KIND_EXTERNAL_CALENDAR\0\u{1}ENTITY_KIND_EXTERNAL_EVENT\0\u{1}ENTITY_KIND_ENTITLEMENT\0\u{1}ENTITY_KIND_GOAL\0\u{1}ENTITY_KIND_GOAL_CHECKIN\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0ENTITY_KIND_UNSPECIFIED\0\u{1}ENTITY_KIND_LIST\0\u{1}ENTITY_KIND_TASK\0\u{1}ENTITY_KIND_TAG\0\u{1}ENTITY_KIND_TASK_TAG\0\u{1}ENTITY_KIND_USER_SETTINGS\0\u{1}ENTITY_KIND_ATTACHMENT\0\u{1}ENTITY_KIND_CALENDAR_ACCOUNT\0\u{1}ENTITY_KIND_EXTERNAL_CALENDAR\0\u{1}ENTITY_KIND_EXTERNAL_EVENT\0\u{1}ENTITY_KIND_ENTITLEMENT\0\u{1}ENTITY_KIND_GOAL\0\u{1}ENTITY_KIND_GOAL_CHECKIN\0\u{1}ENTITY_KIND_LIFE_RECORD\0")
 }
 
 nonisolated extension Todopia_Sync_V1_Op: SwiftProtobuf._ProtoNameProviding {
@@ -2760,6 +2971,10 @@ nonisolated extension Todopia_Sync_V1_CheckinSource: SwiftProtobuf._ProtoNamePro
   public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0CHECKIN_SOURCE_UNSPECIFIED\0\u{1}CHECKIN_SOURCE_MANUAL\0")
 }
 
+nonisolated extension Todopia_Sync_V1_GoalMeasure: SwiftProtobuf._ProtoNameProviding {
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0GOAL_MEASURE_UNSPECIFIED\0\u{1}GOAL_MEASURE_STEPS\0")
+}
+
 nonisolated extension Todopia_Sync_V1_TimeFormat: SwiftProtobuf._ProtoNameProviding {
   public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0TIME_FORMAT_UNSPECIFIED\0\u{1}TIME_FORMAT_H24\0\u{1}TIME_FORMAT_H12\0")
 }
@@ -2778,6 +2993,10 @@ nonisolated extension Todopia_Sync_V1_SidebarCovers: SwiftProtobuf._ProtoNamePro
 
 nonisolated extension Todopia_Sync_V1_AppIcon: SwiftProtobuf._ProtoNameProviding {
   public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0APP_ICON_UNSPECIFIED\0\u{1}APP_ICON_PLASTIC\0\u{1}APP_ICON_REALISTIC\0\u{1}APP_ICON_STANDARD\0")
+}
+
+nonisolated extension Todopia_Sync_V1_LifePages: SwiftProtobuf._ProtoNameProviding {
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0LIFE_PAGES_UNSPECIFIED\0\u{1}LIFE_PAGES_ON\0\u{1}LIFE_PAGES_OFF\0")
 }
 
 nonisolated extension Todopia_Sync_V1_WeatherMode: SwiftProtobuf._ProtoNameProviding {
@@ -2825,7 +3044,7 @@ nonisolated extension Todopia_Sync_V1_EventKind: SwiftProtobuf._ProtoNameProvidi
 }
 
 nonisolated extension Todopia_Sync_V1_Plan: SwiftProtobuf._ProtoNameProviding {
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0PLAN_UNSPECIFIED\0\u{1}PLAN_TRIAL\0\u{1}PLAN_PRO_MONTHLY\0\u{1}PLAN_PRO_YEARLY\0\u{1}PLAN_LIFETIME\0\u{1}PLAN_UNLIMITED\0\u{1}PLAN_YEAR_PASS\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0PLAN_UNSPECIFIED\0\u{1}PLAN_TRIAL\0\u{1}PLAN_PRO_MONTHLY\0\u{1}PLAN_PRO_YEARLY\0\u{1}PLAN_LIFETIME\0\u{1}PLAN_UNLIMITED\0\u{1}PLAN_YEAR_PASS\0\u{1}PLAN_CHILL\0")
 }
 
 nonisolated extension Todopia_Sync_V1_Workspace: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
@@ -3031,7 +3250,7 @@ nonisolated extension Todopia_Sync_V1_List: SwiftProtobuf.Message, SwiftProtobuf
 
 nonisolated extension Todopia_Sync_V1_Task: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".Task"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{3}workspace_id\0\u{3}list_id\0\u{3}parent_task_id\0\u{1}title\0\u{3}description_md\0\u{1}status\0\u{1}priority\0\u{3}sort_key\0\u{3}completed_at\0\u{3}schedule_kind\0\u{3}start_date\0\u{3}end_date\0\u{3}start_at\0\u{3}end_at\0\u{1}tz\0\u{3}created_at\0\u{3}updated_at\0\u{3}deleted_at\0\u{3}trash_batch_id\0\u{1}rrule\0\u{3}repeat_mode\0\u{1}exdates\0\u{1}reminders\0\u{1}cover\0\u{3}header_sort_key\0\u{3}goal_id\0\u{3}goal_sort_key\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{3}workspace_id\0\u{3}list_id\0\u{3}parent_task_id\0\u{1}title\0\u{3}description_md\0\u{1}status\0\u{1}priority\0\u{3}sort_key\0\u{3}completed_at\0\u{3}schedule_kind\0\u{3}start_date\0\u{3}end_date\0\u{3}start_at\0\u{3}end_at\0\u{1}tz\0\u{3}created_at\0\u{3}updated_at\0\u{3}deleted_at\0\u{3}trash_batch_id\0\u{1}rrule\0\u{3}repeat_mode\0\u{1}exdates\0\u{1}reminders\0\u{1}cover\0\u{3}header_sort_key\0\u{3}goal_id\0\u{3}goal_sort_key\0\u{1}pinned\0")
 
   fileprivate class _StorageClass {
     var _id: String = String()
@@ -3062,6 +3281,7 @@ nonisolated extension Todopia_Sync_V1_Task: SwiftProtobuf.Message, SwiftProtobuf
     var _headerSortKey: String = String()
     var _goalID: String = String()
     var _goalSortKey: String = String()
+    var _pinned: Bool = false
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -3100,6 +3320,7 @@ nonisolated extension Todopia_Sync_V1_Task: SwiftProtobuf.Message, SwiftProtobuf
       _headerSortKey = source._headerSortKey
       _goalID = source._goalID
       _goalSortKey = source._goalSortKey
+      _pinned = source._pinned
     }
   }
 
@@ -3146,6 +3367,7 @@ nonisolated extension Todopia_Sync_V1_Task: SwiftProtobuf.Message, SwiftProtobuf
         case 26: try { try decoder.decodeSingularStringField(value: &_storage._headerSortKey) }()
         case 27: try { try decoder.decodeSingularStringField(value: &_storage._goalID) }()
         case 28: try { try decoder.decodeSingularStringField(value: &_storage._goalSortKey) }()
+        case 29: try { try decoder.decodeSingularBoolField(value: &_storage._pinned) }()
         default: break
         }
       }
@@ -3242,6 +3464,9 @@ nonisolated extension Todopia_Sync_V1_Task: SwiftProtobuf.Message, SwiftProtobuf
       if !_storage._goalSortKey.isEmpty {
         try visitor.visitSingularStringField(value: _storage._goalSortKey, fieldNumber: 28)
       }
+      if _storage._pinned != false {
+        try visitor.visitSingularBoolField(value: _storage._pinned, fieldNumber: 29)
+      }
     }
     try unknownFields.traverse(visitor: &visitor)
   }
@@ -3279,6 +3504,7 @@ nonisolated extension Todopia_Sync_V1_Task: SwiftProtobuf.Message, SwiftProtobuf
         if _storage._headerSortKey != rhs_storage._headerSortKey {return false}
         if _storage._goalID != rhs_storage._goalID {return false}
         if _storage._goalSortKey != rhs_storage._goalSortKey {return false}
+        if _storage._pinned != rhs_storage._pinned {return false}
         return true
       }
       if !storagesAreEqual {return false}
@@ -3526,7 +3752,7 @@ nonisolated extension Todopia_Sync_V1_Tag: SwiftProtobuf.Message, SwiftProtobuf.
 
 nonisolated extension Todopia_Sync_V1_Goal: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".Goal"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{3}workspace_id\0\u{1}title\0\u{1}color\0\u{1}unit\0\u{1}prefix\0\u{3}start_value\0\u{3}start_date\0\u{3}target_value\0\u{1}deadline\0\u{1}milestones\0\u{3}sort_key\0\u{3}created_at\0\u{3}updated_at\0\u{3}deleted_at\0\u{3}trash_batch_id\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{3}workspace_id\0\u{1}title\0\u{1}color\0\u{1}unit\0\u{1}prefix\0\u{3}start_value\0\u{3}start_date\0\u{3}target_value\0\u{1}deadline\0\u{1}milestones\0\u{3}sort_key\0\u{3}created_at\0\u{3}updated_at\0\u{3}deleted_at\0\u{3}trash_batch_id\0\u{1}measure\0\u{1}why\0\u{1}area\0")
 
   fileprivate class _StorageClass {
     var _id: String = String()
@@ -3545,6 +3771,9 @@ nonisolated extension Todopia_Sync_V1_Goal: SwiftProtobuf.Message, SwiftProtobuf
     var _updatedAt: SwiftProtobuf.Google_Protobuf_Timestamp? = nil
     var _deletedAt: SwiftProtobuf.Google_Protobuf_Timestamp? = nil
     var _trashBatchID: String = String()
+    var _measure: Todopia_Sync_V1_GoalMeasure = .unspecified
+    var _why: String = String()
+    var _area: String = String()
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -3571,6 +3800,9 @@ nonisolated extension Todopia_Sync_V1_Goal: SwiftProtobuf.Message, SwiftProtobuf
       _updatedAt = source._updatedAt
       _deletedAt = source._deletedAt
       _trashBatchID = source._trashBatchID
+      _measure = source._measure
+      _why = source._why
+      _area = source._area
     }
   }
 
@@ -3605,6 +3837,9 @@ nonisolated extension Todopia_Sync_V1_Goal: SwiftProtobuf.Message, SwiftProtobuf
         case 14: try { try decoder.decodeSingularMessageField(value: &_storage._updatedAt) }()
         case 15: try { try decoder.decodeSingularMessageField(value: &_storage._deletedAt) }()
         case 16: try { try decoder.decodeSingularStringField(value: &_storage._trashBatchID) }()
+        case 17: try { try decoder.decodeSingularEnumField(value: &_storage._measure) }()
+        case 18: try { try decoder.decodeSingularStringField(value: &_storage._why) }()
+        case 19: try { try decoder.decodeSingularStringField(value: &_storage._area) }()
         default: break
         }
       }
@@ -3665,6 +3900,15 @@ nonisolated extension Todopia_Sync_V1_Goal: SwiftProtobuf.Message, SwiftProtobuf
       if !_storage._trashBatchID.isEmpty {
         try visitor.visitSingularStringField(value: _storage._trashBatchID, fieldNumber: 16)
       }
+      if _storage._measure != .unspecified {
+        try visitor.visitSingularEnumField(value: _storage._measure, fieldNumber: 17)
+      }
+      if !_storage._why.isEmpty {
+        try visitor.visitSingularStringField(value: _storage._why, fieldNumber: 18)
+      }
+      if !_storage._area.isEmpty {
+        try visitor.visitSingularStringField(value: _storage._area, fieldNumber: 19)
+      }
     }
     try unknownFields.traverse(visitor: &visitor)
   }
@@ -3690,6 +3934,9 @@ nonisolated extension Todopia_Sync_V1_Goal: SwiftProtobuf.Message, SwiftProtobuf
         if _storage._updatedAt != rhs_storage._updatedAt {return false}
         if _storage._deletedAt != rhs_storage._deletedAt {return false}
         if _storage._trashBatchID != rhs_storage._trashBatchID {return false}
+        if _storage._measure != rhs_storage._measure {return false}
+        if _storage._why != rhs_storage._why {return false}
+        if _storage._area != rhs_storage._area {return false}
         return true
       }
       if !storagesAreEqual {return false}
@@ -3839,7 +4086,7 @@ nonisolated extension Todopia_Sync_V1_TaskTag: SwiftProtobuf.Message, SwiftProto
 
 nonisolated extension Todopia_Sync_V1_UserSettings: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".UserSettings"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{3}workspace_id\0\u{3}user_id\0\u{3}week_start\0\u{3}time_format\0\u{3}default_duration_min\0\u{3}created_at\0\u{3}updated_at\0\u{1}timezone\0\u{3}default_reminders_timed\0\u{3}default_reminders_all_day\0\u{3}title_case\0\u{3}hide_completed\0\u{3}completion_sound\0\u{3}highlight_weekends\0\u{3}celebrations_off\0\u{3}day_progress_today_only\0\u{1}motto\0\u{3}motto_hidden\0\u{3}hide_notes\0\u{1}theme\0\u{3}theme_light\0\u{3}theme_dark\0\u{3}cursor_size\0\u{3}sidebar_covers\0\u{3}hide_completed_subtasks\0\u{3}app_icon\0\u{3}mascot_off\0\u{3}mascot_sounds_off\0\u{3}mascot_lighting\0\u{3}night_hidden\0\u{3}night_start_min\0\u{3}night_end_min\0\u{1}weather\0\u{3}weather_place\0\u{3}weather_lat\0\u{3}weather_lon\0\u{3}temperature_unit\0\u{3}onboarding_pending\0\u{3}done_keeps_date\0\u{3}delete_needs_mod\0\u{3}weekly_report_off\0\u{3}pinned_goal_id\0\u{3}stronger_grid\0\u{3}pinned_goal_ids\0\u{3}tab_navigation_off\0\u{3}lifetime_offer_seen\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{3}workspace_id\0\u{3}user_id\0\u{3}week_start\0\u{3}time_format\0\u{3}default_duration_min\0\u{3}created_at\0\u{3}updated_at\0\u{1}timezone\0\u{3}default_reminders_timed\0\u{3}default_reminders_all_day\0\u{3}title_case\0\u{3}hide_completed\0\u{3}completion_sound\0\u{3}highlight_weekends\0\u{3}celebrations_off\0\u{3}day_progress_today_only\0\u{1}motto\0\u{3}motto_hidden\0\u{3}hide_notes\0\u{1}theme\0\u{3}theme_light\0\u{3}theme_dark\0\u{3}cursor_size\0\u{3}sidebar_covers\0\u{3}hide_completed_subtasks\0\u{3}app_icon\0\u{3}mascot_off\0\u{3}mascot_sounds_off\0\u{3}mascot_lighting\0\u{3}night_hidden\0\u{3}night_start_min\0\u{3}night_end_min\0\u{1}weather\0\u{3}weather_place\0\u{3}weather_lat\0\u{3}weather_lon\0\u{3}temperature_unit\0\u{3}onboarding_pending\0\u{3}done_keeps_date\0\u{3}delete_needs_mod\0\u{3}weekly_report_off\0\u{3}pinned_goal_id\0\u{3}stronger_grid\0\u{3}pinned_goal_ids\0\u{3}tab_navigation_off\0\u{3}lifetime_offer_seen\0\u{3}nav_hidden\0\u{1}language\0\u{3}assistants_money\0\u{3}assistants_journal\0\u{4}\u{13}life_pages\0")
 
   fileprivate class _StorageClass {
     var _id: String = String()
@@ -3889,6 +4136,11 @@ nonisolated extension Todopia_Sync_V1_UserSettings: SwiftProtobuf.Message, Swift
     var _pinnedGoalIds: [String] = []
     var _tabNavigationOff: Bool = false
     var _lifetimeOfferSeen: Bool = false
+    var _navHidden: Bool = false
+    var _language: String = String()
+    var _assistantsMoney: Bool = false
+    var _assistantsJournal: Bool = false
+    var _lifePages: Todopia_Sync_V1_LifePages = .unspecified
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -3946,6 +4198,11 @@ nonisolated extension Todopia_Sync_V1_UserSettings: SwiftProtobuf.Message, Swift
       _pinnedGoalIds = source._pinnedGoalIds
       _tabNavigationOff = source._tabNavigationOff
       _lifetimeOfferSeen = source._lifetimeOfferSeen
+      _navHidden = source._navHidden
+      _language = source._language
+      _assistantsMoney = source._assistantsMoney
+      _assistantsJournal = source._assistantsJournal
+      _lifePages = source._lifePages
     }
   }
 
@@ -4011,6 +4268,11 @@ nonisolated extension Todopia_Sync_V1_UserSettings: SwiftProtobuf.Message, Swift
         case 45: try { try decoder.decodeRepeatedStringField(value: &_storage._pinnedGoalIds) }()
         case 46: try { try decoder.decodeSingularBoolField(value: &_storage._tabNavigationOff) }()
         case 47: try { try decoder.decodeSingularBoolField(value: &_storage._lifetimeOfferSeen) }()
+        case 48: try { try decoder.decodeSingularBoolField(value: &_storage._navHidden) }()
+        case 49: try { try decoder.decodeSingularStringField(value: &_storage._language) }()
+        case 50: try { try decoder.decodeSingularBoolField(value: &_storage._assistantsMoney) }()
+        case 51: try { try decoder.decodeSingularBoolField(value: &_storage._assistantsJournal) }()
+        case 70: try { try decoder.decodeSingularEnumField(value: &_storage._lifePages) }()
         default: break
         }
       }
@@ -4164,6 +4426,21 @@ nonisolated extension Todopia_Sync_V1_UserSettings: SwiftProtobuf.Message, Swift
       if _storage._lifetimeOfferSeen != false {
         try visitor.visitSingularBoolField(value: _storage._lifetimeOfferSeen, fieldNumber: 47)
       }
+      if _storage._navHidden != false {
+        try visitor.visitSingularBoolField(value: _storage._navHidden, fieldNumber: 48)
+      }
+      if !_storage._language.isEmpty {
+        try visitor.visitSingularStringField(value: _storage._language, fieldNumber: 49)
+      }
+      if _storage._assistantsMoney != false {
+        try visitor.visitSingularBoolField(value: _storage._assistantsMoney, fieldNumber: 50)
+      }
+      if _storage._assistantsJournal != false {
+        try visitor.visitSingularBoolField(value: _storage._assistantsJournal, fieldNumber: 51)
+      }
+      if _storage._lifePages != .unspecified {
+        try visitor.visitSingularEnumField(value: _storage._lifePages, fieldNumber: 70)
+      }
     }
     try unknownFields.traverse(visitor: &visitor)
   }
@@ -4220,6 +4497,11 @@ nonisolated extension Todopia_Sync_V1_UserSettings: SwiftProtobuf.Message, Swift
         if _storage._pinnedGoalIds != rhs_storage._pinnedGoalIds {return false}
         if _storage._tabNavigationOff != rhs_storage._tabNavigationOff {return false}
         if _storage._lifetimeOfferSeen != rhs_storage._lifetimeOfferSeen {return false}
+        if _storage._navHidden != rhs_storage._navHidden {return false}
+        if _storage._language != rhs_storage._language {return false}
+        if _storage._assistantsMoney != rhs_storage._assistantsMoney {return false}
+        if _storage._assistantsJournal != rhs_storage._assistantsJournal {return false}
+        if _storage._lifePages != rhs_storage._lifePages {return false}
         return true
       }
       if !storagesAreEqual {return false}
@@ -4406,6 +4688,70 @@ nonisolated extension Todopia_Sync_V1_Attachment: SwiftProtobuf.Message, SwiftPr
       }
       if !storagesAreEqual {return false}
     }
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Todopia_Sync_V1_LifeRecord: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".LifeRecord"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{3}workspace_id\0\u{1}collection\0\u{1}key\0\u{1}data\0\u{3}created_at\0\u{3}updated_at\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularStringField(value: &self.id) }()
+      case 2: try { try decoder.decodeSingularStringField(value: &self.workspaceID) }()
+      case 3: try { try decoder.decodeSingularStringField(value: &self.collection) }()
+      case 4: try { try decoder.decodeSingularStringField(value: &self.key) }()
+      case 5: try { try decoder.decodeSingularStringField(value: &self.data) }()
+      case 6: try { try decoder.decodeSingularMessageField(value: &self._createdAt) }()
+      case 7: try { try decoder.decodeSingularMessageField(value: &self._updatedAt) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    // The use of inline closures is to circumvent an issue where the compiler
+    // allocates stack space for every if/case branch local when no optimizations
+    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+    // https://github.com/apple/swift-protobuf/issues/1182
+    if !self.id.isEmpty {
+      try visitor.visitSingularStringField(value: self.id, fieldNumber: 1)
+    }
+    if !self.workspaceID.isEmpty {
+      try visitor.visitSingularStringField(value: self.workspaceID, fieldNumber: 2)
+    }
+    if !self.collection.isEmpty {
+      try visitor.visitSingularStringField(value: self.collection, fieldNumber: 3)
+    }
+    if !self.key.isEmpty {
+      try visitor.visitSingularStringField(value: self.key, fieldNumber: 4)
+    }
+    if !self.data.isEmpty {
+      try visitor.visitSingularStringField(value: self.data, fieldNumber: 5)
+    }
+    try { if let v = self._createdAt {
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 6)
+    } }()
+    try { if let v = self._updatedAt {
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 7)
+    } }()
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: Todopia_Sync_V1_LifeRecord, rhs: Todopia_Sync_V1_LifeRecord) -> Bool {
+    if lhs.id != rhs.id {return false}
+    if lhs.workspaceID != rhs.workspaceID {return false}
+    if lhs.collection != rhs.collection {return false}
+    if lhs.key != rhs.key {return false}
+    if lhs.data != rhs.data {return false}
+    if lhs._createdAt != rhs._createdAt {return false}
+    if lhs._updatedAt != rhs._updatedAt {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -4791,7 +5137,7 @@ nonisolated extension Todopia_Sync_V1_ExternalEvent: SwiftProtobuf.Message, Swif
 
 nonisolated extension Todopia_Sync_V1_Entitlement: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".Entitlement"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{3}workspace_id\0\u{3}user_id\0\u{1}plan\0\u{3}access_until\0\u{1}renews\0\u{3}payment_failed\0\u{3}trial_ends_at\0\u{3}updated_at\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{3}workspace_id\0\u{3}user_id\0\u{1}plan\0\u{3}access_until\0\u{1}renews\0\u{3}payment_failed\0\u{3}trial_ends_at\0\u{3}updated_at\0\u{3}full_until\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -4808,6 +5154,7 @@ nonisolated extension Todopia_Sync_V1_Entitlement: SwiftProtobuf.Message, SwiftP
       case 7: try { try decoder.decodeSingularBoolField(value: &self.paymentFailed) }()
       case 8: try { try decoder.decodeSingularMessageField(value: &self._trialEndsAt) }()
       case 9: try { try decoder.decodeSingularMessageField(value: &self._updatedAt) }()
+      case 10: try { try decoder.decodeSingularMessageField(value: &self._fullUntil) }()
       default: break
       }
     }
@@ -4845,6 +5192,9 @@ nonisolated extension Todopia_Sync_V1_Entitlement: SwiftProtobuf.Message, SwiftP
     try { if let v = self._updatedAt {
       try visitor.visitSingularMessageField(value: v, fieldNumber: 9)
     } }()
+    try { if let v = self._fullUntil {
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 10)
+    } }()
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -4858,6 +5208,7 @@ nonisolated extension Todopia_Sync_V1_Entitlement: SwiftProtobuf.Message, SwiftP
     if lhs.paymentFailed != rhs.paymentFailed {return false}
     if lhs._trialEndsAt != rhs._trialEndsAt {return false}
     if lhs._updatedAt != rhs._updatedAt {return false}
+    if lhs._fullUntil != rhs._fullUntil {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

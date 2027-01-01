@@ -2,12 +2,13 @@
   import type { Goal } from "../../core/pb/todopia/sync/v1/entities_pb";
   import type { Hue } from "../../model/list";
 
-  /** One goal as the section shows it: the row's ring colour, its progress (0..1) and the percent. */
-  export type GoalItem = { g: Goal; hue: Hue; progress: number; percent: number };
+  /** One goal as the section shows it: the row's ring colour, its progress (0..1), the percent and how far it is in words. */
+  export type GoalItem = { g: Goal; hue: Hue; progress: number; percent: number; /** "40%"; by steps "2 / 5". */ far: string };
 </script>
 
 <script lang="ts">
   import { onDestroy } from "svelte";
+  import { t as tr } from "../../core/i18n";
   import type { Commands } from "../../commands";
   import { keyForDrop } from "../../model/order";
   import type { SyncEngine } from "../../sync";
@@ -41,7 +42,7 @@
 
   const entries = (g: Goal) => [
     { id: "goal.editDialog" as const, args: { id: g.id } },
-    pinned.includes(g.id) ? { id: "goal.unpin" as const, args: { id: g.id }, label: "Unpin from top bar" } : { id: "goal.pin" as const, args: { id: g.id }, label: "Pin to top bar" },
+    pinned.includes(g.id) ? { id: "goal.unpin" as const, args: { id: g.id }, label: tr("Unpin from top bar") } : { id: "goal.pin" as const, args: { id: g.id }, label: tr("Pin to top bar") },
     { divider: true } as const,
     { id: "goal.delete" as const, args: { id: g.id } },
   ];
@@ -110,17 +111,17 @@
     <button type="button" class="open" data-drag-handle aria-current={activeGoalId === it.g.id ? "page" : undefined} onclick={() => commands.run("goal.open", { id: it.g.id })}>
       <GoalRing progress={it.progress} color={it.hue} size={14} />
       <span class="title">{it.g.title}</span>
-      <span class="percent">{it.percent}%</span>
+      <span class="percent">{it.far}</span>
     </button>
     <span class="more">
-      <IconButton label={`More actions for ${it.g.title}`} onclick={() => toggleMore(it.g.id)}><Icon name="more-horizontal" /></IconButton>
+      <IconButton label={tr("More actions for {name}", { name: it.g.title })} onclick={() => toggleMore(it.g.id)}><Icon name="more-horizontal" /></IconButton>
     </span>
   </div>
 {/snippet}
 
 <div bind:this={root}>
   {#if open.length > 0}
-    <div bind:this={box} class="rows" role="list" aria-label="Goals">
+    <div bind:this={box} class="rows" role="list" aria-label={tr("Goals")}>
       {#each open as it (it.g.id)}{@render row(it, true)}{/each}
       {#if lineAt !== undefined}<div class="line" style:top="{lineAt * rowHeight()}px" aria-hidden="true"></div>{/if}
     </div>
@@ -128,11 +129,11 @@
   {#if reached.length > 0}
     <button type="button" class="fold" aria-expanded={foldOpen} onclick={() => (foldOpen = !foldOpen)}>
       <span class="chev"><Icon name={foldOpen ? "chevron-down" : "chevron-right"} size={14} /></span>
-      <span class="label">Reached</span>
+      <span class="label">{tr("Reached")}</span>
       <span class="percent">{reached.length}</span>
     </button>
     {#if foldOpen}
-      <div class="reached" role="list" aria-label="Reached goals">
+      <div class="reached" role="list" aria-label={tr("Reached goals")}>
         {#each reached as it (it.g.id)}{@render row(it, false)}{/each}
       </div>
     {/if}
@@ -147,7 +148,7 @@
 {#if !drag.zoneGhost}
   <DragGhost {drag}>
     <div inert>
-      {#if ghost}<div class="row"><span class="open"><GoalRing progress={ghost.progress} color={ghost.hue} size={18} /><span class="title">{ghost.g.title}</span><span class="percent">{ghost.percent}%</span></span></div>{/if}
+      {#if ghost}<div class="row"><span class="open"><GoalRing progress={ghost.progress} color={ghost.hue} size={18} /><span class="title">{ghost.g.title}</span><span class="percent">{ghost.far}</span></span></div>{/if}
     </div>
   </DragGhost>
 {/if}

@@ -1,3 +1,4 @@
+import { t } from "../core/i18n";
 // The HTTP client of the import API (TickTick import spec §5.3, §9, §10; Todoist import spec §7; Microsoft To Do import spec §6): a backup is uploaded for a preview or an
 // import, the workspace's runs are listed and a run is undone. Server operations like sign-in, not the person's data
 // written locally, so the UI awaits them (invariant 1 is not touched); the devices pick the result up through the
@@ -96,15 +97,16 @@ export type ImportErrorCode =
   | "not_connected"
   | "microsoft_off"
   | "payment_required"
+  | "full_version"
   | `microsoft_${PullReason}`;
 
 /** `version`: the version found (`unsupported_version`); `alreadyImported`: the rows left out as imported before (`nothing_new`). */
 export type ImportResult<T> = { ok: true; value: T } | { ok: false; code: ImportErrorCode; version?: string; alreadyImported?: number };
 
-const NOT_TICKTICK = "This is not a TickTick backup. In TickTick on the web: Settings → Backup → Generate backup.";
-const NOT_TODOIST = "This is not a Todoist backup. In Todoist on the web: Settings → Backups, or a project’s ⋯ → Import & export → Export to CSV.";
-const TOO_LATE = "That took too long. Sign in with Microsoft again.";
-const NO_ACCESS = "You cannot import into this workspace.";
+const NOT_TICKTICK = t("This is not a TickTick backup. In TickTick on the web: Settings → Backup → Generate backup.");
+const NOT_TODOIST = t("This is not a Todoist backup. In Todoist on the web: Settings → Backups, or a project’s ⋯ → Import & export → Export to CSV.");
+const TOO_LATE = t("That took too long. Sign in with Microsoft again.");
+const NO_ACCESS = t("You cannot import into this workspace.");
 
 // A Record: a code added to the union without a sentence is a compile error. Its keys are also the codes the
 // server's `error` field may carry that this client knows.
@@ -112,33 +114,34 @@ const TEXT: Record<ImportErrorCode, string> = {
   not_ticktick: NOT_TICKTICK,
   unsupported_version: NOT_TICKTICK,
   not_todoist: NOT_TODOIST,
-  too_large: "The file is too large to import at once.",
-  nothing_new: "Nothing new since your last import.",
-  offline: "Could not reach the server — try again.",
-  import_running: "An import is already running.",
-  rate_limited: "Too many imports — try again in an hour.",
-  import_failed: "The import failed and nothing was changed.",
-  undo_failed: "Undo failed and nothing was changed — try again.",
-  runs_failed: "Your imports could not be loaded.",
-  already_undone: "This import was already undone.",
-  no_file: "Choose a file to import.",
+  too_large: t("The file is too large to import at once."),
+  nothing_new: t("Nothing new since your last import."),
+  offline: t("Could not reach the server — try again."),
+  import_running: t("An import is already running."),
+  rate_limited: t("Too many imports — try again in an hour."),
+  import_failed: t("The import failed and nothing was changed."),
+  undo_failed: t("Undo failed and nothing was changed — try again."),
+  runs_failed: t("Your imports could not be loaded."),
+  already_undone: t("This import was already undone."),
+  no_file: t("Choose a file to import."),
   bad_workspace: NO_ACCESS,
   forbidden: NO_ACCESS,
   not_connected: TOO_LATE,
-  microsoft_off: "This server cannot import from Microsoft To Do.",
-  payment_required: "Importing needs an active plan.",
-  microsoft_denied: "You did not allow todopia to read your tasks, so nothing was read.",
-  microsoft_refused: "Microsoft did not allow this. With a work or school account, ask your administrator to allow todopia, or use a personal account.",
-  microsoft_scope_missing: "todopia needs to read your tasks to import them. Sign in again and allow it.",
+  microsoft_off: t("This server cannot import from Microsoft To Do."),
+  payment_required: t("Importing needs an active plan."),
+  full_version: t("This is in the full version. See Settings → Plan."),
+  microsoft_denied: t("You did not allow todopia to read your tasks, so nothing was read."),
+  microsoft_refused: t("Microsoft did not allow this. With a work or school account, ask your administrator to allow todopia, or use a personal account."),
+  microsoft_scope_missing: t("todopia needs to read your tasks to import them. Sign in again and allow it."),
   microsoft_expired: TOO_LATE,
-  microsoft_no_access: "Microsoft shows no To Do tasks for this account. Try another account.",
-  microsoft_too_large: "This account has too many tasks to import at once.",
-  microsoft_unavailable: "Microsoft To Do could not be read, and nothing was changed. Try again in a few minutes.",
+  microsoft_no_access: t("Microsoft shows no To Do tasks for this account. Try another account."),
+  microsoft_too_large: t("This account has too many tasks to import at once."),
+  microsoft_unavailable: t("Microsoft To Do could not be read, and nothing was changed. Try again in a few minutes."),
 };
 
 /** The sentence for a failure (spec §9); `unsupported_version` names the version found. */
 export function errorText(code: ImportErrorCode, version?: string): string {
-  return code === "unsupported_version" && version !== undefined ? `${TEXT[code]} (version ${version})` : TEXT[code];
+  return code === "unsupported_version" && version !== undefined ? t("{error} (version {version})", { error: TEXT[code], version }) : TEXT[code];
 }
 
 export interface ImportClient {

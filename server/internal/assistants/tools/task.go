@@ -7,10 +7,8 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
-	"todopia/server/internal/planner/attachment"
 	"todopia/server/internal/platform/db/q"
 	"todopia/server/internal/sync/entity"
 )
@@ -25,7 +23,7 @@ type getTaskOut struct {
 	ZoneNote    string    `json:"zone_note,omitempty" jsonschema:"Set when the person's time zone is not known."`
 	Task        TaskOut   `json:"task"`
 	Subtasks    []TaskOut `json:"subtasks" jsonschema:"Its subtasks not in Trash, in the person's order; each one's own are counted in its subtasks."`
-	Attachments []string  `json:"attachments" jsonschema:"The names of the files its description shows (their content cannot be read)."`
+	Attachments []FileOut `json:"attachments" jsonschema:"The files its description shows, each where it says att: and the id: keep these links when you rewrite the description. read_attachment reads one."`
 }
 
 // errNoTask answers an id that names no task of the caller's: made up, malformed or another account's alike.
@@ -33,7 +31,7 @@ var errNoTask error = &refusal{msg: "No task has that id. find_tasks and get_age
 
 func addGetTask(s *mcp.Server, t *toolset) {
 	add(s, t, readTool("get_task", "Task",
-		"One task in full: its description, subtasks, tags, reminders, how it repeats in words, and the names of the "+
+		"One task in full: its description, subtasks, tags, reminders, how it repeats in words, and the "+
 			"files attached to it."), t.getTask)
 }
 
@@ -61,7 +59,7 @@ func (t *toolset) getTask(ctx context.Context, c Caller, in getTaskIn) (getTaskO
 	if err != nil {
 		return getTaskOut{}, fmt.Errorf("get_task: %w", err)
 	}
-	out := getTaskOut{Zone: z.Name, ZoneNote: z.Note, Task: newTaskOut(tk, row.ListName, row.Subtasks, z.Loc), Attachments: []string{}}
+	out := getTaskOut{Zone: z.Name, ZoneNote: z.Note, Task: newTaskOut(tk, row.ListName, row.Subtasks, z.Loc), Attachments: []FileOut{}}
 	out.Task.Description = tk.DescriptionMD
 
 	subs, err := t.q.AssistantSubtasks(ctx, q.AssistantSubtasksParams{ParentID: pgUUID(id), WorkspaceID: ws})
@@ -86,24 +84,12 @@ func (t *toolset) getTask(ctx context.Context, c Caller, in getTaskIn) (getTaskO
 
 	// The files its description shows (ADR 0022: an attachment is shown where the description refers to it), the
 	// workspace's own only.
-	if refs := attachment.Refs(tk.DescriptionMD); len(refs) > 0 {
-		ids := make([]pgtype.UUID, len(refs))
-		for i, r := range refs {
-			ids[i] = pgUUID(r)
-		}
-		rows, err := t.q.AssistantAttachmentNames(ctx, q.AssistantAttachmentNamesParams{WorkspaceID: ws, Ids: ids})
-		if err != nil {
-			return getTaskOut{}, fmt.Errorf("get_task: attachments: %w", err)
-		}
-		names := make(map[[16]byte]string, len(rows))
-		for _, r := range rows {
-			names[r.ID.Bytes] = r.Name
-		}
-		for _, r := range refs {
-			if name, ok := names[r]; ok {
-				out.Attachments = append(out.Attachments, name)
-			}
-		}
+	files, err := t.filesOf(ctx, c, tk.DescriptionMD)
+	if err != nil {
+		return getTaskOut{}, fmt.Errorf("get_task: %w", err)
+	}
+	for _, f := range files {
+		out.Attachments = append(out.Attachments, fileOut(f))
 	}
 	return out, nil
 }

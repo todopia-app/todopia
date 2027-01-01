@@ -57,6 +57,18 @@ describe("billing commands (billing spec §5.4)", () => {
     expect(f.ctx.ui.navigate).not.toHaveBeenCalled();
   });
 
+  it("billing.upgrade is the Chill level's alone and opens the Lifetime; no calendar connects there (ADR 0110)", () => {
+    const chill = setup(fakeAccess({ plan: Plan.CHILL, billing: true, level: "chill" }));
+    (chill.ctx.account.account as { workspaceId?: string }).workspaceId = "w1";
+    expect(chill.cmds.run("billing.upgrade")).toBe("ran");
+    expect(chill.ctx.ui.openPaywall).toHaveBeenLastCalledWith("lifetime");
+    expect(chill.cmds.available("calendars.connect", { provider: "google" })).toBe(false);
+    const year = setup(fakeAccess({ plan: Plan.YEAR_PASS, billing: true }));
+    (year.ctx.account.account as { workspaceId?: string }).workspaceId = "w1";
+    expect(year.cmds.available("billing.upgrade")).toBe(false);
+    expect(year.cmds.available("calendars.connect", { provider: "google" })).toBe(true);
+  });
+
   it("billing.offer is a running trial's only, and internal", () => {
     const trial = setup(fakeAccess({ plan: Plan.TRIAL, billing: true }));
     expect(trial.cmds.meta("billing.offer").internal).toBe(true);

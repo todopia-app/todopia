@@ -1,11 +1,14 @@
 <script lang="ts">
   import { onDestroy, tick, untrack } from "svelte";
+  import { t as tr, tc } from "../../core/i18n";
   import type { Commands } from "../../commands";
   import type { Task } from "../../core/pb/todopia/sync/v1/entities_pb";
   import type { DragItem, DropIndicator } from "../../model/drop";
   import { isClosed } from "../../model/task";
+  import { doneDate, stepDate } from "../../model/step-date";
   import { inboxId } from "../../model/tasks";
   import { hueOf } from "../../model/list";
+  import { listTitle } from "../../model/list-name";
   import type { Search } from "../../search";
   import type { SyncEngine } from "../../sync";
   import { Icon } from "../../ui";
@@ -32,6 +35,8 @@
     zone,
     search,
     zones,
+    everyDone = false,
+    count,
     highlightedId,
     onhover,
   }: {
@@ -45,13 +50,17 @@
     search?: Search;
     /** The app's drop zones: the sidebar's drags land here, and this panel's steps on the sidebar. */
     zones?: DropZones<DragItem>;
+    /** Every done step, whatever its age (a goal by its steps); else those of the last 7 days. */
+    everyDone?: boolean;
+    /** "2 of 5", beside the heading. */
+    count?: string;
     /** The step the road's stones point at (hover): its row is tinted. */
     highlightedId?: string;
     /** A row's hover, so the road can light its stone. */
     onhover?: (id: string | undefined) => void;
   } = $props();
 
-  const steps = $derived(stepsOf(engine.tasks.values(), goalId, today, zone));
+  const steps = $derived(stepsOf(engine.stepsOf(goalId), goalId, today, zone, everyDone));
   const rows: Task[] = $derived([...steps.open, ...steps.done]);
 
   // The panel takes a sidebar drag of tasks that are not this goal's steps (a selected set: those of its members).
@@ -208,10 +217,12 @@
   }
 </script>
 
+{#snippet date(written: string | undefined)}{#if written}<small class="on">{written}</small>{/if}{/snippet}
+
 <section class="panel" class:taking bind:this={panel} aria-labelledby="goal-steps">
-  <div class="cols" class:two={steps.done.length > 0}>
+  <div>
     <div class="todo">
-      <div class="title"><h2 id="goal-steps">Steps</h2>{#if steps.open.length > 0}<span class="count">{steps.open.length}</span>{/if}</div>
+      <div class="title"><h2 id="goal-steps">{tr("Steps")}</h2>{#if count}<span class="count">{count}</span>{/if}</div>
       <div class="rows" class:copying={drag.copy} bind:this={rowsEl}>
         {#each steps.open as t (t.id)}
           <!-- svelte-ignore a11y_no_static_element_interactions -->
@@ -224,7 +235,8 @@
             onmouseenter={() => onhover?.(t.id)}
             onmouseleave={() => onhover?.(undefined)}
           >
-            <TaskRow task={t} {commands} onopen={(mode) => commands.run("task.open", { id: t.id, mode })} />
+            <div class="what"><TaskRow task={t} {commands} onopen={(mode) => commands.run("task.open", { id: t.id, mode })} /></div>
+            {@render date(stepDate(t, today, zone))}
           </div>
         {/each}
         {#if lineTop !== undefined}<div class="line" style:top="{lineTop}px" aria-hidden="true"></div>{/if}
@@ -246,18 +258,18 @@
             class="add-field"
             type="text"
             role="combobox"
-            aria-label="New step"
+            aria-label={tr("New step")}
             aria-autocomplete="list"
             aria-expanded={options.length > 0}
             aria-controls="{uid}-links"
             aria-activedescendant={active >= 0 ? `${uid}-link-${active}` : undefined}
-            placeholder="Add a step or link a task…"
+            placeholder={tr("Add a step or link a task…")}
             data-task-title
             {onkeydown}
             onblur={() => title.trim() === "" && (adding = false)}
           />
           {#if options.length > 0}
-            <ul id="{uid}-links" class="links" class:above bind:this={offers} role="listbox" aria-label="Link a task">
+            <ul id="{uid}-links" class="links" class:above bind:this={offers} role="listbox" aria-label={tr("Link a task")}>
               {#each options as t, i (t.id)}
                 {@const list = listOf(t)}
                 <!-- The field keeps focus (a press does not blur it) and its keys drive the list: ↓ / ↑ and Enter. -->
@@ -275,21 +287,19 @@
                 >
                   <span class="dot" style:--hue-ink="var(--pop-{hueOf(list?.color ?? '')}-ink)" aria-hidden="true"></span>
                   <span class="name">{t.title}</span>
-                  {#if list}<span class="where">{list.name}</span>{/if}
+                  {#if list}<span class="where">{listTitle(list)}</span>{/if}
                 </li>
               {/each}
-              <li class="hint" role="presentation" aria-hidden="true">{active >= 0 ? "↵ link to this goal" : "↵ new step · ↓ link a task"}</li>
+              <li class="hint" role="presentation" aria-hidden="true">{active >= 0 ? `↵ ${tr("link to this goal")}` : `↵ ${tr("new step")} · ↓ ${tr("link a task")}`}</li>
             </ul>
           {/if}
         </div>
       {:else}
-        <button type="button" class="add" onclick={startAdding}><Icon name="plus" size={14} />Add a step</button>
+        <button type="button" class="add" onclick={startAdding}><Icon name="plus" size={14} />{tr("Add a step")}</button>
       {/if}
     </div>
     {#if steps.done.length > 0}
-      <!-- What is done stands beside what is left (owner 2026-12-15): the page's width put to use, the to-do column short. -->
-      <div class="done" role="group" aria-labelledby="{uid}-done">
-        <div class="title"><h3 id="{uid}-done">Done</h3><span class="count">{steps.done.length}</span></div>
+      <div role="group" aria-label={tc("steps", "Done")}>
         {#each steps.done as t (t.id)}
           <!-- svelte-ignore a11y_no_static_element_interactions -->
           <div
@@ -299,7 +309,8 @@
             onmouseenter={() => onhover?.(t.id)}
             onmouseleave={() => onhover?.(undefined)}
           >
-            <TaskRow task={t} {commands} onopen={(mode) => commands.run("task.open", { id: t.id, mode })} />
+            <div class="what"><TaskRow task={t} {commands} onopen={(mode) => commands.run("task.open", { id: t.id, mode })} /></div>
+            {@render date(doneDate(t, zone))}
           </div>
         {/each}
       </div>
@@ -314,55 +325,38 @@
   .title {
     display: flex;
     align-items: baseline;
-    justify-content: flex-start;
+    justify-content: space-between;
     gap: var(--space-2);
-    margin: 0 0 0.875rem;
+    margin: 0 0 0.5rem;
   }
   h2 {
     margin: 0;
-    font-size: var(--text-13);
-    font-weight: 500;
-    letter-spacing: -0.01em;
+    font-family: var(--heading, inherit);
+    font-size: 1.25rem;
+    font-weight: inherit;
   }
   .row {
     position: relative;
+    display: flex;
+    align-items: center;
     border-radius: var(--radius-control);
   }
-  /* Two columns once a step is done: what is left on the left (it alone takes the drags and the field), the done
-     beside it; alone, the to-do column keeps a row's hover actions near its title. */
-  .cols {
-    display: grid;
-    grid-template-columns: minmax(0, 36rem);
-    align-items: start;
-    gap: 2.5rem;
-  }
-  .cols.two {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .todo,
-  .done {
+  .what {
+    flex: 1;
     min-width: 0;
   }
-  .done .title {
-    justify-content: flex-start;
-    gap: var(--space-2);
-  }
-  h3 {
-    margin: 0;
+  .on {
+    flex: none;
+    padding-left: 0.75rem;
     color: var(--muted-foreground);
-    font-size: var(--text-13);
-    font-weight: 500;
+    font-size: var(--text-12);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
   }
   .count {
     color: color-mix(in oklch, var(--muted-foreground) 55%, transparent);
     font-size: var(--text-12);
     font-variant-numeric: tabular-nums;
-  }
-  @media (max-width: 767px) {
-    .cols.two {
-      grid-template-columns: minmax(0, 1fr);
-      gap: 1.5rem;
-    }
   }
   .rows.copying {
     cursor: var(--cursor-copy);

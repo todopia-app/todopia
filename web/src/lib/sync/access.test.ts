@@ -14,12 +14,21 @@ describe("accessOf", () => {
     expect(accessOf(undefined, NOW)).toEqual({
       plan: Plan.UNSPECIFIED,
       accessUntilMs: null,
+      fullUntilMs: null,
+      level: "full",
       renews: false,
       paymentFailed: false,
       canEdit: true,
       trialDaysLeft: null,
       billing: false,
     });
+  });
+
+  it("Chill: can edit for good; the level falls from full to Chill at full_until itself (ADR 0110)", () => {
+    const row = entitlement({ plan: Plan.YEAR_PASS, fullUntil: ts(NOW) });
+    delete row.accessUntil;
+    expect(accessOf(row, NOW - 1)).toMatchObject({ canEdit: true, level: "full", fullUntilMs: NOW, billing: true });
+    expect(accessOf(row, NOW)).toMatchObject({ canEdit: true, level: "chill", trialDaysLeft: null });
   });
 
   it("PLAN_UNSPECIFIED: can edit, no billing, whatever its end says", () => {

@@ -1,10 +1,11 @@
-import { expect, test, type Page } from "@playwright/test";
-import { addDays, blur, calendarControls, card, compactEditor, createAccount, createTimedTasks, listRow, openAccountPage, openTrash, sidebar, todayIso, trashEntry, trashPanel } from "./session";
+import { expect, test, type Locator, type Page } from "@playwright/test";
+import { addDays, bar, blur, calendarControls, card, compactEditor, createAccount, createTimedTasks, fullEditor, listRow, openAccountPage, openTrash, setSchedule, sidebar, todayIso, trashEntry, trashPanel, undo } from "./session";
 
-// Goals through the real app (goals spec §6, §4.4, §8): a goal created from the dialog with "Started earlier?",
+// Goals through the real app (goals spec §6, §4.4, §8): a goal by a number created from the form with an earlier start,
 // a log that crosses a milestone, a task linked from the editor (its Steps entry and its card mark), a reload,
 // delete and restore from the Trash, and the same goal on the user's second device. The card mark is checked in Day
-// view: a week column at 1280 px is narrower than the card's minimum width for the mark (`Card.svelte`).
+// view: a week column at 1280 px is narrower than the card's minimum width for the mark (`Card.svelte`). A goal by its steps
+// (ADR 0100) goes the way between the Goals page, the calendar and Today.
 
 const TITLE = "50,000 YouTube subscribers";
 const VALUE_25100 = /25\D?100/;
@@ -21,6 +22,18 @@ const openCard = async (page: Page, task: string) => {
   return editor;
 };
 const goalMark = (page: Page, task: string) => card(page, task).getByRole("button", { name: `Goal: ${TITLE}` });
+/** The form of a new goal by a number, filled and sent; "+" in the sidebar opens it. */
+async function createByNumber(page: Page, title: string, now: string, target: string, more?: (dialog: Locator) => Promise<unknown>) {
+  await sidebar(page).getByRole("button", { name: /^(Add a goal|New goal)$/ }).first().click();
+  const dialog = page.getByRole("dialog", { name: "New goal" });
+  await dialog.getByRole("textbox", { name: "What do you want to reach?" }).fill(title);
+  await dialog.getByRole("radio", { name: "Number" }).click();
+  await dialog.getByRole("textbox", { name: "Now", exact: true }).fill(now);
+  await dialog.getByRole("textbox", { name: "Target" }).fill(target);
+  await more?.(dialog);
+  await dialog.getByRole("button", { name: "Add", exact: true }).click();
+  await expect(dialog).toHaveCount(0);
+}
 /** The steps' titles in the page's order. */
 const stepOrder = (page: Page) => steps(page).locator("[data-task-id] [data-drag-handle]").allTextContents();
 /** A mouse drag from `task`'s step title to the point `f` of the way down `to`'s box, in steps (the drag's threshold). */
@@ -39,21 +52,13 @@ test("a goal: create with a start, log past a milestone, link a task, reload, de
 
   // Create: 20,000 thirty days ago, 24,000 now, the target 50,000; the milestone 25,000 is suggested.
   const today = await todayIso(page);
-  await sidebar(page).getByRole("button", { name: "Add a goal" }).click();
-  const dialog = page.getByRole("dialog", { name: "New goal" });
-  await dialog.getByRole("textbox", { name: "What do you want to reach?" }).fill(TITLE);
-  await dialog.getByRole("textbox", { name: "Where you are now" }).fill("24000");
-  await dialog.getByRole("textbox", { name: "Target" }).fill("50000");
-  await dialog.getByRole("button", { name: "Started earlier?" }).click();
-  await dialog.getByLabel("Started on").fill(addDays(today, -30));
-  await dialog.getByRole("textbox", { name: "Value then" }).fill("20000");
-  await dialog.getByRole("button", { name: "Unit" }).click();
-  await dialog.getByRole("button", { name: "subscribers", exact: true }).click();
-  await dialog.getByRole("button", { name: /milestone/i }).click();
-  await expect(dialog.getByRole("button", { name: "Remove 25k" })).toBeVisible();
-  await page.keyboard.press("Escape");
-  await dialog.getByRole("button", { name: "Create goal" }).click();
-  await expect(dialog).toHaveCount(0);
+  await createByNumber(page, TITLE, "24000", "50000", async (dialog) => {
+    await dialog.getByRole("textbox", { name: "Unit" }).fill("subscribers");
+    await dialog.getByRole("button", { name: /^More/ }).click();
+    await dialog.getByLabel("Started on").fill(addDays(today, -30));
+    await dialog.getByRole("textbox", { name: "Value then" }).fill("20000");
+    await expect(dialog.getByRole("button", { name: "Remove 25k" })).toBeVisible();
+  });
 
   // The page opens on the new goal: log 25,100, past the milestone.
   const view = goalPage(page);
@@ -68,7 +73,7 @@ test("a goal: create with a start, log past a milestone, link a task, reload, de
   await expect(view.getByRole("list", { name: "Last check-ins" }).locator("[aria-label^='Check-in']")).toHaveCount(1);
 
   // Link a task from the editor's Goal chip: under Steps, and its card carries the mark.
-  await view.getByRole("button", { name: "Back to calendar" }).click();
+  await view.getByRole("button", { name: "← Calendar" }).click();
   await expect(view).toHaveCount(0);
   await blur(page);
   await page.keyboard.press("d");
@@ -86,7 +91,7 @@ test("a goal: create with a start, log past a milestone, link a task, reload, de
   await expect(goalMark(page, task)).toBeVisible();
   await goalRow(page).click();
   await expect(step(page, task)).toBeVisible();
-  await view.getByRole("button", { name: "Back to calendar" }).click();
+  await view.getByRole("button", { name: "← Calendar" }).click();
 
   // Reload: all of it is still there (the Day view too).
   await page.reload();
@@ -96,7 +101,7 @@ test("a goal: create with a start, log past a milestone, link a task, reload, de
   await goalRow(page).click();
   await expect(view.locator("[data-current]")).toContainText(VALUE_25100);
   await expect(step(page, task)).toBeVisible();
-  await view.getByRole("button", { name: "Back to calendar" }).click();
+  await view.getByRole("button", { name: "← Calendar" }).click();
 
   // A second device sees the goal and the check-in.
   const second = await openAccountPage(browser, account);
@@ -133,12 +138,7 @@ test("the steps' field links and creates; the steps keep a dragged order and one
   await createTimedTasks(page, account.workspaceId, [{ date: today, minute: 9 * 60, dur: 120 }], "Thumbnail");
   const existing = `Thumbnail ${today} #1`;
 
-  await sidebar(page).getByRole("button", { name: "Add a goal" }).click();
-  const dialog = page.getByRole("dialog", { name: "New goal" });
-  await dialog.getByRole("textbox", { name: "What do you want to reach?" }).fill(TITLE);
-  await dialog.getByRole("textbox", { name: "Where you are now" }).fill("24000");
-  await dialog.getByRole("textbox", { name: "Target" }).fill("50000");
-  await dialog.getByRole("button", { name: "Create goal" }).click();
+  await createByNumber(page, TITLE, "24000", "50000");
   const view = goalPage(page);
   await expect(view).toBeVisible();
 
@@ -182,7 +182,7 @@ test("the steps' field links and creates; the steps keep a dragged order and one
   await goalRow(page).click();
   await expect(step(page, existing)).toBeVisible();
   await expect(step(page, "Design a new thumbnail style")).toHaveCount(0);
-  await view.getByRole("button", { name: "Back to calendar" }).click();
+  await view.getByRole("button", { name: "← Calendar" }).click();
   await blur(page);
   await page.keyboard.press("d");
   await expect(calendarControls(page).getByRole("button", { name: /^Calendar view/ })).toHaveText("Day");
@@ -198,12 +198,7 @@ test("a list's goal: set from its menu, its open task linked, a new task in it a
   const account = await createAccount();
   const page = await openAccountPage(browser, account);
 
-  await sidebar(page).getByRole("button", { name: "Add a goal" }).click();
-  const dialog = page.getByRole("dialog", { name: "New goal" });
-  await dialog.getByRole("textbox", { name: "What do you want to reach?" }).fill(TITLE);
-  await dialog.getByRole("textbox", { name: "Where you are now" }).fill("24000");
-  await dialog.getByRole("textbox", { name: "Target" }).fill("50000");
-  await dialog.getByRole("button", { name: "Create goal" }).click();
+  await createByNumber(page, TITLE, "24000", "50000");
   await expect(goalPage(page)).toBeVisible();
 
   await sidebar(page).getByRole("button", { name: "New list", exact: true }).click();
@@ -241,14 +236,8 @@ test("a list's goal: set from its menu, its open task linked, a new task in it a
 test("goals in the top bar: dragged from the sidebar, set in order, dragged out, the same after a reload", async ({ browser }) => {
   const page = await openAccountPage(browser, await createAccount());
   const create = async (title: string) => {
-    await sidebar(page).getByRole("button", { name: /^(Add a goal|New goal)$/ }).first().click();
-    const dialog = page.getByRole("dialog", { name: "New goal" });
-    await dialog.getByRole("textbox", { name: "What do you want to reach?" }).fill(title);
-    await dialog.getByRole("textbox", { name: "Where you are now" }).fill("10");
-    await dialog.getByRole("textbox", { name: "Target" }).fill("100");
-    await dialog.getByRole("button", { name: "Create goal" }).click();
-    await expect(dialog).toHaveCount(0);
-    await page.getByRole("region", { name: title }).getByRole("button", { name: "Back to calendar" }).click();
+    await createByNumber(page, title, "10", "100");
+    await page.getByRole("region", { name: title }).getByRole("button", { name: "← Calendar" }).click();
   };
   await create("Read");
   await create("Run");
@@ -281,4 +270,111 @@ test("goals in the top bar: dragged from the sidebar, set in order, dragged out,
   await expect.poll(titles).toEqual(["Goal: Run"]);
   await page.reload();
   await expect.poll(titles).toEqual(["Goal: Run"]);
+});
+
+test("a goal by its steps: made on the Goals page, a step gets a date, is in the calendar and on Today, ticked there it moves the goal, and ⌘Z takes it back", async ({ browser }) => {
+  const account = await createAccount();
+  const page = await openAccountPage(browser, account);
+  const life = (name: string) => page.getByRole("main", { name, exact: true });
+  const rail = page.getByTestId("nav-rail");
+  const share = (on: Page) => goalCard(on).getByText(/^\d+%$/);
+  const goalCard = (on: Page) => on.getByRole("main", { name: "Goals", exact: true }).locator(".goal");
+
+  await rail.getByRole("link", { name: "Goals", exact: true }).click();
+  await life("Goals").getByRole("button", { name: "New goal" }).click();
+  const dialog = page.getByRole("dialog", { name: "New goal" });
+  await dialog.getByRole("textbox", { name: "What do you want to reach?" }).fill("Open my own studio");
+  await dialog.getByRole("textbox", { name: "Why it matters to you" }).fill("To work with my hands");
+  await dialog.getByLabel("Life area").selectOption("work");
+  await dialog.getByRole("button", { name: "Add", exact: true }).click();
+  // The form closes on the goals: the new one is a card there.
+  await expect(dialog).toHaveCount(0);
+  await expect(goalCard(page)).toContainText("To work with my hands");
+  for (const title of ["View five spaces", "Write the plan"]) {
+    await goalCard(page).getByRole("textbox", { name: "Add a step to Open my own studio" }).fill(title);
+    await page.keyboard.press("Enter");
+    await expect(goalCard(page).getByRole("checkbox", { name: title })).toBeVisible();
+  }
+  await expect(share(page)).toHaveText("0%");
+
+  // Its page has an address of its own, and the calendar's tick.
+  await goalCard(page).getByRole("button", { name: "Open my own studio", exact: true }).click();
+  await expect(page).toHaveURL(/\/app\/goals\/[0-9a-f-]{36}$/);
+  const own = page.getByRole("region", { name: "Open my own studio" });
+  await expect(own.getByRole("checkbox", { name: /View five spaces/ })).toBeVisible();
+  await page.reload();
+  await expect(own.getByRole("checkbox", { name: /View five spaces/ })).toBeVisible();
+  await expect(own.locator("[data-percent]")).toContainText("0%");
+
+  // A step is a task: it gets today's date in the editor, over the page.
+  await own.getByRole("button", { name: "View five spaces", exact: true }).click();
+  await setSchedule(page, compactEditor(page).or(fullEditor(page)), { preset: "Today" });
+  await page.keyboard.press("Escape");
+  await own.getByRole("button", { name: "← Goals" }).click();
+  await expect(page).toHaveURL(/\/app\/goals$/);
+
+  await rail.getByRole("link", { name: "Calendar" }).click();
+  await expect(bar(page, "View five spaces")).toBeVisible();
+  await rail.getByRole("link", { name: "Today", exact: true }).click();
+  const task = page.locator(".top3").getByRole("button", { name: "View five spaces", exact: true });
+  await task.click();
+  await expect(task).toHaveAttribute("aria-pressed", "true");
+
+  const second = await openAccountPage(browser, account);
+  await second.goto("/app/goals");
+  await rail.getByRole("link", { name: "Goals", exact: true }).click();
+  for (const on of [page, second]) await expect(share(on)).toHaveText("50%");
+  await undo(page);
+  for (const on of [page, second]) {
+    await expect(share(on)).toHaveText("0%");
+    await expect(goalCard(on).getByRole("checkbox", { name: "View five spaces" })).not.toBeChecked();
+  }
+  await second.context().close();
+  await page.context().close();
+});
+
+test("two devices offline change one goal: its name and its measure both arrive, and the steps each added are the goal's", async ({ browser }) => {
+  const account = await createAccount();
+  const page = await openAccountPage(browser, account);
+  await createByNumber(page, TITLE, "0", "50000");
+  await expect(goalPage(page)).toBeVisible();
+  const other = await openAccountPage(browser, account);
+  await goalRow(other).click();
+  // The dialog and the steps are loaded before the connection goes.
+  const edit = async (on: Page) => {
+    await on.getByRole("button", { name: "Goal actions" }).click();
+    await on.getByRole("menuitem", { name: "Edit goal…" }).click();
+    return on.getByRole("dialog", { name: "Edit goal" });
+  };
+  const addStep = async (on: Page, title: string) => {
+    await on.getByRole("button", { name: "Add a step" }).click();
+    await on.getByRole("combobox", { name: "New step" }).fill(title);
+    await on.keyboard.press("Enter");
+    await on.keyboard.press("Escape");
+    await expect(on.getByRole("region", { name: "Steps" }).getByRole("checkbox", { name: new RegExp(title) })).toBeVisible();
+  };
+  for (const on of [page, other]) await (await edit(on)).getByRole("button", { name: "Close" }).click();
+  await page.context().setOffline(true);
+  await other.context().setOffline(true);
+
+  const here = await edit(page);
+  await here.getByRole("radio", { name: "Steps" }).click();
+  await here.getByRole("button", { name: "Save" }).click();
+  await addStep(page, "Film the trailer");
+  const there = await edit(other);
+  await there.getByRole("textbox", { name: "What do you want to reach?" }).fill("My own channel");
+  await there.getByRole("button", { name: "Save" }).click();
+  await addStep(other, "Ask Nora for music");
+
+  await page.context().setOffline(false);
+  await other.context().setOffline(false);
+  for (const on of [page, other]) {
+    const view = on.getByRole("region", { name: "My own channel" });
+    await expect(view).toBeVisible({ timeout: 30_000 });
+    for (const title of ["Film the trailer", "Ask Nora for music"]) await expect(view.getByRole("checkbox", { name: new RegExp(title) })).toBeVisible();
+    await expect(view.locator("[data-percent]")).toContainText("0%");
+    await expect(view.getByRole("button", { name: "Log progress" })).toHaveCount(0);
+  }
+  await other.context().close();
+  await page.context().close();
 });

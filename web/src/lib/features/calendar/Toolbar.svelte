@@ -33,6 +33,7 @@
 
 <script lang="ts">
   import type { Attachment } from "svelte/attachments";
+  import { t, tc, tn } from "../../core/i18n";
   import type { CalendarView, Commands } from "../../commands";
   import { CalendarAccountState } from "../../core/pb/todopia/sync/v1/entities_pb";
   import { civilOfEpochDay, formatMonthSpan, formatMonthSpanShort } from "../../core/time";
@@ -141,14 +142,14 @@
 
   // The view switch (UX polish 4, header polish): one quiet button naming the view ("Week ⌄"), its menu the
   // views and every count of days; `d` / `w` / `m` still switch without it.
-  const viewLabel = $derived(view.view === "day" ? "Day" : view.view === "week" ? "Week" : `${view.days} days`);
+  const viewLabel = $derived(view.view === "day" ? tc("view", "Day") : view.view === "week" ? tc("view", "Week") : tn(view.days, "{n} day", "{n} days"));
   let viewButton = $state<HTMLButtonElement>();
   /** The view menu's anchor while it is open. */
   let menuAnchor = $state<HTMLElement>();
   const menuEntries = $derived([
     { id: "calendar.view" as const, args: { view: "day" as CalendarViewKind }, checked: view.view === "day" },
     { id: "calendar.view" as const, args: { view: "week" as CalendarViewKind }, checked: view.view === "week" },
-    { header: "Multi-day" },
+    { header: t("Multi-day") },
     ...Array.from({ length: MAX_DAYS - MIN_DAYS + 1 }, (_, i) => ({
       id: "calendar.setDays" as const,
       args: { n: MIN_DAYS + i },
@@ -177,13 +178,13 @@
   class:away={todayAway}
   class:has-center={toolbarTarget !== undefined && center !== undefined}
   role="group"
-  aria-label="Calendar controls"
+  aria-label={t("Calendar controls")}
   {@attach portal(toolbarTarget)}
 >
   <!-- The start and tail cells are layout only (`display: contents`) unless the toolbar has a centre. -->
   <div class="start" bind:this={startCell}>
   <!-- UX polish 4: the period first (where you are), then one grouped control ‹ Today › (Apple Calendar). -->
-  <button bind:this={monthButton} type="button" class="month" data-tip="Go to date" data-tip-key={commands.keyFor("calendar.goToDate")} aria-haspopup="dialog" aria-expanded={monthOpen} onclick={toggleMonthMenu}>
+  <button bind:this={monthButton} type="button" class="month" data-tip={t("Go to date")} data-tip-key={commands.keyFor("calendar.goToDate")} aria-haspopup="dialog" aria-expanded={monthOpen} onclick={toggleMonthMenu}>
     <span class="month-text">{month}</span><Icon name="chevron-down" size={16} />
   </button>
   {#if monthOpen && MonthMenuView}
@@ -202,9 +203,9 @@
   {/if}
   {#if !compact}
   <div class="nav">
-    <IconButton label="Previous period" shortcut={commands.keyFor("calendar.prev")} onclick={() => commands.run("calendar.prev")}><Icon name="chevron-left" /></IconButton>
-    <span class="today-slot" class:away={todayAway} data-tip={commands.title("calendar.today")} data-tip-key={commands.keyFor("calendar.today")}><Button variant="ghost" onclick={() => commands.run("calendar.today")}>Today</Button></span>
-    <IconButton label="Next period" shortcut={commands.keyFor("calendar.next")} onclick={() => commands.run("calendar.next")}><Icon name="chevron-right" /></IconButton>
+    <IconButton label={t("Previous period")} shortcut={commands.keyFor("calendar.prev")} onclick={() => commands.run("calendar.prev")}><Icon name="chevron-left" /></IconButton>
+    <span class="today-slot" class:away={todayAway} data-tip={commands.title("calendar.today")} data-tip-key={commands.keyFor("calendar.today")}><Button variant="ghost" onclick={() => commands.run("calendar.today")}>{t("Today")}</Button></span>
+    <IconButton label={t("Next period")} shortcut={commands.keyFor("calendar.next")} onclick={() => commands.run("calendar.next")}><Icon name="chevron-right" /></IconButton>
   </div>
   {/if}
   <!-- The view after ‹ Today › (owner, top bar polish 2026-11-20): it sets the period the arrows page by, so the
@@ -215,9 +216,9 @@
       bind:this={viewButton}
       type="button"
       class="view-switch"
-      data-tip="Calendar view"
+      data-tip={t("Calendar view")}
       data-tip-key={viewKeys}
-      aria-label="Calendar view: {viewLabel}"
+      aria-label={t("Calendar view: {view}", { view: viewLabel })}
       aria-haspopup="menu"
       aria-expanded={menuAnchor !== undefined}
       onclick={() => (menuAnchor = menuAnchor ? undefined : viewButton)}
@@ -227,7 +228,7 @@
     <!-- External calendars (spec 2026-11-27 §5.2): portalled into the top bar's right tools on wide screens, kept
          beside the view switch on narrow screens and isolated mounts. -->
     {#if !compact}<span class="calendars-anchor" bind:this={calendarsButton} {@attach portal(calendarsTarget)}>
-      <IconButton label="Calendars" shortcut={commands.keyFor("calendars.open")} active={calendarsOpen} onclick={() => (calendarsOpen ? oncloseCalendars?.() : commands.run("calendars.open"))}>
+      <IconButton label={t("Calendars")} shortcut={commands.keyFor("calendars.open")} active={calendarsOpen} onclick={() => (calendarsOpen ? oncloseCalendars?.() : commands.run("calendars.open"))}>
         <Icon name="calendar" size={15} />
       </IconButton>
       {#if calendarsAttention}<span class="dot" data-calendars-attention aria-hidden="true"></span>{/if}
@@ -512,6 +513,10 @@
     min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
+  }
+  /* A heading: "Декабрь 2026", where the language writes months small ("декабрь"). */
+  .month-text::first-letter {
+    text-transform: uppercase;
   }
   .month :global(svg) {
     flex: none;

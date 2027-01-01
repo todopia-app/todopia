@@ -1,10 +1,11 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { userEvent } from "vitest/browser";
+import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
 import "../ui/tokens.css";
 import { CalendarAccess, CalendarAccountState, CalendarLoadState, CalendarProvider } from "../core/pb/todopia/sync/v1/entities_pb";
 import { commandDefs, createCommands, createRegistry } from "../commands";
-import { fakeContext, fakeEngine } from "../../../test/commands-fixtures";
+import { fakeAccess, fakeContext, fakeEngine } from "../../../test/commands-fixtures";
+import type { Access } from "../sync";
 import { calendarAccount, externalCalendar, ts } from "../../../test/sync-fixtures";
 import ExternalCalendarList from "./ExternalCalendarList.svelte";
 
@@ -16,7 +17,7 @@ afterEach(() => vi.unstubAllGlobals());
 /** A server that can connect links too (ADR 0084). */
 const BOTH = ["google", "icloud", "link"];
 
-function setup(o: { offers?: string[];  accounts?: ReturnType<typeof calendarAccount>[]; calendars?: ReturnType<typeof externalCalendar>[]; compact?: boolean; demo?: boolean } = {}) {
+function setup(o: { access?: Partial<Access>; offers?: string[];  accounts?: ReturnType<typeof calendarAccount>[]; calendars?: ReturnType<typeof externalCalendar>[]; compact?: boolean; demo?: boolean } = {}) {
   const engine = fakeEngine({
     reactive: true,
     calendarAccounts: o.accounts ?? [calendarAccount("a1", { email: "work@example.com", createdAt: ts(1000) }), calendarAccount("a2", { email: "me@example.com", createdAt: ts(2000) })],
@@ -26,7 +27,7 @@ function setup(o: { offers?: string[];  accounts?: ReturnType<typeof calendarAcc
       externalCalendar("c3", { accountId: "a2", name: "Personal", sortKey: "a", hidden: true, loadState: CalendarLoadState.OFF }),
     ],
   });
-  const ctx = fakeContext(engine, { account: { account: { userId: "u1", workspaceId: "w1", calendars: o.offers } } as never, demo: o.demo ?? false });
+  const ctx = fakeContext(engine, { account: { account: { userId: "u1", workspaceId: "w1", calendars: o.offers } } as never, demo: o.demo ?? false, access: fakeAccess(o.access) });
   const commands = createCommands(ctx, createRegistry(commandDefs), { apple: true });
   const screen = render(ExternalCalendarList, { props: { engine, commands, compact: o.compact ?? true } });
   return { engine, ctx, commands, screen };
@@ -263,5 +264,16 @@ describe("calendar links (ADR 0084)", () => {
     await userEvent.click(button("Reconnect")!);
     await expect.poll(() => document.querySelector<HTMLInputElement>('input[type="email"]')?.value).toBe("ada.icloud@example.com");
     expect(document.activeElement).toBe(document.querySelector('input[type="password"]'));
+  });
+
+  it("on Chill every account reads Paused, its switches stay, and one line stands in the connect offers' place (ADR 0110)", async () => {
+    const { commands } = setup({ access: { level: "chill", billing: true } });
+    await expect.element(page.getByText("Calendars from other apps are in the full version.", { exact: false })).toBeVisible();
+    expect([...document.querySelectorAll("[data-account-id] .state")].map((e) => e.textContent?.trim())).toEqual(["Paused", "Paused"]);
+    expect(rows()).toHaveLength(3);
+    expect(document.querySelector(".connect")).toBeNull();
+    const run = vi.spyOn(commands, "run").mockReturnValue("ran");
+    await userEvent.click(page.getByRole("button", { name: "Upgrade" }));
+    expect(run).toHaveBeenCalledWith("billing.upgrade");
   });
 });

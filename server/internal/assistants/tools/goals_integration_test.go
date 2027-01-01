@@ -28,6 +28,9 @@ type goalAnswer struct {
 	Color      string    `json:"color"`
 	OpenSteps  int       `json:"open_steps"`
 	DoneSteps  int       `json:"done_steps"`
+	Measure    string    `json:"measure"`
+	Why        string    `json:"why"`
+	Area       string    `json:"area"`
 }
 
 func (e *env) getGoals(token string) []goalAnswer {
@@ -212,12 +215,15 @@ func TestGoalRefusals(t *testing.T) {
 		args       map[string]any
 		want       string
 	}{
-		{"nothing", "manage_goals", map[string]any{}, "Give at least one goal to create or change."},
+		{"nothing", "manage_goals", map[string]any{}, "Give at least one goal to create or change, or a number to log."},
 		{"no title", "manage_goals", create(map[string]any{"title": " ", "target": 1}), "New goal 1: title must be 1-200 characters."},
 		{"no way to go", "manage_goals", create(map[string]any{"title": "X", "target": 0}), "New goal 1 (“X”): its target must differ from its start."},
 		{"a past deadline", "manage_goals", create(map[string]any{"title": "X", "target": 1, "deadline": "2026-12-13"}),
 			"New goal 1 (“X”): its deadline must be a day after 2026-12-13, the day it starts."},
 		{"a milestone past the target", "manage_goals", create(map[string]any{"title": "X", "target": 5, "milestones": []float64{6}}), "strictly between"},
+		{"by a number without a target", "manage_goals", create(map[string]any{"title": "X", "measure": "number"}), "New goal 1 (“X”): a goal by a number needs its target."},
+		{"a number on steps", "manage_goals", create(map[string]any{"title": "X", "measure": "steps", "target": 5}), "it moves when its tasks are done (update_tasks)"},
+		{"an unknown area", "manage_goals", create(map[string]any{"title": "X", "area": "soul"}), "“soul” is not a life area"},
 		{"two of a name", "manage_goals", map[string]any{"update": []map[string]any{{"goal": "twin", "target": 2}}}, "2 goals are called “twin”"},
 		{"in Trash", "manage_goals", map[string]any{"update": []map[string]any{{"goal": gone, "target": 2}}}, "it is in Trash already"},
 		{"another account's", "manage_goals", map[string]any{"update": []map[string]any{{"goal": theirs.Done[0].ID, "target": 2}}}, "no goal is called"},
@@ -253,6 +259,30 @@ func TestUpdateTaskGoal(t *testing.T) {
 	}
 	// Unlinked since: the first change's undo leaves it so.
 	if out := e.undoChange(cs, on.ActionID); out.Kept != 0 || e.stored(id).GoalID != nil {
+		t.Fatalf("undo %+v", out)
+	}
+}
+
+// A goal by its steps, made with them in one call (ADR 0100): each step is a task of the Inbox; the goal is as far as they
+// are done, a repeating one and its completed occurrence uncounted; one undo takes all of it back.
+func TestGoalBySteps(t *testing.T) {
+	t.Parallel()
+	e := newEnv(t)
+	a := e.account()
+	cs := e.connect(a.token, "")
+	made := e.change(cs, "manage_goals", map[string]any{"create": []map[string]any{{"title": "Open my own studio", "why": " A door with my name ", "area": "Work",
+		"steps": []string{"Pick the area", " Save the deposit "}}}})
+	if len(made.Done) != 3 || made.Done[0].Color != "blue" || made.Done[2].Kind != "task" || made.Done[2].Name != "Save the deposit" {
+		t.Fatalf("manage_goals %+v", made)
+	}
+	goal, walk := uuid.MustParse(made.Done[0].ID), uuid.New()
+	e.apply(a, setStatus(uuid.MustParse(made.Done[1].ID), pb.TaskStatus_TASK_STATUS_DONE),
+		task(walk, a.inbox, "Walk", onDays("2026-12-14", "2026-12-14"), repeating("FREQ=DAILY", pb.RepeatMode_REPEAT_MODE_DUE), stepOf(goal)))
+	e.update(cs, []map[string]any{{"id": walk.String(), "status": "done"}})
+	if g := e.getGoals(a.token)[0]; g.Measure != "steps" || g.Why != "A door with my name" || g.Area != "work" || g.Current != 1 || g.Target != 2 || g.Percent != 50 {
+		t.Fatalf("goal %+v", g)
+	}
+	if out := e.undoChange(cs, made.ActionID); out.Kept != 0 || len(e.getGoals(a.token)) != 0 || e.stored(made.Done[2].ID).DeletedAt == nil {
 		t.Fatalf("undo %+v", out)
 	}
 }

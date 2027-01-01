@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onDestroy, untrack } from "svelte";
+  import { t, lang, locale } from "../../core/i18n";
   import type { Product } from "../../billing/api";
   import { FRAME_TARGET, type CheckoutTotals } from "../../billing/paddle";
   import { Button, Dialog, Icon } from "../../ui";
@@ -7,8 +8,8 @@
   // The checkout, ours (billing UI polish §6): the order summary on the left — the product and what the buyer pays (the
   // total, tax included: the price the paywall advertised where tax is inclusive), then subtotal,
   // tax and total, all from Paddle's `checkout.loaded` / `checkout.updated` data (the server prices the Lifetime when
-  // the transaction is made, so the offer the paywall opened with may be out of date: none of it is shown here) — and
-  // Paddle's inline payment form on the right, in the element with the class `FRAME_TARGET` (Paddle.js appends its
+  // the transaction is made, so the offer the paywall opened with may be out of date: none of it is shown here; Dodo's
+  // form tells the same in its own events, ADR 0113) — and Paddle's inline payment form on the right, in the element with the class `FRAME_TARGET` (Paddle.js appends its
   // frame there). Below 768 px the dialog is a sheet and the summary sits above the form. A click on the scrim keeps the
   // dialog (typed card details would be lost); `Esc` and × close it. Focus stays on the back link when the form loads
   // (keys typed inside Paddle's frame never reach the dialog, so `Esc` would not work there); Tab from it reaches the form, and Tab out of its end comes back to the dialog's start (a sentinel after the frame: keys
@@ -18,6 +19,7 @@
     product,
     totals,
     loaded,
+    declined = 0,
     loadMs = 15_000,
     onback,
     onretry,
@@ -28,6 +30,8 @@
     totals: CheckoutTotals | null;
     /** Paddle's form is in the frame (`checkout.loaded`). */
     loaded: boolean;
+    /** How often a card was refused where the till's form does not say so. */
+    declined?: number;
     loadMs?: number;
     onback: () => void;
     /** A new checkout of the same product. */
@@ -45,12 +49,12 @@
   onDestroy(() => clearTimeout(timer));
 
   /** Before Paddle's data: our name for the product, no price. */
-  const LABEL: Record<Product, string> = { lifetime: "Lifetime Pro", "year-pass": "Pro, 1 year" };
+  const LABEL: Record<Product, string> = { lifetime: t("Lifetime Pro"), "year-pass": t("Pro, 1 year"), chill: "Chill" };
   const fmt = (n: number, currency: string, whole = false) =>
-    new Intl.NumberFormat("en-US", { style: "currency", currency, ...(whole && Number.isInteger(n) ? { maximumFractionDigits: 0 } : {}) }).format(n);
-  const per = (interval: string | null) => (interval === null ? "once" : interval === "year" ? "a year" : interval === "month" ? "a month" : `every ${interval}`);
+    new Intl.NumberFormat(lang() === "en" ? "en-US" : locale(), { style: "currency", currency, ...(whole && Number.isInteger(n) ? { maximumFractionDigits: 0 } : {}) }).format(n);
+  const per = (interval: string | null) => (interval === null ? t("once") : interval === "year" ? t("a year") : interval === "month" ? t("a month") : t("every {interval}", { interval }));
   const name = $derived(totals?.product || LABEL[product]);
-  const note = $derived(product === "lifetime" ? "30-day money back, no questions." : "One-time payment. Nothing renews by itself.");
+  const note = $derived(product === "chill" ? t("7-day money back · Nothing renews by itself") : t("30-day money back, no questions."));
   const frame = () => target?.querySelector("iframe") ?? null;
 
   // The form is there: no retry. Focus stays where it is (the back link): keys typed inside Paddle's cross-origin frame
@@ -73,22 +77,22 @@
   }
 </script>
 
-<Dialog title="Checkout" size="lg" sheet scrimCloses={false} dataAttrs={{ "data-paywall": "", "data-checkout": product }} {onclose}>
+<Dialog title={t("Checkout")} size="lg" sheet scrimCloses={false} dataAttrs={{ "data-paywall": "", "data-checkout": product }} {onclose}>
   <div class="checkout">
-    <aside class="summary" aria-label="Order summary">
-      <button type="button" class="back" bind:this={back} onclick={onback}><Icon paths={BACK} size={16} />All plans</button>
+    <aside class="summary" aria-label={t("Order summary")}>
+      <button type="button" class="back" bind:this={back} onclick={onback}><Icon paths={BACK} size={16} />{t("All plans")}</button>
       <p class="product">{name}</p>
       {#if totals}
         <p class="price"><b>{fmt(totals.total, totals.currency, true)}</b><span>{per(totals.interval)}</span></p>
         <dl class="totals" data-totals>
-          <div><dt>Subtotal</dt><dd>{fmt(totals.subtotal, totals.currency)}</dd></div>
-          {#if totals.discount > 0}<div><dt>Discount</dt><dd>−{fmt(totals.discount, totals.currency)}</dd></div>{/if}
-          <div><dt>Tax</dt><dd>{fmt(totals.tax, totals.currency)}</dd></div>
-          <div class="total"><dt>Total today</dt><dd>{fmt(totals.total, totals.currency)}</dd></div>
+          <div><dt>{t("Subtotal")}</dt><dd>{fmt(totals.subtotal, totals.currency)}</dd></div>
+          {#if totals.discount > 0}<div><dt>{t("Discount")}</dt><dd>−{fmt(totals.discount, totals.currency)}</dd></div>{/if}
+          <div><dt>{t("Tax")}</dt><dd>{fmt(totals.tax, totals.currency)}</dd></div>
+          <div class="total"><dt>{t("Total today")}</dt><dd>{fmt(totals.total, totals.currency)}</dd></div>
         </dl>
       {:else}
         <p class="price" data-price-placeholder><span class="skeleton" aria-hidden="true"></span></p>
-        <p class="fine">Tax is worked out from your address.</p>
+        <p class="fine">{t("Tax is worked out from your address.")}</p>
       {/if}
       <p class="fine">{note}</p>
     </aside>
@@ -96,12 +100,16 @@
       {#if !loaded}
         {#if stalled}
           <div class="stalled">
-            <p class="message" role="alert">Couldn't load the checkout.</p>
-            <Button onclick={onretry}>Try again</Button>
+            <p class="message" role="alert">{t("Couldn't load the checkout.")}</p>
+            <Button onclick={onretry}>{t("Try again")}</Button>
           </div>
         {:else}
-          <p class="loading" role="status">Loading the secure checkout…</p>
+          <p class="loading" role="status">{t("Loading the secure checkout…")}</p>
         {/if}
+      {/if}
+      {#if declined > 0}
+        <!-- The form's Pay button is far below on a phone: the answer comes to the eye, and again for the next card. -->
+        {#key declined}<p class="message declined" role="alert" {@attach (note: HTMLElement) => note.scrollIntoView({ block: "center" })}>{t("The card was declined and nothing was charged. Try again or use another one.")}</p>{/key}
       {/if}
       <div class={FRAME_TARGET} bind:this={target} data-checkout-frame></div>
       <!-- A focus sentinel, not a control: Tab out of Paddle's frame lands on it and it hands focus on (see `wrap`). -->
@@ -202,6 +210,9 @@
   }
   .message {
     color: var(--pop-red-ink);
+  }
+  .declined {
+    padding-bottom: var(--space-3);
   }
   .stalled {
     display: flex;

@@ -5,6 +5,7 @@ package settings
 
 import (
 	"math"
+	"regexp"
 	"slices"
 	"strings"
 	"time"
@@ -23,6 +24,7 @@ const (
 	maxCompletionSound = 3    // 1 = bubble, 2 = glass, 3 = off; 0 (unspecified) is refused
 	maxCursorSize      = 4    // 1 = small, 2 = medium, 3 = big, 4 = off; 0 (unspecified) is refused
 	maxSidebarCovers   = 2    // 1 = the photo, 2 = a thumbnail; 0 (unspecified) is refused
+	maxLifePages       = 2    // 1 = on, 2 = off; 0 (unspecified) is never chosen, which reads as off
 	maxMascotLighting  = 2    // 1 = classic, 2 = soft (the default); 0 (unspecified) is refused
 	maxAppIcon         = 3    // 1 = plastic, 2 = realistic, 3 = standard; 0 (unspecified) is refused
 	maxWeatherMode     = 3    // 1 = off (the default), 2 = day, 3 = day and hour; 0 (unspecified) is refused
@@ -42,6 +44,9 @@ const (
 	maxPinnedGoals     = 3   // goals in the top bar (ADR 0090), mirrored by the web's PINNED_GOALS_MAX
 	maxThemeLen        = 32  // characters of a theme id (a-z, 0-9, -); the server knows no catalog
 )
+
+// LifePagesOn is LifePages switched on (pb.LifePages_LIFE_PAGES_ON).
+const LifePagesOn = 1
 
 // Settings is one member's preferences in one workspace.
 type Settings struct {
@@ -81,6 +86,11 @@ type Settings struct {
 	StrongerGrid                 bool    // the calendar's grid lines drawn clearly (client-side, display only)
 	TabNavigationOff             bool    // Tab does not move the focus around the main screen (client-side keyboard preference)
 	LifetimeOfferSeen            bool    // the Lifetime offer has shown itself once (client-side; only ever set)
+	NavHidden                    bool    // the side menu with the pages beside the calendar hidden (ADR 0097; client-side, display only)
+	Language                     string  // the interface's language ("ru", "pt-BR"), "" = the device's (ADR 0098; client-side)
+	AssistantsMoney              bool    // AI assistants may see and change the Money page (ADR 0101; read by assistants/tools, which never write it)
+	LifePages                    uint8   // the life pages beside the calendar: 0 never chosen (off), 1 on, 2 off (ADR 0111; client-side, display only)
+	AssistantsJournal            bool    // AI assistants may see and write the Journal, its moods included (ADR 0101)
 	CursorSize                   uint8   // how big a theme's own pointer shows: 1 small, 2 medium, 3 big, 4 off (client-side, display only)
 	AppIcon                      uint8   // the app icon's style: 1 plastic, 2 realistic, 3 standard (client-side, display only)
 	// The night the calendar folds into a strip (hide-the-night spec 2026-11-30; client-side, display only): minutes of
@@ -142,6 +152,9 @@ func Validate(s Settings, op planner.Op, f Facts) *planner.Error {
 	if s.MascotLighting < 1 || s.MascotLighting > maxMascotLighting {
 		return planner.Reject(planner.CodeInvalid, "mascot_lighting must be 1-%d", maxMascotLighting)
 	}
+	if s.LifePages > maxLifePages {
+		return planner.Reject(planner.CodeInvalid, "life_pages must be 0-%d", maxLifePages)
+	}
 	if s.Weather < 1 || s.Weather > maxWeatherMode {
 		return planner.Reject(planner.CodeInvalid, "weather must be 1-%d", maxWeatherMode)
 	}
@@ -153,6 +166,9 @@ func Validate(s Settings, op planner.Op, f Facts) *planner.Error {
 	}
 	if e := validateWeatherPlace(s); e != nil {
 		return e
+	}
+	if !validLanguage(s.Language) {
+		return planner.Reject(planner.CodeInvalid, "language must be a language code such as ru or pt-BR, or empty")
 	}
 	if s.PinnedGoalID != nil && *s.PinnedGoalID == uuid.Nil {
 		return planner.Reject(planner.CodeInvalid, "pinned_goal_id must be a goal id or empty")
@@ -243,6 +259,13 @@ func validTheme(id string) bool {
 	}
 	return true
 }
+
+// language is a primary subtag, optionally with a script (Hans) or a region (BR, 419): at most 8 characters.
+var language = regexp.MustCompile(`^[a-z]{2,3}(-([A-Za-z]{4}|[A-Za-z]{2}|[0-9]{3}))?$`)
+
+// validLanguage accepts "" or a language code. Any such code is valid: adding a language to the client's list needs no
+// server change.
+func validLanguage(l string) bool { return l == "" || language.MatchString(l) }
 
 // validZone accepts "" (unknown) or a zone planner.LoadZone knows: spelled as
 // the web's grammar (never "Local") and known to time.LoadLocation.

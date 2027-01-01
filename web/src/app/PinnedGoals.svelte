@@ -1,5 +1,6 @@
 <script lang="ts">
   import { flushSync, onDestroy, tick } from "svelte";
+  import { t as tr } from "../lib/core/i18n";
   import type { Commands } from "../lib/commands";
   import type { Goal } from "../lib/core/pb/todopia/sync/v1/entities_pb";
   import { liveGoal } from "../lib/model/goal";
@@ -126,7 +127,7 @@
 </script>
 
 {#if shown.length > 0 || invites || drag.active}
-  <div class="pinned" class:many={shown.length > 1} bind:this={row} role="group" aria-label="Pinned goals">
+  <div class="pinned" class:many={shown.length > 1} bind:this={row} role="group" aria-label={tr("Pinned goals")}>
     {#each shown as g (g.id)}
       <!-- The menu's and the drag's surface; its button is the control. -->
       <!-- svelte-ignore a11y_no_static_element_interactions -->
@@ -143,7 +144,7 @@
         <GoalPill {engine} {commands} goalId={g.id} />
       </span>
     {/each}
-    {#if invites}<span class="place">Pin here</span>{/if}
+    {#if invites}<span class="place">{tr("Pin here")}</span>{/if}
   </div>
 {/if}
 
@@ -153,7 +154,7 @@
     at={menu.at}
     entries={[
       { id: "goal.editDialog", args: { id: menu.id } },
-      { id: "goal.unpin", args: { id: menu.id }, label: "Unpin from top bar" },
+      { id: "goal.unpin", args: { id: menu.id }, label: tr("Unpin from top bar") },
     ]}
     onclose={() => (menu = undefined)}
   />
@@ -161,7 +162,7 @@
 
 <DragGhost {drag}>
   <div class="ghost" inert>
-    {#if own === undefined}<span class="let-go">Unpin</span>{:else}<GoalPill {engine} {commands} goalId={drag.active?.id} />{/if}
+    {#if own === undefined}<span class="let-go">{tr("Unpin")}</span>{:else}<GoalPill {engine} {commands} goalId={drag.active?.id} />{/if}
   </div>
 </DragGhost>
 

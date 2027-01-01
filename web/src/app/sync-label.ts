@@ -1,3 +1,4 @@
+import { t, tn } from "../lib/core/i18n";
 import type { SyncStatus } from "../lib/sync";
 
 /**
@@ -8,5 +9,5 @@ import type { SyncStatus } from "../lib/sync";
  */
 export function syncLabel(status: SyncStatus, pending: number): string {
   if (status !== "offline") return "";
-  return pending > 0 ? `Offline · ${pending} pending` : "Offline";
+  return pending > 0 ? `${t("Offline")} · ${tn(pending, "{n} pending", "{n} pending")}` : t("Offline");
 }

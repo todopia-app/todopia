@@ -17,6 +17,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"todopia/server/internal/platform/site"
 )
 
 // Config is the validated process configuration.
@@ -26,6 +28,9 @@ type Config struct {
 	DatabaseURL  string
 	LogLevel     slog.Level
 	PublicOrigin string
+	// ChillOrigin is the address of the second site, Chill Planner (TP_CHILL_ORIGIN, ADR 0111); "" = this server is one
+	// site, TP_PUBLIC_ORIGIN's. ChillMailFrom is its mail's From (TP_CHILL_MAIL_FROM, required with it in prod).
+	ChillOrigin, ChillMailFrom string
 
 	// MailFrom is the sender address of every email. Required in prod (except with TP_MAIL_LOG alone).
 	MailFrom string
@@ -49,6 +54,9 @@ type Config struct {
 	Unsplash Unsplash
 	// Metno is the MET Norway forecast API of the weather feature (no key).
 	Metno Metno
+	// RatesURL is where the exchange rates of the Money page come from (TP_RATES_URL, default Frankfurter's v2/rates);
+	// empty = switched off (TP_RATES_URL=off).
+	RatesURL string
 	// Umami is the self-hosted analytics the funnel events go to (funnel analytics spec §5.6);
 	// the zero value = off.
 	Umami Umami
@@ -146,6 +154,10 @@ type Billing struct {
 	// PriceYearPass (TP_PADDLE_PRICE_YEAR_PASS: the one-time year pass, ADR 0088) and LifetimeProduct
 	// (TP_PADDLE_LIFETIME_PRODUCT) are Paddle ids, required when billing is on.
 	PriceMonthly, PriceYearly, PriceYearPass, LifetimeProduct string
+	// PriceChill is the one-time price of Chill (TP_PADDLE_PRICE_CHILL, ADR 0110); "" = Chill is not sold.
+	PriceChill string
+	// Dodo is the till of Chill Planner's site (TP_DODO_*, ADR 0113); nil = that site sells nothing.
+	Dodo *Dodo
 	// TrialDays is the trial's length (TP_TRIAL_DAYS, default 14, 1–365).
 	TrialDays int
 	// APIBase overrides the environment's Paddle API base URL (TP_PADDLE_API_BASE; tests and e2e, refused in
@@ -155,9 +167,10 @@ type Billing struct {
 
 // billingShown is Billing with its secrets shown as set / unset.
 type billingShown struct {
-	Env, APIKey, WebhookSecret, ClientToken, PriceMonthly, PriceYearly, PriceYearPass, LifetimeProduct string
-	TrialDays                                                                                          int
-	APIBase                                                                                            string
+	Env, APIKey, WebhookSecret, ClientToken, PriceMonthly, PriceYearly, PriceYearPass, LifetimeProduct, PriceChill string
+	Dodo                                                                                                           *Dodo
+	TrialDays                                                                                                      int
+	APIBase                                                                                                        string
 }
 
 func (b Billing) shown() billingShown {
@@ -168,7 +181,7 @@ func (b Billing) shown() billingShown {
 		return "set"
 	}
 	return billingShown{b.Env, state(b.APIKey), state(b.WebhookSecret), b.ClientToken, b.PriceMonthly, b.PriceYearly,
-		b.PriceYearPass, b.LifetimeProduct, b.TrialDays, b.APIBase}
+		b.PriceYearPass, b.LifetimeProduct, b.PriceChill, b.Dodo, b.TrialDays, b.APIBase}
 }
 
 // Format implements fmt.Formatter for every verb: the secrets as set / unset, never their values.
@@ -196,7 +209,7 @@ func loadBilling(getenv func(string) string, prod bool) (*Billing, []error) {
 		Env:    getenv("TP_PADDLE_ENV"),
 		APIKey: getenv("TP_PADDLE_API_KEY"), WebhookSecret: getenv("TP_PADDLE_WEBHOOK_SECRET"), ClientToken: getenv("TP_PADDLE_CLIENT_TOKEN"),
 		PriceMonthly: getenv("TP_PADDLE_PRICE_MONTHLY"), PriceYearly: getenv("TP_PADDLE_PRICE_YEARLY"), PriceYearPass: getenv("TP_PADDLE_PRICE_YEAR_PASS"),
-		LifetimeProduct: getenv("TP_PADDLE_LIFETIME_PRODUCT"), TrialDays: defaultTrialDays,
+		LifetimeProduct: getenv("TP_PADDLE_LIFETIME_PRODUCT"), PriceChill: getenv("TP_PADDLE_PRICE_CHILL"), TrialDays: defaultTrialDays,
 	}
 	explicitOff := false
 	switch v := getenv("TP_BILLING"); v {
@@ -258,6 +271,86 @@ func loadBilling(getenv func(string) string, prod bool) (*Billing, []error) {
 		return nil, errs
 	}
 	return b, nil
+}
+
+// Dodo configures Dodo Payments (ADR 0113). Its formatted and JSON forms show the secrets only as set / unset.
+type Dodo struct {
+	// Mode is TP_DODO_MODE: test (the default in dev) or live (required in prod, where test cards would open real accounts).
+	Mode string
+	// APIKey (TP_DODO_API_KEY) and WebhookSecret (TP_DODO_WEBHOOK_SECRET) are secrets.
+	APIKey, WebhookSecret string
+	// ProductChill and ProductYear are one-time products at their prices, ProductFull the "pay what you want" one whose
+	// price each checkout sets (TP_DODO_PRODUCT_CHILL, _YEAR, _FULL).
+	ProductChill, ProductYear, ProductFull string
+	// APIBase overrides the mode's API (TP_DODO_API_BASE; tests and e2e, refused in prod).
+	APIBase string
+}
+
+func (d Dodo) shown() map[string]string {
+	state := func(v string) string {
+		if v == "" {
+			return "unset"
+		}
+		return "set"
+	}
+	return map[string]string{"Mode": d.Mode, "APIKey": state(d.APIKey), "WebhookSecret": state(d.WebhookSecret), "ProductChill": d.ProductChill,
+		"ProductYear": d.ProductYear, "ProductFull": d.ProductFull, "APIBase": d.APIBase}
+}
+
+// Format implements fmt.Formatter for every verb: the secrets as set / unset, never their values.
+func (d Dodo) Format(f fmt.State, _ rune) { _, _ = fmt.Fprint(f, d.shown()) }
+
+// MarshalJSON keeps the secrets out of JSON.
+func (d Dodo) MarshalJSON() ([]byte, error) { return json.Marshal(d.shown()) }
+
+// loadDodo reads TP_DODO_*: all five of the key, the webhook's secret and the products, or none (nil). Live is said by name
+// and never with a test key, nor test with a live one.
+func loadDodo(getenv func(string) string, prod bool) (*Dodo, []error) {
+	d := &Dodo{Mode: getenv("TP_DODO_MODE"), APIKey: getenv("TP_DODO_API_KEY"), WebhookSecret: getenv("TP_DODO_WEBHOOK_SECRET"),
+		ProductChill: getenv("TP_DODO_PRODUCT_CHILL"), ProductYear: getenv("TP_DODO_PRODUCT_YEAR"), ProductFull: getenv("TP_DODO_PRODUCT_FULL")}
+	switch countSet(d.APIKey, d.WebhookSecret, d.ProductChill, d.ProductYear, d.ProductFull) {
+	case 0:
+		if d.Mode != "" {
+			return nil, []error{errors.New("TP_DODO_MODE: unset it, or set TP_DODO_API_KEY and the rest of TP_DODO_*")}
+		}
+		return nil, nil
+	case 5:
+	default:
+		return nil, []error{errors.New("TP_DODO_API_KEY, TP_DODO_WEBHOOK_SECRET, TP_DODO_PRODUCT_CHILL, TP_DODO_PRODUCT_YEAR and TP_DODO_PRODUCT_FULL: set all five or none")}
+	}
+	var errs []error
+	switch {
+	case d.Mode == "" && prod:
+		errs = append(errs, errors.New("TP_DODO_MODE is required when TP_ENV=prod and Dodo is on (live)"))
+	case d.Mode == "":
+		d.Mode = "test"
+	case d.Mode != "test" && d.Mode != "live":
+		errs = append(errs, errors.New("TP_DODO_MODE: must be test or live"))
+	case d.Mode == "test" && prod:
+		errs = append(errs, errors.New("TP_DODO_MODE must be live when TP_ENV=prod (test cards would open real accounts)"))
+	}
+	if other := map[string]string{"live": "dodo_test_", "test": "dodo_live_"}[d.Mode]; other != "" && strings.HasPrefix(d.APIKey, other) {
+		errs = append(errs, fmt.Errorf("TP_DODO_API_KEY belongs to the other mode than TP_DODO_MODE=%s", d.Mode))
+	}
+	if secret, err := base64.StdEncoding.DecodeString(strings.TrimPrefix(d.WebhookSecret, "whsec_")); err != nil || len(secret) == 0 {
+		errs = append(errs, errors.New("TP_DODO_WEBHOOK_SECRET: must be whsec_ followed by base64, as Dodo shows it"))
+	}
+	if d.ProductChill == d.ProductYear || d.ProductYear == d.ProductFull || d.ProductChill == d.ProductFull {
+		errs = append(errs, errors.New("TP_DODO_PRODUCT_CHILL, _YEAR and _FULL: must be three products"))
+	}
+	if raw := getenv("TP_DODO_API_BASE"); raw != "" {
+		if prod {
+			errs = append(errs, errors.New("TP_DODO_API_BASE is not allowed when TP_ENV=prod"))
+		} else if base, err := apiBase("TP_DODO_API_BASE", raw, false); err != nil {
+			errs = append(errs, err)
+		} else {
+			d.APIBase = base
+		}
+	}
+	if len(errs) > 0 {
+		return nil, errs
+	}
+	return d, nil
 }
 
 // loadLifecycleMail reads TP_MAIL_PERSONAL_FROM, TP_MAIL_REPLY_TO, TP_MAIL_UNSUBSCRIBE_KEY, the daily caps
@@ -440,6 +533,49 @@ func (s SMTP) MarshalJSON() ([]byte, error) {
 // SMTPOn reports whether the SMTP sender is configured (TP_SMTP_HOST set).
 func (c Config) SMTPOn() bool { return c.SMTP.Host != "" }
 
+// Sites are the sites this server answers as: TP_PUBLIC_ORIGIN's first, then Chill Planner when it is configured.
+func (c Config) Sites() []site.Site {
+	sites := []site.Site{site.NewTodopia(c.PublicOrigin)}
+	if c.ChillOrigin != "" {
+		sites = append(sites, site.NewChill(c.ChillOrigin, c.ChillMailFrom))
+	}
+	return sites
+}
+
+// loadChillSite reads TP_CHILL_ORIGIN and TP_CHILL_MAIL_FROM: an origin of its own host, of TP_PUBLIC_ORIGIN's scheme (one
+// rule for the cookies of every site), and a sender, without which its codes would come from todopia.
+func loadChillSite(cfg *Config, getenv func(string) string) []error {
+	cfg.ChillOrigin, cfg.ChillMailFrom = getenv("TP_CHILL_ORIGIN"), getenv("TP_CHILL_MAIL_FROM")
+	if cfg.ChillOrigin == "" {
+		if cfg.ChillMailFrom != "" {
+			return []error{errors.New("TP_CHILL_ORIGIN is required when TP_CHILL_MAIL_FROM is set")}
+		}
+		return nil
+	}
+	var errs []error
+	sites := cfg.Sites()
+	first, second := sites[0], sites[1]
+	switch {
+	case !validOrigin(cfg.ChillOrigin) || !validOrigin(cfg.PublicOrigin):
+		errs = append(errs, errors.New("TP_CHILL_ORIGIN: it and TP_PUBLIC_ORIGIN must be origins (scheme://host[:port], nothing after it)"))
+	case strings.HasPrefix(cfg.ChillOrigin, "https://") != strings.HasPrefix(cfg.PublicOrigin, "https://"):
+		errs = append(errs, errors.New("TP_CHILL_ORIGIN: must have TP_PUBLIC_ORIGIN's scheme"))
+	case first.Host() == second.Host():
+		errs = append(errs, errors.New("TP_CHILL_ORIGIN: must be another host than TP_PUBLIC_ORIGIN's"))
+	case cfg.Env == "prod" && !strings.HasPrefix(cfg.ChillOrigin, "https://"):
+		errs = append(errs, errors.New("TP_CHILL_ORIGIN: must be https when TP_ENV=prod"))
+	}
+	if cfg.ChillMailFrom == "" {
+		if cfg.Env == "prod" {
+			errs = append(errs, errors.New("TP_CHILL_MAIL_FROM is required with TP_CHILL_ORIGIN when TP_ENV=prod"))
+		}
+		cfg.ChillMailFrom = "Chill Planner <noreply@localhost>"
+	} else if _, err := mail.ParseAddress(cfg.ChillMailFrom); err != nil {
+		errs = append(errs, errors.New("TP_CHILL_MAIL_FROM: must be an e-mail address, optionally with a name (Name <local@domain>)"))
+	}
+	return errs
+}
+
 // SecureCookies reports whether session cookies are marked Secure: when the public origin is https.
 // Production is https; a self-host on http://localhost (browsers still store Secure cookies there)
 // or a LAN address is not, and a Secure cookie would never come back over plain http.
@@ -534,6 +670,9 @@ type Metno struct {
 	BaseURL string
 }
 
+// defaultRatesURL is Frankfurter's daily rates of central banks (MIT, no key).
+const defaultRatesURL = "https://api.frankfurter.dev/v2/rates"
+
 // defaultMetnoBase is MET's production API.
 const defaultMetnoBase = "https://api.met.no/weatherapi"
 
@@ -613,6 +752,7 @@ func Load(getenv func(string) string) (Config, error) {
 			errs = append(errs, errors.New("TP_MAIL_FROM is required when TP_ENV=prod"))
 		}
 	}
+	errs = append(errs, loadChillSite(&cfg, getenv)...)
 	cfg.MailFrom = get("TP_MAIL_FROM", "todopia <noreply@localhost>")
 	errs = append(errs, pushErrors(cfg)...)
 	var blobErrs []error
@@ -659,6 +799,14 @@ func Load(getenv func(string) string) (Config, error) {
 		cfg.Unsplash.APIBase = base
 	}
 
+	if raw := get("TP_RATES_URL", defaultRatesURL); raw != "off" {
+		if u, err := apiBase("TP_RATES_URL", raw, cfg.Env == "prod"); err != nil {
+			errs = append(errs, err)
+		} else {
+			cfg.RatesURL = u
+		}
+	}
+
 	if base, err := metnoBase(get("TP_METNO_BASE_URL", defaultMetnoBase), cfg.Env == "prod"); err != nil {
 		errs = append(errs, err)
 	} else {
@@ -682,10 +830,19 @@ func Load(getenv func(string) string) (Config, error) {
 	var billErrs []error
 	cfg.Billing, billErrs = loadBilling(getenv, cfg.Env == "prod")
 	errs = append(errs, billErrs...)
+	dodo, dodoErrs := loadDodo(getenv, cfg.Env == "prod")
+	errs = append(errs, dodoErrs...)
+	switch {
+	case dodo == nil:
+	case cfg.Billing != nil:
+		cfg.Billing.Dodo = dodo
+	case len(billErrs) == 0:
+		errs = append(errs, errors.New("TP_DODO_*: billing is off; it needs the TP_PADDLE_* settings (or unset TP_DODO_*)"))
+	}
 	errs = append(errs, loadLifecycleMail(&cfg, getenv)...)
 
 	var devErrs []error
-	cfg.DevAccount, devErrs = loadDevAccount(getenv, cfg.Env == "prod", cfg.PublicOrigin)
+	cfg.DevAccount, devErrs = loadDevAccount(getenv, cfg.Env == "prod", cfg.Sites())
 	errs = append(errs, devErrs...)
 
 	cfg.NativeRedirect = getenv("TP_NATIVE_REDIRECT_URI")
@@ -739,13 +896,18 @@ func unsplashBase(raw string, prod bool) (string, error) {
 // metnoBase validates TP_METNO_BASE_URL: an absolute http(s) URL with a host, an optional path
 // prefix, and no query, fragment or userinfo; https when prod. It returns it without a trailing "/".
 func metnoBase(raw string, prod bool) (string, error) {
+	return apiBase("TP_METNO_BASE_URL", raw, prod)
+}
+
+// apiBase validates the address of another service's API in the variable key, as metnoBase says.
+func apiBase(key, raw string, prod bool) (string, error) {
 	u, err := url.Parse(raw)
 	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" || u.User != nil ||
 		u.Opaque != "" || u.RawQuery != "" || u.ForceQuery || strings.Contains(raw, "#") {
-		return "", errors.New("TP_METNO_BASE_URL: must be an absolute http(s) URL without a query, fragment or userinfo")
+		return "", errors.New(key + ": must be an absolute http(s) URL without a query, fragment or userinfo")
 	}
 	if prod && u.Scheme != "https" {
-		return "", errors.New("TP_METNO_BASE_URL: must be https when TP_ENV=prod")
+		return "", errors.New(key + ": must be https when TP_ENV=prod")
 	}
 	return strings.TrimRight(u.Scheme+"://"+u.Host+u.EscapedPath(), "/"), nil
 }
@@ -934,7 +1096,9 @@ func loadBlob(cfg Config, getenv func(string) string) (*Blob, []error) {
 			b.CORSOrigins = append(b.CORSOrigins, o)
 		}
 	} else {
-		b.CORSOrigins = []string{cfg.PublicOrigin}
+		for _, s := range cfg.Sites() {
+			b.CORSOrigins = append(b.CORSOrigins, s.Origin)
+		}
 		if cfg.Env == "dev" {
 			for _, o := range devCORSOrigins {
 				if o != cfg.PublicOrigin {

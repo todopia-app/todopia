@@ -57,7 +57,7 @@ enum Masks {
         "id", "workspace_id", "list_id", "parent_task_id", "title", "description_md", "status", "priority",
         "sort_key", "completed_at", "schedule_kind", "start_date", "end_date", "start_at", "end_at", "tz",
         "created_at", "updated_at", "deleted_at", "trash_batch_id", "rrule", "repeat_mode", "exdates",
-        "reminders", "cover", "header_sort_key", "goal_id", "goal_sort_key",
+        "reminders", "cover", "header_sort_key", "goal_id", "goal_sort_key", "pinned",
     ]
 
     private static func task(_ c: inout PbTask, _ p: PbTask, _ path: String) {
@@ -90,6 +90,7 @@ enum Masks {
         case "header_sort_key": c.headerSortKey = p.headerSortKey
         case "goal_id": c.goalID = p.goalID
         case "goal_sort_key": c.goalSortKey = p.goalSortKey
+        case "pinned": c.pinned = p.pinned
         default: break
         }
     }
@@ -122,7 +123,8 @@ enum Masks {
         "mascot_lighting", "night_hidden", "night_start_min", "night_end_min", "weather", "weather_place",
         "weather_lat", "weather_lon", "temperature_unit", "onboarding_pending", "done_keeps_date",
         "delete_needs_mod", "weekly_report_off", "pinned_goal_id", "stronger_grid", "pinned_goal_ids",
-        "tab_navigation_off", "lifetime_offer_seen",
+        "tab_navigation_off", "lifetime_offer_seen", "nav_hidden", "language", "assistants_money", "assistants_journal",
+        "life_pages",
     ]
 
     private static func settings(_ c: inout PbUserSettings, _ p: PbUserSettings, _ path: String) {
@@ -174,6 +176,11 @@ enum Masks {
         case "pinned_goal_ids": c.pinnedGoalIds = p.pinnedGoalIds
         case "tab_navigation_off": c.tabNavigationOff = p.tabNavigationOff
         case "lifetime_offer_seen": c.lifetimeOfferSeen = p.lifetimeOfferSeen
+        case "nav_hidden": c.navHidden = p.navHidden
+        case "language": c.language = p.language
+        case "assistants_money": c.assistantsMoney = p.assistantsMoney
+        case "assistants_journal": c.assistantsJournal = p.assistantsJournal
+        case "life_pages": c.lifePages = p.lifePages
         default: break
         }
     }

@@ -44,7 +44,7 @@ func TestIdentityQueries(t *testing.T) {
 	qs := q.New(pool)
 	id := pgUUID(uid)
 
-	u, err := qs.CreateUserWithPassword(ctx, q.CreateUserWithPasswordParams{
+	u, err := qs.CreateUserWithPassword(ctx, q.CreateUserWithPasswordParams{Site: "todopia",
 		ID: id, Email: "U@x.io", PasswordHash: pgtype.Text{String: "h1", Valid: true},
 	})
 	if err != nil || u.PasswordHash.String != "h1" {

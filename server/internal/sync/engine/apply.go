@@ -76,6 +76,14 @@ func HasAccess(ent q.Entitlement, found bool, now time.Time) bool {
 	return !found || !ent.AccessUntil.Valid || ent.AccessUntil.Time.After(now)
 }
 
+// HasFull reports whether a workspace has the full version (ADR 0110): access, and no full_until that has passed — an
+// account that owns Chill keeps its access after its trial, year or subscription ends, without external calendars, AI
+// assistants and imports. It is the one Go definition: api/billingapi's gate calls it, and the calendar jobs' SQL
+// predicate (`access_until <= @now OR full_until <= @now`) says the opposite of the same.
+func HasFull(ent q.Entitlement, found bool, now time.Time) bool {
+	return HasAccess(ent, found, now) && (!ent.FullUntil.Valid || ent.FullUntil.Time.After(now))
+}
+
 // Apply applies a push of at most 100 mutations in one transaction, serialized
 // per workspace, and returns one result per mutation (spec §4.3). A rejected
 // mutation does not abort the push; an infrastructure error rolls everything
@@ -86,13 +94,31 @@ func HasAccess(ent q.Entitlement, found bool, now time.Time) bool {
 // (billing spec §5.3, ADR 0064). A workspace deleted while the push waited for its lock
 // is ErrWorkspaceNotFound. Changes are published only after COMMIT.
 func (e *Engine) Apply(ctx context.Context, ws, user uuid.UUID, muts []*pb.Mutation) ([]*pb.MutationResult, error) {
+	if len(muts) == 0 {
+		return []*pb.MutationResult{}, nil
+	}
+	return e.apply(ctx, ws, user, muts, nil)
+}
+
+// Build makes a push's mutations inside it: qs reads in its transaction, after the workspace lock, so nothing another
+// device writes can come between what is read and what is written.
+type Build func(ctx context.Context, qs *q.Queries) ([]*pb.Mutation, error)
+
+// ApplyFn is Apply for mutations that are made from what is stored (ADR 0101: a life record is one document, and one
+// changed from an older copy would drop what a phone wrote meanwhile). build runs once, after the workspace lock; its
+// error rolls the push back and is returned as it is. Everything else is Apply's: the gate, validation, the hooks, the
+// log, one result per mutation built. build must not wait on anything but the database, for the workspace is locked; its
+// mutations carry new client_mut_ids, which are not looked up. None built: nothing is written.
+func (e *Engine) ApplyFn(ctx context.Context, ws, user uuid.UUID, build Build) ([]*pb.MutationResult, error) {
+	return e.apply(ctx, ws, user, nil, build)
+}
+
+// apply is Apply of muts or, with build, ApplyFn.
+func (e *Engine) apply(ctx context.Context, ws, user uuid.UUID, muts []*pb.Mutation, build Build) ([]*pb.MutationResult, error) {
 	if len(muts) > MaxMutations {
 		return nil, ErrTooManyMutations
 	}
 	results := make([]*pb.MutationResult, len(muts))
-	if len(muts) == 0 {
-		return results, nil
-	}
 	// Membership is checked once, before the transaction. This is a deliberate
 	// TOCTOU window: members are never removed in M1a; when sharing arrives, move
 	// the check inside the transaction (after LockWorkspace).
@@ -101,6 +127,9 @@ func (e *Engine) Apply(ctx context.Context, ws, user uuid.UUID, muts []*pb.Mutat
 		return nil, err
 	}
 	if !member {
+		if build != nil {
+			return nil, ErrWorkspaceNotFound
+		}
 		for i, m := range muts {
 			results[i] = rejectResult(m.GetClientMutId(), pb.RejectCode_REJECT_CODE_FORBIDDEN, "not a member of this workspace")
 		}
@@ -183,6 +212,13 @@ func (e *Engine) Apply(ctx context.Context, ws, user uuid.UUID, muts []*pb.Mutat
 			if err != nil {
 				return fmt.Errorf("lock workspace: %w", err)
 			}
+			if build != nil {
+				ent, err = qs.GetEntitlementByWorkspace(ctx, wsID)
+				if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+					return fmt.Errorf("get entitlement: %w", err)
+				}
+				entFound = err == nil
+			}
 		}
 		applied := make(map[uuid.UUID]q.AppliedMutation, len(existing)+len(validCMIDs))
 		for _, a := range existing {
@@ -194,6 +230,15 @@ func (e *Engine) Apply(ctx context.Context, ws, user uuid.UUID, muts []*pb.Mutat
 		// the push's clock outside Validate (reference flips, the blob deletion outbox) read them
 		// from the context.
 		actx := entity.WithNow(entity.WithActor(ctx, user), p.now)
+		if build != nil {
+			if muts, err = build(actx, qs); err != nil {
+				return err
+			}
+			if len(muts) > MaxMutations {
+				return ErrTooManyMutations
+			}
+			results = make([]*pb.MutationResult, len(muts))
+		}
 		for i, m := range muts {
 			if results[i], err = p.mutation(actx, m, i == len(muts)-1); err != nil {
 				return err
@@ -978,6 +1023,8 @@ func patchOf(m *pb.Mutation) (proto.Message, bool) {
 		return p.Goal, m.Entity == pb.EntityKind_ENTITY_KIND_GOAL
 	case *pb.Mutation_GoalCheckin:
 		return p.GoalCheckin, m.Entity == pb.EntityKind_ENTITY_KIND_GOAL_CHECKIN
+	case *pb.Mutation_LifeRecord:
+		return p.LifeRecord, m.Entity == pb.EntityKind_ENTITY_KIND_LIFE_RECORD
 	}
 	r := m.ProtoReflect()
 	od := r.Descriptor().Oneofs().ByName("patch")

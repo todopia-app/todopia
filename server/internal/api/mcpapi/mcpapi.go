@@ -6,12 +6,14 @@
 package mcpapi
 
 import (
+	"context"
 	"encoding/json"
 	"log/slog"
 	"net/http"
 	"strconv"
 	"time"
 
+	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
@@ -19,7 +21,9 @@ import (
 	"todopia/server/internal/assistants/actions"
 	"todopia/server/internal/identity/grant"
 	"todopia/server/internal/identity/session"
+	pb "todopia/server/internal/platform/pb/todopia/sync/v1"
 	"todopia/server/internal/platform/ratelimit"
+	"todopia/server/internal/sync/engine"
 )
 
 // Deps are the collaborators of the assistants' routes.
@@ -29,6 +33,8 @@ type Deps struct {
 	// Origin is TP_PUBLIC_ORIGIN: the issuer, the base of the resource (Origin + "/mcp") and of every endpoint, and
 	// the only Origin the consent POST accepts.
 	Origin string
+	// Name is the planner's on this site, in the documents and pages here; "" = todopia.
+	Name string
 	// DB reads the person's personal workspace at Allow.
 	DB *pgxpool.Pool
 	// Limits holds the per-address buckets; nil disables them.
@@ -39,11 +45,18 @@ type Deps struct {
 	// Tools is the assistants' tool server (assistants/tools.NewServer), served at /mcp by MCP; api/router mounts
 	// /mcp when it is set.
 	Tools *mcp.Server
-	// Engine applies Settings' undo as the person; the undo route is mounted only when it is set.
-	Engine actions.Applier
+	// Engine applies what the person decides here as the person: Settings' undo (its route is mounted only when it is
+	// set) and the consent page's Money and Journal.
+	Engine Engine
 	// Activation records the funnel goal of an account's first connected assistant after a successful
 	// authorization_code exchange; nil records nothing.
 	Activation Activation
+}
+
+// Engine is the sync engine's two ways to push as the person.
+type Engine interface {
+	actions.Applier
+	ApplyFn(ctx context.Context, ws, user uuid.UUID, build engine.Build) ([]*pb.MutationResult, error)
 }
 
 // Per-address limits, keyed by authapi.LimitKey(authapi.ClientIP(r)) (an IPv6 address by its /64). An authorization
@@ -83,7 +96,7 @@ func Register(mux *http.ServeMux, d Deps) {
 	}
 	mux.Handle("GET /.well-known/oauth-authorization-server", public(a.serveAuthorizationServer))
 	mux.Handle("OPTIONS /.well-known/oauth-authorization-server", noStore(preflight("GET")))
-	mux.Handle("GET /oauth/authorize", noStore(a.byAddress(authorizeRule, a.authorize, tooManyPage)))
+	mux.Handle("GET /oauth/authorize", noStore(a.byAddress(authorizeRule, a.authorize, a.tooManyPage)))
 	mux.Handle("POST /oauth/token", public(a.token))
 	mux.Handle("OPTIONS /oauth/token", noStore(preflight("POST")))
 	mux.Handle("POST /oauth/register", public(a.byAddress(registerRule, a.register, tooMany)))

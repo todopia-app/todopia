@@ -1,5 +1,6 @@
 <script lang="ts">
   import { tick } from "svelte";
+  import { t as tr } from "../core/i18n";
   import type { Commands } from "../commands";
   import { hueOf } from "../model/list";
   import { cleanTagName, findTagByName, liveTags, liveTagsOf } from "../model/tag";
@@ -42,8 +43,8 @@
   const listId = $props.id();
 
   const error = $derived.by(() => {
-    if (/[\s\u0085]/u.test(query)) return "Tags cannot contain spaces";
-    if (query !== "" && cleanTagName(query) === null) return "A tag name is at most 64 characters";
+    if (/[\s\u0085]/u.test(query)) return tr("Tags cannot contain spaces");
+    if (query !== "" && cleanTagName(query) === null) return tr("A tag name is at most 64 characters");
     return null;
   });
 
@@ -57,7 +58,7 @@
     const out: Option[] = [...exact, ...matches.filter((t) => !exact.includes(t))].map((t) => ({ key: t.id, label: t.name, tag: t }));
     const name = cleanTagName(query);
     if (name !== null && findTagByName(engine, name) === undefined) {
-      out.push({ key: "create", label: `Create tag "${name}"`, name });
+      out.push({ key: "create", label: tr("Create tag \"{name}\"", { name }), name });
     }
     return out;
   });
@@ -141,7 +142,7 @@
 {#each tags as t, i (t.id)}
   <span class="chip" style:--hue-ink="var(--pop-{hueOf(t.color)}-ink)" style:--hue-surface="var(--pop-{hueOf(t.color)}-surface)">
     <span class="name">{t.name}</span>
-    <button bind:this={removeButtons[t.id]} type="button" class="remove" aria-label={`Remove tag ${t.name}`} onclick={() => removeAt(i, t.id)}>
+    <button bind:this={removeButtons[t.id]} type="button" class="remove" aria-label={tr("Remove tag {name}", { name: t.name })} onclick={() => removeAt(i, t.id)}>
       <Icon name="x" size={16} />
     </button>
   </span>
@@ -153,7 +154,7 @@
       bind:value={query}
       class="input"
       role="combobox"
-      aria-label="Add tag"
+      aria-label={tr("Add tag")}
       aria-autocomplete="list"
       aria-expanded={options.length > 0}
       aria-controls={listId}
@@ -162,14 +163,14 @@
       aria-describedby={error !== null ? `${listId}-error` : undefined}
       autocomplete="off"
       spellcheck="false"
-      placeholder="Tag"
+      placeholder={tr("Tag")}
       onkeydown={onKeydown}
     />
     {#if error !== null}
       <span id="{listId}-error" class="error" role="alert">{error}</span>
     {/if}
     {#if options.length > 0}
-      <ul bind:this={list} id={listId} class="options" role="listbox" aria-label="Tags">
+      <ul bind:this={list} id={listId} class="options" role="listbox" aria-label={tr("Tags")}>
         {#each options as o (o.key)}
           <!-- Focus stays in the field and the keyboard works through it (aria-activedescendant); an option only takes the pointer. -->
           <!-- svelte-ignore a11y_click_events_have_key_events -->
@@ -191,7 +192,7 @@
     {/if}
   </span>
 {:else}
-  <button bind:this={addButton} type="button" class="add" aria-label="Add tag" title="Add tag" onclick={show}>
+  <button bind:this={addButton} type="button" class="add" aria-label={tr("Add tag")} title={tr("Add tag")} onclick={show}>
     <Icon paths={TAG} size={15} />
   </button>
 {/if}

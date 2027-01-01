@@ -1,10 +1,10 @@
 import type { Snapshot } from "../../../lib/core/pb/todopia/sync/v1/sync_pb";
-import { isApplePlatform } from "../../../lib/commands/keymap";
 import type { AttachmentsEnv } from "../../../lib/model/attachments.svelte";
 import type { SyncEngine } from "../../../lib/sync";
+import { conduct } from "./conduct";
 import photos from "./photos.json";
 import { PICTURE_URL, SCENES, type Scene } from "./scenes";
-import { createStage, named, Stopped } from "./stage";
+import { named, Stopped } from "./stage";
 
 // The scenes of the landing's Features (owner 2026-12-19): `/app/demo#scene=<id>` is the live demo with a seed of its own,
 // which plays one feature in the real app and gives itself to the visitor on a press. The landing frames it and talks to it
@@ -72,7 +72,6 @@ export function openScene(id: string): DemoScene | undefined {
     const url = new URL(input instanceof Request ? input.url : input, location.href);
     return url.origin === location.origin && url.pathname.startsWith("/api/") ? answer(url, scene, !stop.signal.aborted) : network(input, init);
   };
-  const tell = (message: object) => parent.postMessage({ scene: id, ...message }, location.origin);
 
   return {
     from: scene.from,
@@ -81,78 +80,36 @@ export function openScene(id: string): DemoScene | undefined {
     shell: { offers: scene.offers ?? [], attachments: pictures, pages: scene.imports !== undefined },
     seed: (snapshot) => scene.seed?.(snapshot),
     begin(engine) {
-      const apple = isApplePlatform();
-      const stage = createStage({ signal: stop.signal, apple, onlook: (x) => tell({ look: x }), onzoom: (zoom) => tell({ zoom }), onstep: (step) => tell({ step }), onclosing: () => tell({ closing: true }), still: scene.hands !== undefined });
-      const hands = scene.hands?.(stage, engine);
-      let playing = false;
       // One request after another: a new one waits for the last to be taken back.
       let asked = Promise.resolve();
-      const ask = (id: string | null) => {
-        // From now on the visitor's pointer and keys pass over it, as over any scene, until a press takes it.
-        playing = true;
+      const ask = (to: string | null) => {
+        show.begun();
         asked = asked
           .then(() => hands!)
           .then(async (h) => {
             await h.undo();
-            if (id) await h.ask(id, (did) => tell({ asked: id, did }));
+            if (to) await h.ask(to, (did) => show.tell({ asked: to, did }));
           })
-          .then(() => tell({ asked: id, done: true }))
+          .then(() => show.tell({ asked: to, done: true }))
           .catch((err: unknown) => {
             if (!(err instanceof Stopped)) throw err;
           });
       };
-      // `stage.css`: what the app looks like only while it is the scene's.
-      document.documentElement.dataset.scene = id;
-      stop.signal.addEventListener("abort", () => {
-        stage.strike();
-        delete document.documentElement.dataset.scene;
+      const show = conduct(id, stop, {
+        still: scene.hands !== undefined,
+        play: scene.play && ((stage, mod) => scene.play!(stage, mod, engine)),
+        // A scene opens on the lists on a phone; one of the calendar alone, on the calendar.
+        ready: async (stage) => {
+          if (scene.days && matchMedia("(max-width: 767px)").matches) (await stage.see(() => named("button, [role=tab], [role=radio]", "Calendar"))).click();
+          await stage.see(() => document.querySelector('[aria-label="Calendar"]'));
+          await scene.ready?.(stage);
+          await covers();
+        },
+        heard: (data) => {
+          if (hands && typeof data === "object" && data !== null && "ask" in data) ask(data.ask as string | null);
+        },
       });
-      window.addEventListener("message", (e) => {
-        if (e.origin !== location.origin || e.source !== parent) return;
-        if (e.data === "stop") stop.abort();
-        if (hands && typeof e.data === "object" && e.data !== null && "ask" in e.data) ask(e.data.ask as string | null);
-        if (e.data !== "play" || playing || !scene.play) return;
-        playing = true;
-        scene.play(stage, apple ? "⌘" : "Ctrl", engine).then(
-          () => tell({ done: true }),
-          (err: unknown) => {
-            if (err instanceof Stopped) return;
-            console.error(err);
-            tell({ done: true });
-          },
-        );
-      });
-      // A key of the visitor's own while the scene has the focus is the page's.
-      const key = (e: KeyboardEvent) => {
-        if (!e.isTrusted || !playing || stop.signal.aborted) return;
-        e.preventDefault();
-        e.stopImmediatePropagation();
-        tell({ key: e.key });
-      };
-      window.addEventListener("keydown", key, { capture: true });
-      // Nobody asked a scene for a sound (the browser would allow it after a click on a tab): there is no Web Audio until a
-      // press takes the app, and the app is silent without it.
-      const { AudioContext } = window;
-      Object.assign(window, { AudioContext: undefined });
-      stop.signal.addEventListener("abort", () => Object.assign(window, { AudioContext }));
-      // The landing writes "Click to try" beside the visitor's pointer.
-      window.addEventListener("mousemove", (e) => e.isTrusted && !stop.signal.aborted && tell({ hand: [e.clientX, e.clientY] }), { capture: true });
-      // The visitor's pointer passes over a scene without a trace; a press takes the app, and works.
-      for (const type of ["pointermove", "pointerover", "pointerout", "pointerenter", "pointerleave", "mousemove", "mouseover", "mouseout", "mouseenter", "mouseleave"]) {
-        window.addEventListener(type, (e) => e.isTrusted && playing && !stop.signal.aborted && e.stopImmediatePropagation(), { capture: true });
-      }
-      // A press of the visitor's own: the app is theirs.
-      window.addEventListener("pointerdown", (e) => e.isTrusted && stop.abort(), { capture: true });
-      // A scene opens on the lists on a phone; one of the calendar alone, on the calendar.
-      const opened = scene.days && matchMedia("(max-width: 767px)").matches ? stage.see(() => named("button, [role=tab], [role=radio]", "Calendar")).then((e) => e.click()) : Promise.resolve();
-      opened
-        .then(() => stage.see(() => document.querySelector('[aria-label="Calendar"]')))
-        .then(() => scene.ready?.(stage))
-        .then(covers)
-        .then(() => tell({ ready: true }))
-        .catch((err: unknown) => {
-          if (!(err instanceof Stopped)) throw err;
-        });
+      const hands = scene.hands?.(show.stage, engine);
     },
   };
 }

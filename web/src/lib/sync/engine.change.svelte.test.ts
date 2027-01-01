@@ -27,6 +27,7 @@ const batch = (over: Partial<Record<keyof ChangeBatch, string[]>> = {}): ChangeB
   tag: [],
   goal: [],
   goal_checkin: [],
+  life_record: [],
   task_tag: [],
   attachment: [],
   user_settings: [],

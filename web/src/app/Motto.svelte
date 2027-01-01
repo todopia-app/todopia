@@ -1,6 +1,7 @@
 <script lang="ts" module>
+  import { t } from "../lib/core/i18n";
   /** The line's tooltip: only what a click does (owner 2026-12-22). */
-  export const MOTTO_TIP = "Click to edit";
+  export const MOTTO_TIP = t("Click to edit");
 </script>
 
 <script lang="ts">
@@ -63,15 +64,15 @@
   <!-- The draft as the line it will become, unseen, gives the input its width: it grows and shrinks with every key, and
        neither opening nor saving moves the words (owner 2026-12-22). -->
   <div class="wrap">
-    <span class="motto line sizer" aria-hidden="true">{draft || "Keep in mind…"}</span>
+    <span class="motto line sizer" aria-hidden="true">{draft || t("Keep in mind…")}</span>
     <input
       bind:this={input}
       bind:value={draft}
       class="motto field"
       type="text"
-      aria-label="Motto"
+      aria-label={t("Motto")}
       maxlength={MOTTO_MAX}
-      placeholder="Keep in mind…"
+      placeholder={t("Keep in mind…")}
       spellcheck="false"
       autocomplete="off"
       {onkeydown}
@@ -86,13 +87,13 @@
       bind:this={line}
       type="button"
       class="motto line"
-      aria-label="Motto"
+      aria-label={t("Motto")}
       data-tip={MOTTO_TIP}
       data-empty={text === "" || undefined}
       data-cut={(text === "" && cut) || undefined}
       onclick={() => void edit()}
     >
-      {text || "Keep in mind…"}
+      {text || t("Keep in mind…")}
     </button>
   </div>
 {/if}

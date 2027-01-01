@@ -63,7 +63,7 @@ func TaskToPB(r q.Task) (*pb.Task, error) {
 		DeletedAt: pbTSpg(r.DeletedAt), TrashBatchId: pbUUIDpg(r.TrashBatchID),
 		Rrule: r.Rrule, RepeatMode: repeatModeToPB(task.RepeatMode(r.RepeatMode)),
 		Exdates: exdates, HeaderSortKey: r.HeaderSortKey,
-		Reminders: remindersToPB(rs), Cover: coverToPB(cover), GoalId: pbUUIDpg(r.GoalID), GoalSortKey: r.GoalSortKey,
+		Reminders: remindersToPB(rs), Cover: coverToPB(cover), GoalId: pbUUIDpg(r.GoalID), GoalSortKey: r.GoalSortKey, Pinned: r.Pinned,
 	}, nil
 }
 
@@ -84,6 +84,9 @@ func GoalToPB(r q.Goal) *pb.Goal { return ToPBGoal(goalFromDB(r)) }
 // GoalCheckinToPB converts a stored check-in row to its protocol message (bootstrap), through the domain value as
 // GoalToPB.
 func GoalCheckinToPB(r q.GoalCheckin) *pb.GoalCheckin { return ToPBGoalCheckin(goalCheckinFromDB(r)) }
+
+// LifeRecordToPB converts a stored life record to its protocol message (bootstrap).
+func LifeRecordToPB(r q.LifeRecord) *pb.LifeRecord { return ToPBLifeRecord(lifeRecordFromDB(r)) }
 
 // TaskTagToPB converts a stored link row to its protocol message (bootstrap, archive).
 func TaskTagToPB(r q.TaskTag) *pb.TaskTag {

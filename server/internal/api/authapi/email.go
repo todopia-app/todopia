@@ -84,6 +84,35 @@ func (a *api) signIn(w http.ResponseWriter, r *http.Request) {
 	a.signedIn(w, r, res)
 }
 
+// requestCode mails a sign-in code (ADR 0111); 202 whether or not the address has an account.
+func (a *api) requestCode(w http.ResponseWriter, r *http.Request) {
+	var b struct {
+		Email string `json:"email"`
+	}
+	if !decode(w, r, &b) {
+		return
+	}
+	if err := a.d.Account.RequestCode(r.Context(), b.Email); err != nil {
+		a.fail(w, r, err)
+		return
+	}
+	accepted(w)
+}
+
+// verifyCode signs in with the mailed code, making the account when the address has none.
+func (a *api) verifyCode(w http.ResponseWriter, r *http.Request) {
+	var b signUpCode
+	if !decode(w, r, &b) {
+		return
+	}
+	res, err := a.d.Account.VerifyCode(r.Context(), b.Email, b.Code, b.Attribution.Clean(a.ownHost), account.WithSource(b.Source))
+	if err != nil {
+		a.fail(w, r, err)
+		return
+	}
+	a.signedIn(w, r, res)
+}
+
 func (a *api) requestReset(w http.ResponseWriter, r *http.Request) {
 	var b struct {
 		Email string `json:"email"`

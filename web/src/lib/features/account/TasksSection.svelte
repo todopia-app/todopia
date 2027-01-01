@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from "../../core/i18n";
   import { isApplePlatform, type Commands, type SidebarView } from "../../commands";
   import { preferences, type CompletionSoundChoice, type DeleteKeyChoice } from "../../model/settings";
   import type { SyncEngine } from "../../sync";
@@ -35,49 +36,49 @@
     { value: "mod", label: isApplePlatform() ? "⌘ ⌫" : "Ctrl ⌫" },
   ];
   const SOUNDS: { value: CompletionSoundChoice; label: string }[] = [
-    { value: "bubble", label: "Bubble" },
-    { value: "glass", label: "Glass" },
-    { value: "off", label: "Off" },
+    { value: "bubble", label: t("Bubble") },
+    { value: "glass", label: t("Glass") },
+    { value: "off", label: t("Off") },
   ];
 </script>
 
 <div class="groups">
-  <Group label="Task preferences" disabled={!loaded}>
-    <Row label="Title case" hint="Show task titles with every word capitalized. What you type is not changed." as="label">
+  <Group label={t("Task preferences")} disabled={!loaded}>
+    <Row label={t("Title case")} hint={t("Show task titles with every word capitalized. What you type is not changed.")} as="label">
       {#snippet children({ hintId })}
         <Switch checked={on} describedby={hintId} onchange={(v) => commands.run("settings.titleCase", { on: v })} />
       {/snippet}
     </Row>
-    <Row label="Completion sound" hint="Played when you complete a task.">
+    <Row label={t("Completion sound")} hint={t("Played when you complete a task.")}>
       <Segmented
-        label="Completion sound"
+        label={t("Completion sound")}
         value={sound}
         options={SOUNDS.map((o) => ({ ...o, title: commands.title("settings.completionSound", { sound: o.value }) }))}
         onselect={(v) => commands.run("settings.completionSound", { sound: v })}
       />
     </Row>
-    <Row label="Celebrations" hint="A fanfare when you close a day, progress rings on tasks with subtasks." as="label">
+    <Row label={t("Celebrations")} hint={t("A fanfare when you close a day, progress rings on tasks with subtasks.")} as="label">
       {#snippet children({ hintId })}
         <Switch checked={celebrations} describedby={hintId} onchange={(v) => commands.run("settings.celebrations", { on: v })} />
       {/snippet}
     </Row>
-    <Row label="Delete tasks with" hint="The key that moves a selected task to the trash.">
+    <Row label={t("Delete tasks with")} hint={t("The key that moves a selected task to the trash.")}>
       <Segmented
-        label="Delete tasks with"
+        label={t("Delete tasks with")}
         value={deleteKey}
         options={DELETE_KEYS.map((o) => ({ ...o, title: commands.title("settings.deleteKey", { key: o.value }) }))}
         onselect={(v) => commands.run("settings.deleteKey", { key: v })}
       />
     </Row>
-    <Row label="Tab navigation" hint="Tab moves the focus between buttons and tasks." as="label">
+    <Row label={t("Tab navigation")} hint={t("Tab moves the focus between buttons and tasks.")} as="label">
       {#snippet children({ hintId })}
         <Switch checked={tabNavigation} describedby={hintId} onchange={(v) => commands.run("settings.tabNavigation", { on: v })} />
       {/snippet}
     </Row>
   </Group>
 
-  <Group title="Show in the lists" disabled={!loaded}>
-    <Row label="Completed tasks" hint="A “Completed” block under each list." as="label">
+  <Group title={t("Show in the lists")} disabled={!loaded}>
+    <Row label={t("Completed tasks")} hint={t("A “Completed” block under each list.")} as="label">
       {#snippet children({ hintId })}
         <Switch
           checked={showCompleted}
@@ -86,7 +87,7 @@
         />
       {/snippet}
     </Row>
-    <Row label="Completed subtasks" hint="Under their parent, so its progress shows." as="label">
+    <Row label={t("Completed subtasks")} hint={t("Under their parent, so its progress shows.")} as="label">
       {#snippet children({ hintId })}
         <Switch
           checked={showDoneSubtasks}
@@ -95,12 +96,12 @@
         />
       {/snippet}
     </Row>
-    <Row label="Notes" hint="Each with its subtree. Search still finds them." as="label">
+    <Row label={t("Notes")} hint={t("Each with its subtree. Search still finds them.")} as="label">
       {#snippet children({ hintId })}
         <Switch checked={showNotes} describedby={hintId} onchange={(v) => v !== showNotes && commands.run("sidebar.toggleNotes")} />
       {/snippet}
     </Row>
-    <Row label="Scheduled tasks" hint="Tasks with a date. On this device." as="label">
+    <Row label={t("Scheduled tasks")} hint={t("Tasks with a date. On this device.")} as="label">
       {#snippet children({ hintId })}
         <Switch
           checked={!view.hideScheduled}

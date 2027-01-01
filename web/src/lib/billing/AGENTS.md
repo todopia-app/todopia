@@ -1,8 +1,8 @@
 # billing/
 
 **What it is:** The browser side of billing (spec `docs/specs/2026-12-04-billing-design.md` §5.4, §5.5; ADR 0064):
-`api.ts` `createBillingApi()` (the server's `GET /api/billing/offer`, `POST /api/billing/checkout {product}`; the
-server's portal, switch, cancel and resume routes serve the subscriptions sold before ADR 0088 and have no client,
+`api.ts` `createBillingApi()` (the server's `GET /api/billing/offer`, `GET /api/billing/upgrade` (what the full version costs an account with Chill, ADR 0110), `POST /api/billing/checkout {product}`; `receipts()` and `portal(till)`, who has the account's receipts and its page there, ADR 0113; the
+server's switch, cancel and resume routes serve the subscriptions sold before ADR 0088 and have no client,
 owner 2026-12-22); never throws: a `BillingResult` with the server's code — `has_lifetime`,
 `has_subscription`, `lifetime_closed`, `contact_support`, `plan_retired`, `pass_ahead`, `bad_product`, `forbidden_origin`, `rate_limited` — or `unauthenticated`, `unavailable` (404: billing
 off), `server`, `network`), `paddle.ts` (`loadPaddle(token, env)`: Paddle.js v2 injected once from `PADDLE_JS_URL`
@@ -33,6 +33,7 @@ app, `src/sw/`. The sync protocol version the archive request names is the calle
   (`billing-api`), of the paywall's chunk; `paddle.ts` rides the paywall's chunk,
   `export.ts` the step's (`billing-step`).
 - Every price shown comes from `offer()` (the server's ladder and the year pass); nothing here computes one.
+- **Two tills (ADR 0113):** `session.ts` reads the server's answer, which says whose checkout it is; `dodo.ts` (`loadDodo`, `openDodo`) opens Dodo's form from `dodopayments-checkout`, a chunk of its own, and tells its events in `paddle.ts`'s words, so the paywall and `buyFirst` have one path. `checkout.declined` is Dodo's alone: its form says nothing about a refused card. The form goes dark with the element it stands in while its words stay dark, so `openDodo` puts it on light paper. Only addresses at dodopayments.com are opened.
 - Paddle.js loads only when a checkout opens; a failed load is forgotten so the next checkout retries.
 - The export reads the store, then the device archive (`archived`, IndexedDB, offline too), then the server's archive
   pages until `next_cursor` is empty (`MAX_PAGES` guards a cursor that never ends). The store's row of a task wins over
@@ -41,4 +42,4 @@ app, `src/sw/`. The sync protocol version the archive request names is the calle
   are metadata only (no bytes, no waveform). Protobuf rows are `toJson` (camelCase, int64 as strings). The conversion
   yields to a macrotask every `YIELD_EVERY` (500) rows (`pause`, injectable) and the JSON has no indentation, so a large
   account's export never freezes the UI.
-**Files:** `api.ts` + `api.test.ts` · `paddle.ts` + `paddle.test.ts` (the inline options, the summary, the events) · `export.ts` + `export.test.ts` (shape, archive pages followed, offline).
+**Files:** `session.ts`, `dodo.ts` + `dodo.test.ts` (the other till) · `buy-first.ts`, `first.ts` + `first.test.ts` (buying before there is an account, ADR 0111: `buyFirst`, for a landing; `firstPurchase` and `claimPurchase`, for the sign-in screen) · `api.ts` + `api.test.ts` · `paddle.ts` + `paddle.test.ts` (the inline options, the summary, the events) · `export.ts` + `export.test.ts` (shape, archive pages followed, offline).

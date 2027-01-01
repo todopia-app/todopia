@@ -1,0 +1,524 @@
+/* Nordic: a fishing village in winter light. White paper, hairlines, square corners, no shadow anywhere; graphite does the
+   work and one accent, the iron red of the fishermen's houses, says what counts. */
+:root[data-theme="nordic"] :is(.life, .pp) {
+  --life-accent: #232a31;
+  --life-on-accent: #fff;
+  --life-accent-ink: #b7352d;
+  --life-serif: "IBM Plex Sans Variable", ui-sans-serif, system-ui, sans-serif;
+  --life-page: linear-gradient(180deg, #f3f6f8, #e9eef1);
+  --nav-ground: #fff;
+  --nav-radius: 0.1875rem;
+  --nav-lit-ink: #fff;
+  --nav-today: #b7352d;
+  --nav-calendar: #3f6c94;
+  --nav-goals: #3f7a63;
+  --nav-journal: #77589a;
+  --nav-library: #9a6426;
+  --nav-money: #4c7d3e;
+  --nav-vision: #b04a68;
+  --nav-notes: #8c7016;
+  --nav-reset: #4d62a0;
+  --nav-trophies: #8c7016;
+  --nav-areas: #2f7480;
+  --hair: 0 0 0 1px #d5dce1;
+}
+
+/* Under .pp: the shell round the pages has a .bar of its own. */
+:root[data-theme="nordic"] .life .pp {
+  --sh: var(--hair);
+  --row: #eef2f4;
+  --row2: #f5f7f8;
+  --line: #d9dfe3;
+  --mut: #59646d;
+
+  .page :is(.card, .hero, .btn, .chip, .seg, .seg button, .habit, .plantnew, .bed, .task, .pour, .minus, .rnd, .ib, .pill, .scrub, .menu, .menu > button, .ev, .ck, .moods button, .bar, .bar i, .picks button, .gi, .mcg button, .mcg span, .rec button, .nsg i, .bars i, .pw > div, .pw span, .pw button, .frz, .frz i, .qi, .nf button, .note small button, .gprog span button, .budgets i, .bud > i, .txs i, .hov, .lath span, .none, .stp button, .vi, .pol, .ph, .cover .front, .sp, .pg),
+  .page :is(input:not([type="range"], [type="checkbox"]), select, textarea) {
+    border-radius: 3px !important;
+  }
+  .card,
+  .hero {
+    box-shadow: var(--hair);
+  }
+  h1,
+  h2,
+  .goal h3,
+  .note h3 {
+    font-weight: 600;
+    letter-spacing: -0.03em;
+  }
+  .dash h2 {
+    font-size: 19px;
+  }
+  .hi h1 {
+    font-weight: 640;
+    letter-spacing: -0.042em;
+  }
+  .phead h1 {
+    font-weight: 640;
+    font-size: 40px;
+    letter-spacing: -0.042em;
+  }
+  .btn {
+    background: var(--accent);
+    box-shadow: none;
+  }
+  .btn:hover,
+  .task:hover,
+  .habit:hover,
+  .note:hover {
+    transform: none;
+  }
+  .btn.ghost2 {
+    background: #fff;
+    box-shadow: inset 0 0 0 1px #bcc6cd;
+  }
+  .chip,
+  .seg {
+    box-shadow: inset 0 0 0 1px #d5dce1;
+  }
+  .chip.on {
+    box-shadow: none;
+  }
+  .seg {
+    background: #fff;
+  }
+  .seg .on {
+    color: #fff;
+    background: var(--accent);
+    box-shadow: none;
+  }
+  .bar {
+    height: 4px;
+  }
+  .steps button:not(.on, .dn) i {
+    background: #cfd8de;
+  }
+  .note:hover,
+  .habit:hover .hbg {
+    box-shadow: 0 0 0 1.5px #232a31;
+  }
+
+  /* ---------- Today: the hour of the scene ---------- */
+  .scrub {
+    color: #232a31;
+    background: #fff;
+    box-shadow: 0 0 0 1px rgb(35 42 49 / 0.22);
+    backdrop-filter: none;
+  }
+  .scrub input[type="range"]::-webkit-slider-runnable-track {
+    height: 4px;
+    border-radius: 0;
+    background: linear-gradient(90deg, #d9e6ed 0 25%, #f4cf78 25% 50%, #e2705a 50% 75%, #1f2d43 75%);
+  }
+  input[type="range"]::-webkit-slider-runnable-track {
+    height: 4px;
+    border-radius: 0;
+    background: linear-gradient(90deg, var(--accent) var(--p), var(--line) var(--p));
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    width: 13px;
+    height: 19px;
+    margin-top: -7.5px;
+    border: 0;
+    border-radius: 0;
+    background: #232a31;
+    box-shadow: 0 0 0 2px #fff;
+  }
+
+  /* ---------- Today: habits, a house of the village on each card ---------- */
+  .habit {
+    --fill: color-mix(in srgb, var(--c), #e6eef2 74%);
+  }
+  /* Its strip of snow and the water in front of it. */
+  .hbg {
+    background: linear-gradient(180deg, transparent calc(100% - 27px), #f7fafb calc(100% - 27px) calc(100% - 10px), #8b99a5 calc(100% - 10px) calc(100% - 7px), #b9d0dc calc(100% - 7px)), linear-gradient(180deg, #e9f0f4, #d8e4ea);
+    box-shadow: inset 0 0 0 1px #c9d4db;
+  }
+  .fill {
+    background: var(--fill);
+    box-shadow: inset 0 2px 0 color-mix(in srgb, var(--c), #fff 20%);
+  }
+  .done .fill {
+    opacity: 0 !important;
+  }
+  .habit.done .hbg {
+    background: linear-gradient(180deg, transparent calc(100% - 27px), #f7fafb calc(100% - 27px) calc(100% - 10px), #8b99a5 calc(100% - 10px) calc(100% - 7px), #b9d0dc calc(100% - 7px)), linear-gradient(180deg, color-mix(in srgb, var(--c), #f4f7f8 66%), color-mix(in srgb, var(--c), #f4f7f8 80%));
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c), #8b99a5 40%);
+  }
+  .done .hb span {
+    color: #3c464e;
+  }
+  .wave,
+  .glow {
+    display: none;
+  }
+  .rip {
+    border-radius: 0;
+    rotate: 45deg;
+  }
+  .done .ic {
+    background: color-mix(in srgb, var(--c), #14191e 46%);
+  }
+  .wk i,
+  .hm i,
+  .bal li i {
+    border-radius: 0;
+  }
+  .hm .td {
+    box-shadow: 0 0 0 1.5px #fff, 0 0 0 3px #232a31;
+  }
+  .hm i {
+    background: color-mix(in srgb, #35607c var(--v), #e8edf0);
+  }
+
+  /* ---------- Today: three tasks ---------- */
+  .task {
+    background: #fff;
+    box-shadow: inset 0 0 0 1px #d5dce1;
+  }
+  .task.done {
+    background: #f5f7f8;
+  }
+  .task.first:not(.done) {
+    background: var(--accent);
+    box-shadow: none;
+  }
+  .o,
+  .ms li > i {
+    border-radius: 2px;
+  }
+  .rise circle {
+    fill: #f0bd4a;
+  }
+
+  /* ---------- Today: water ---------- */
+  .water {
+    color: #1f2d38;
+    background: linear-gradient(180deg, #fff 0 62%, #dbe8ef 62% 78%, #c6dbe6 78%);
+  }
+  .water > p,
+  .wset,
+  .wedit {
+    color: #51626f;
+  }
+  .water > p b,
+  .wedit input {
+    color: #1f2d38;
+  }
+  .minus {
+    background: #fff;
+  }
+  .pour {
+    background: #232a31;
+    box-shadow: none;
+  }
+  .glass linearGradient:nth-of-type(1) stop:nth-child(1) {
+    stop-color: #6f9fbb;
+  }
+  .glass linearGradient:nth-of-type(1) stop:nth-child(2) {
+    stop-color: #3d6f8f;
+  }
+  .glass > svg > path[stroke] {
+    stroke-linecap: butt;
+  }
+
+  /* ---------- Today: the day as four planes ---------- */
+  .sched {
+    color: #14191e;
+    background: linear-gradient(90deg, #dfeaf0 0 24%, #eaf1f4 24% 46%, #f9deb4 46% 60%, #eba68c 60% 72%, #55617e 72% 86%, #233249 86%);
+  }
+  .sched .clear {
+    color: #14191e;
+  }
+  .hill path {
+    display: none;
+  }
+  .hill {
+    height: 40%;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1000 200' preserveAspectRatio='none'%3E%3Cpath d='M0 92L120 40l110 52 150-74 170 78 130-40 90 34 110-66 120 60V200H0z' fill='%235f7b8f'/%3E%3Cpath d='M120 40l110 52-90 20zM380 18l170 78-140 12zM680 56l90 34-70 18zM880 24l120 60-90 22z' fill='%2346606f'/%3E%3Cpath d='M120 40L78 61l30 4 12 14 14-20 20 2zM380 18l-46 23 30 4 14 18 16-22 26 2zM880 24l-36 22 24 2 12 16 14-18 18 2z' fill='%23fff'/%3E%3Cpath d='M0 112l260-14 300 22 440-18v98H0z' fill='%2333434f'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat;
+  }
+  .nowl {
+    background: #b7352d;
+  }
+  .nowl span,
+  .nowl .mn {
+    left: -7px;
+    top: -8px;
+    width: 15px;
+    height: 15px;
+    border-radius: 0;
+    rotate: 45deg;
+    background: #b7352d;
+    box-shadow: 0 0 0 2px #fff;
+  }
+  .arc path {
+    stroke: #5f7b8f;
+  }
+  .tix span {
+    text-shadow: none;
+  }
+  .ev {
+    color: #14191e;
+    background: #fff;
+    box-shadow: 0 0 0 1px #b9c4cc;
+  }
+  .ev.past {
+    background: #f5f7f8;
+  }
+  .ev small {
+    color: #59646d;
+  }
+  .ev:hover {
+    transform: none;
+    box-shadow: 0 0 0 1.5px #232a31;
+  }
+  .hov {
+    text-shadow: none;
+    background: #232a31;
+  }
+  .rnd.w {
+    color: #232a31;
+    background: #fff;
+    box-shadow: 0 0 0 1px #b9c4cc;
+  }
+  .rnd:hover {
+    transform: none;
+    background: #eef2f4;
+  }
+
+  /* ---------- Today: breathing, a compass rose ---------- */
+  .breath {
+    color: #14191e;
+    background: #dfe8ed;
+  }
+  .breath .ch > p {
+    color: #51606b;
+  }
+  .lamp i {
+    width: 134px;
+    height: 134px;
+    border-radius: 0;
+    rotate: 45deg;
+    background: rgb(95 123 143 / 0.24);
+  }
+  .lamp i:nth-of-type(3) {
+    background: #5f7b8f;
+  }
+  .lamp i:last-of-type {
+    background: #fff;
+  }
+  .lamp b {
+    font-weight: 600;
+    font-size: 15px;
+  }
+  .breath .seg {
+    background: #fff;
+  }
+  .breath .seg button {
+    color: #46545f;
+  }
+  .breath .seg .on {
+    color: #fff;
+    background: #232a31;
+  }
+
+  /* ---------- Today: sleep, bars on paper ---------- */
+  .sleep0 {
+    color: #fff;
+    background: #2b3d52;
+  }
+  .sleep0 p,
+  .sleep0 .ch > p,
+  .nights > button {
+    color: #d3dee7;
+  }
+  .nights > button > div,
+  .nights i,
+  .win0,
+  .win0 > i {
+    border-radius: 0;
+  }
+  .nights i {
+    background: #9db8ca;
+  }
+  .nights .t i {
+    background: #f0bd4a;
+  }
+  .win0 > i {
+    background: linear-gradient(90deg, #9db8ca 0 50%, #f0bd4a 50%);
+  }
+  .win0 button {
+    border-radius: 0;
+    color: #2b3d52;
+    box-shadow: none;
+  }
+  .win0 button + button {
+    color: #a25a10;
+  }
+
+  .frz i {
+    color: #2f5d7c;
+    background: #dbe8ef;
+  }
+
+  /* ---------- Books: a white shelf on a pale wall ---------- */
+  .lib {
+    --board-top: #ffffff;
+    --board: #ffffff;
+    --board-low: #9eadb8;
+    color: #14191e;
+    background: linear-gradient(180deg, #dfe7eb, #d3dee4);
+  }
+  .lib .rnd.d {
+    color: #14191e;
+    background: #fff;
+  }
+  .shelf::after {
+    border-radius: 0;
+    box-shadow: 0 1px 0 #8395a2;
+  }
+  .lib .front,
+  .lib .sp {
+    box-shadow: none;
+  }
+  .lib h2 .chip,
+  .lib h4 .chip {
+    color: #14191e;
+    background: #fff;
+  }
+
+  /* ---------- Countdown: on a cool sky ---------- */
+  /* The night pictures (their words are light) keep their sky. */
+  .trip:not([data-night]) {
+    color: #14191e;
+    background: linear-gradient(180deg, #dfe9ee, #f4f7f8);
+  }
+
+  /* ---------- Boards and paper ---------- */
+  .pol,
+  .vi {
+    box-shadow: 0 0 0 1px #c6d0d7;
+  }
+  .pol figcaption,
+  .vi p,
+  .vi textarea {
+    font-style: normal;
+    font-weight: 500;
+    font-size: 12px;
+    letter-spacing: -0.01em;
+    color: #26313a;
+  }
+  .vi p,
+  .vi textarea {
+    font-size: 14.5px;
+  }
+  .wd {
+    background: #232a31;
+  }
+  .vi.wd p,
+  .vi.wd textarea {
+    font-size: clamp(16px, 1.8vw, 26px);
+    font-weight: 600;
+    color: #fff;
+  }
+  .vb {
+    background: linear-gradient(#e3e9ed 1px, transparent 1px) 0 0/44px 44px, linear-gradient(90deg, #e3e9ed 1px, transparent 1px) 0 0/44px 44px, #fff;
+  }
+  .goal {
+    background: linear-gradient(90deg, var(--c) 0 4px, transparent 4px), #fff;
+  }
+  .gboard .card {
+    background: linear-gradient(90deg, var(--c) 0 4px, transparent 4px), #fff;
+  }
+  .gi {
+    color: color-mix(in srgb, var(--c), #14191e 42%);
+  }
+  .goal small em,
+  .note small em {
+    color: color-mix(in srgb, var(--c), #14191e 40%);
+  }
+  .gtop p {
+    font-style: normal;
+  }
+  .nsg .y {
+    color: #fff;
+    background: #3f7a63;
+  }
+  .bars .on i {
+    background: #232a31;
+  }
+  .spark i {
+    border-radius: 0;
+    background: #35607c;
+  }
+  .medal {
+    box-shadow: none;
+  }
+  .medal.b,
+  .dot.b {
+    background: #a9683c;
+  }
+  .medal.s,
+  .dot.s {
+    background: #7c8a96;
+  }
+  .medal.g,
+  .dot.g {
+    background: #a9821a;
+  }
+}
+
+/* The menu's lit place and its plus are squares, too. */
+:root[data-theme="nordic"] .life [data-testid="nav-rail"] {
+  box-shadow: var(--hair);
+}
+:root[data-theme="nordic"] .life [data-testid="nav-rail"] :is(a, button) i,
+:root[data-theme="nordic"] .life [data-testid="nav-bar"] :is(button.jot, button i) {
+  border-radius: 3px;
+  box-shadow: none;
+}
+
+:root[data-theme="nordic"] .pp {
+  .modal,
+  .toast,
+  .timer,
+  .menu {
+    border-radius: 4px;
+    box-shadow: 0 0 0 1px #aab5bd;
+  }
+  .modal :is(.btn, .chip, .seg, .seg button, .picks button, .sw button, .x, .pv, .rnd, .scs button, .qi, .cover .front, .stars button, input:not([type="range"], [type="checkbox"]), select, textarea),
+  .toast button,
+  .timer button,
+  .menu > button,
+  .stp button {
+    border-radius: 3px !important;
+  }
+  .modal .btn {
+    background: var(--accent);
+    box-shadow: none;
+  }
+  .modal .btn.ghost2 {
+    background: #fff;
+    box-shadow: inset 0 0 0 1px #bcc6cd;
+  }
+  /* The house on its shore, as on its card. */
+  .pv {
+    background: linear-gradient(180deg, transparent calc(100% - 36px), #f7fafb calc(100% - 36px) calc(100% - 13px), #8b99a5 calc(100% - 13px) calc(100% - 9px), #b9d0dc calc(100% - 9px)), var(--tint);
+  }
+  .picks button:has(.mini) {
+    background: #dfe8ed;
+  }
+  .modal h2 {
+    font-weight: 620;
+    font-size: 26px;
+    letter-spacing: -0.035em;
+  }
+  .veil {
+    background: rgb(226 233 237 / 0.86);
+  }
+  .quick textarea {
+    font-weight: 500;
+    font-size: 21px;
+    letter-spacing: -0.02em;
+  }
+}

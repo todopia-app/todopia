@@ -21,6 +21,7 @@
 
 <script lang="ts">
   import { onMount } from "svelte";
+  import { t } from "../core/i18n";
   import { Icon, Popover, nextIndex, type NavKey } from "../ui";
   import GoalRing from "./GoalRing.svelte";
 
@@ -31,7 +32,7 @@
     anchor,
     label,
     placeholder,
-    emptyText = "No matches",
+    emptyText = t("No matches"),
     query = $bindable(""),
     options,
     onpick,

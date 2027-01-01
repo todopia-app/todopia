@@ -1,0 +1,501 @@
+/*
+ * Blossom: a garden under cherry trees. Rubik in the headlines, very round cards, petals for dots and days, a lacquered
+ * bookshelf before a paper wall, a jade pond in the water glass, a plum night.
+ */
+:root[data-theme="blossom"] :is(.life, .pp) {
+  --life-accent: #cb2d6f;
+  --life-on-accent: #fff;
+  --life-accent-ink: #c22a69;
+  --life-serif: "Rubik Variable", ui-sans-serif, system-ui, sans-serif;
+  --petal: 62% 12% 62% 12%;
+}
+
+:root[data-theme="blossom"] .life {
+  --life-page:
+    radial-gradient(900px 520px at 92% -6%, #ffd9e4, transparent),
+    radial-gradient(760px 560px at 4% 104%, #ffe3dc, transparent),
+    linear-gradient(180deg, #fff2f5, #fdeaf0);
+  --nav-ground: linear-gradient(180deg, #ffffffd9, #fff6f9d9);
+  --nav-radius: 1.75rem;
+  --nav-today: #cb2d6f;
+  --nav-calendar: #5a78bd;
+  --nav-goals: #3f8a72;
+  --nav-journal: #9563b8;
+  --nav-library: #b8504a;
+  --nav-money: #3b8a8a;
+  --nav-vision: #d0573f;
+  --nav-notes: #b07a1e;
+  --nav-reset: #6b6cc0;
+  --nav-trophies: #cb2d6f;
+  --nav-areas: #3d8c9c;
+}
+
+:root[data-theme="blossom"] .pp {
+  --ink: #45202f;
+  --mut: #7d5466;
+  --line: #f6d9e3;
+  --row: #fdeaf0;
+  --row2: #fff5f8;
+  --good: #2f7d62;
+  --sh: 0 1px 2px rgba(203, 45, 111, 0.05), 0 14px 32px -16px rgba(203, 45, 111, 0.28);
+
+  h1,
+  h2,
+  .goal h3,
+  .note h3,
+  .plan h3,
+  .lib .now b {
+    font-weight: 500;
+    letter-spacing: -0.025em;
+  }
+
+  .trip strong small,
+  .tot span {
+    letter-spacing: 0;
+  }
+
+  .hi h1 {
+    font-weight: 470;
+    letter-spacing: -0.035em;
+  }
+
+  .tot strong,
+  .trip strong,
+  .mst b,
+  .gprog b,
+  .rg span b,
+  .pw b {
+    font-weight: 500;
+    letter-spacing: -0.03em;
+  }
+
+  .card,
+  .hero {
+    border-radius: 28px;
+  }
+
+  .modal {
+    border-radius: 34px;
+    background: radial-gradient(380px 240px at 100% 0, #ffe4ec, transparent), var(--card);
+  }
+
+  .menu,
+  .toast {
+    border-radius: 22px;
+  }
+
+  .menu > button {
+    border-radius: 16px;
+  }
+
+  input:not([type="range"], [type="checkbox"]),
+  select,
+  textarea {
+    border-radius: 18px;
+  }
+
+  .pill,
+  .scrub {
+    color: #5a2440;
+    background: rgba(255, 248, 250, 0.72);
+  }
+
+  .scrub input[type="range"]::-webkit-slider-runnable-track {
+    background: linear-gradient(90deg, #f6b8cb, #9fd6ea 30%, #ffd1a6 62%, #c0568f 78%, #2f2766);
+  }
+
+  /* ---------- Habits: a pressed flower on every card, petals for the week ---------- */
+
+  .habit,
+  .plantnew,
+  .dash > .habits .bed {
+    border-radius: 25px;
+  }
+
+  .hbg {
+    background: linear-gradient(165deg, color-mix(in srgb, var(--c), #fffafb 86%), color-mix(in srgb, var(--c), #ffeef3 84%));
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c), transparent 82%);
+  }
+
+  .hbg::before {
+    content: "";
+    position: absolute;
+    z-index: 1;
+    left: -26px;
+    bottom: -34px;
+    width: 104px;
+    height: 104px;
+    background: color-mix(in srgb, var(--c), #fff 55%);
+    opacity: 0.34;
+    -webkit-mask: var(--sakura) center / contain no-repeat;
+    mask: var(--sakura) center / contain no-repeat;
+    transition: transform 0.9s var(--ez), opacity 0.6s;
+  }
+
+  .habit:hover .hbg::before {
+    transform: rotate(36deg);
+  }
+
+  .done .hbg::before {
+    background: #fff;
+    opacity: 0.4;
+  }
+
+  .wk i {
+    width: 9px;
+    height: 9px;
+    border-radius: var(--petal);
+  }
+
+  .done .ic {
+    background: color-mix(in srgb, var(--c), #3d2c4a 34%);
+  }
+
+  .plantnew {
+    border-color: #f0b9cb;
+    color: #8a4562;
+  }
+
+  .task {
+    border-radius: 24px;
+  }
+
+  .task.first:not(.done) {
+    background: linear-gradient(165deg, #d63a7c, #b92564);
+  }
+
+  .moods button {
+    border-radius: 20px;
+  }
+
+  .moods .on {
+    background: #ffdfe9;
+    color: #7c1f4b;
+  }
+
+  /* ---------- Water: the pond ---------- */
+
+  .water {
+    color: #1f4a50;
+    background: radial-gradient(260px 190px at 50% 58%, #ffffffc7, transparent), linear-gradient(180deg, #fff3f6, #e2f4f2 46%, #b5e0df);
+
+    > p,
+    .wset,
+    .wedit {
+      color: #3f6a6f;
+    }
+
+    > p b,
+    .wedit input {
+      color: #1f4a50;
+    }
+
+    /* The glass is drawn in blue; the pond is jade. */
+    .glass {
+      filter: hue-rotate(-26deg) saturate(0.95);
+    }
+  }
+
+  .pour {
+    background: linear-gradient(180deg, #2f7d83, #286e74);
+    box-shadow: 0 9px 18px -9px #1d5e63;
+  }
+
+  /* ---------- The day: from a pink morning to a plum night ---------- */
+
+  .sched {
+    color: #45202f;
+    background:
+      radial-gradient(34% 62% at 66% 74%, rgba(255, 178, 140, 0.95), rgba(255, 160, 160, 0) 72%),
+      linear-gradient(180deg, rgba(255, 255, 255, 0) 30%, rgba(255, 240, 240, 0.6) 78%, rgba(255, 240, 236, 0)),
+      linear-gradient(90deg, #ffd3df, #cfe7f5 22%, #c9e4f5 36%, #f3d3df 50%, #f0a9bd 61%, #b9699f 72%, #6d4490 82%, #362a6c 92%, #2b2460);
+
+    .clear {
+      color: #45202f;
+    }
+  }
+
+  .hill stop:nth-child(1) {
+    stop-color: #f7b4c8;
+  }
+  .hill stop:nth-child(2) {
+    stop-color: #ee9db6;
+  }
+  .hill stop:nth-child(3) {
+    stop-color: #cf7f9f;
+  }
+  .hill stop:nth-child(4) {
+    stop-color: #6f3f7c;
+  }
+  .hill stop:nth-child(5) {
+    stop-color: #2a1f55;
+  }
+
+  .tix span {
+    text-shadow: 0 1px 3px rgba(84, 20, 60, 0.75), 0 0 8px rgba(84, 20, 60, 0.35);
+  }
+
+  .ev {
+    color: #45202f;
+    border-radius: 16px;
+    box-shadow: 0 8px 18px -8px rgba(90, 20, 70, 0.5);
+
+    small {
+      color: #7d5466;
+    }
+  }
+
+  .o {
+    border-color: #a97f92;
+  }
+
+  /* ---------- Breathing: a paper lantern ---------- */
+
+  .breath {
+    color: #6b1f43;
+    background: radial-gradient(240px 220px at 50% 52%, #fff6ec, transparent), linear-gradient(170deg, #ffe6ed, #f9cbda);
+
+    .ch > p {
+      color: #8a4562;
+    }
+
+    .seg {
+      background: rgba(255, 255, 255, 0.55);
+
+      button {
+        color: #863c5d;
+      }
+
+      .on {
+        color: #6b1f43;
+        background: #fff;
+      }
+    }
+  }
+
+  .lamp i {
+    border-radius: 46% 54% 48% 52% / 54% 46% 54% 46%;
+    background: rgba(226, 92, 140, 0.17);
+  }
+
+  .lamp i:last-of-type {
+    background: #fffaf2;
+  }
+
+  .lamp b {
+    font-weight: 500;
+  }
+
+  /* ---------- Sleep: the garden after dark ---------- */
+
+  .sleep0 {
+    background: radial-gradient(150px 120px at 84% 0, rgba(255, 226, 214, 0.26), transparent), linear-gradient(180deg, #46306f, #7b4584);
+  }
+
+  .nights i {
+    background: #e5a3c6;
+  }
+
+  .nights .t i {
+    background: linear-gradient(#ffe3b0, #f79a92);
+  }
+
+  .win0 > i {
+    background: linear-gradient(90deg, #d58fc0, #ffd9a6);
+  }
+
+  .win0 button {
+    color: #6a3677;
+  }
+
+  /* ---------- The cherry tree ---------- */
+
+  .frz {
+    border-radius: 20px;
+  }
+
+  .frz i {
+    border-radius: 14px;
+    background: #dbeef3;
+    color: #2f7f92;
+  }
+
+  /* ---------- Days that counted: a floor of petals ---------- */
+
+  .hm i {
+    border-radius: var(--petal);
+    background: color-mix(in srgb, #d9437d var(--v), #fdeaf0);
+  }
+
+  .hm .td {
+    box-shadow: 0 0 0 1.5px var(--card), 0 0 0 3px #d9437d;
+  }
+
+  /* ---------- Books: a lacquered shelf before a paper wall ---------- */
+
+  .lib {
+    --board-top: #e8776a;
+    --board: #cf4b45;
+    --board-low: #9f3035;
+    color: #54212f;
+    background:
+      linear-gradient(90deg, #eab9c229 2px, transparent 2px) 24px 0 / 96px 100%,
+      linear-gradient(180deg, #eab9c229 2px, transparent 2px) 0 26px / 100% 86px,
+      linear-gradient(180deg, #fff3ef, #fbdfe3);
+
+    h2 small,
+    .now span,
+    .now small {
+      opacity: 0.86;
+    }
+
+    .rnd.d {
+      color: #8d2b45;
+      background: #ffffffb3;
+    }
+
+    h4 .chip,
+    h2 .chip,
+    &.big h4 .chip {
+      color: #8d2b45;
+      background: #fff;
+    }
+  }
+
+  .shelf::after {
+    border-radius: 6px;
+    box-shadow: 0 12px 18px -6px rgba(140, 40, 60, 0.42);
+  }
+
+  .front,
+  .sp {
+    box-shadow: 0 8px 14px -5px rgba(110, 30, 50, 0.45);
+  }
+
+  /* ---------- Countdown, wish board, notes ---------- */
+
+  .trip.none .rnd {
+    color: #b92564;
+  }
+
+  .vb {
+    background:
+      var(--petals) 0 0 / 220px 180px,
+      linear-gradient(180deg, #fffafb, #fff1f4);
+  }
+
+  .vi {
+    border-radius: 14px;
+    box-shadow: 0 18px 34px -18px rgba(150, 40, 90, 0.45), 0 2px 6px rgba(150, 40, 90, 0.08);
+  }
+
+  .vi:not(.wd) .ph {
+    border-radius: 8px;
+  }
+
+  .vi p,
+  .vi textarea,
+  .pol figcaption {
+    color: #54212f;
+    font-style: normal;
+  }
+
+  .vi.wd {
+    border-radius: 999px;
+    background: linear-gradient(180deg, #ffe3ec, #ffd3e0);
+  }
+
+  .pol {
+    border-radius: 12px;
+    box-shadow: 0 8px 20px -8px rgba(150, 40, 90, 0.4);
+
+    > div {
+      border-radius: 7px;
+    }
+  }
+
+  .nf .on {
+    background: #b92564;
+    color: #fff;
+  }
+
+  .note {
+    background: radial-gradient(200px 130px at 100% 0, color-mix(in srgb, var(--c), transparent 86%), transparent), var(--card);
+  }
+
+  /* ---------- Journal, money, the week ---------- */
+
+  .mcg button,
+  .mcg span {
+    border-radius: 38%;
+  }
+
+  .nsg i {
+    border-radius: 38%;
+  }
+
+  .spark i,
+  .bars i {
+    border-radius: 14px 14px 6px 6px;
+  }
+
+  .spark i {
+    border-radius: 7px 7px 2px 2px;
+  }
+
+  .bars .on i {
+    background: linear-gradient(#ef86a9, #cb2d6f);
+  }
+
+  .bar,
+  .bar i,
+  .steps i {
+    border-radius: 999px;
+  }
+
+  .pw > div {
+    border-radius: 24px;
+  }
+
+  .qi,
+  .rec button,
+  .picks button:not(.sw *) {
+    border-radius: 18px;
+  }
+
+  .gi {
+    border-radius: 50%;
+  }
+
+  .goal small em {
+    color: color-mix(in srgb, var(--c), #45202f 38%);
+  }
+
+  .sleep0,
+  .water,
+  .breath,
+  .lib,
+  .trip,
+  .sched {
+    box-shadow: var(--sh);
+  }
+
+  .toast {
+    background: #fffafbf5;
+    box-shadow: 0 18px 44px -16px rgba(170, 40, 100, 0.45), 0 0 0 1px #ffdbe6;
+  }
+
+  .veil {
+    background: rgba(253, 228, 236, 0.66);
+  }
+
+  .timer {
+    box-shadow: 0 20px 50px -16px rgba(170, 40, 100, 0.5), 0 0 0 1px #ffdbe6;
+  }
+}
+
+/* One cherry flower, and a few petals on paper, as masks and tiles. */
+:root[data-theme="blossom"] .pp {
+  --sakura: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-32 -32 64 64'%3E%3Cg%3E%3Cpath d='M0-3C-15-13-14-26-6-31L0-26L6-31C14-26 15-13 0-3Z'/%3E%3Cpath d='M0-3C-15-13-14-26-6-31L0-26L6-31C14-26 15-13 0-3Z' transform='rotate(72)'/%3E%3Cpath d='M0-3C-15-13-14-26-6-31L0-26L6-31C14-26 15-13 0-3Z' transform='rotate(144)'/%3E%3Cpath d='M0-3C-15-13-14-26-6-31L0-26L6-31C14-26 15-13 0-3Z' transform='rotate(216)'/%3E%3Cpath d='M0-3C-15-13-14-26-6-31L0-26L6-31C14-26 15-13 0-3Z' transform='rotate(288)'/%3E%3C/g%3E%3C/svg%3E");
+  --petals: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 220 180'%3E%3Cg fill='%23f7b9cb' opacity='.34'%3E%3Cpath d='M30 28q9-9 18 0q-9 8-18 0Z'/%3E%3Cpath d='M150 58q3-12 14-11q0 12-14 11Z'/%3E%3Cpath d='M84 112q9-3 13 6q-10 4-13-6Z'/%3E%3Cpath d='M190 140q9-6 15 2q-8 7-15-2Z'/%3E%3Cpath d='M22 152q1-9 10-10q1 10-10 10Z'/%3E%3C/g%3E%3C/svg%3E");
+}

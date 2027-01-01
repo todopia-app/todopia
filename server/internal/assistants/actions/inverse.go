@@ -61,6 +61,8 @@ type Outcome struct {
 //     rows never go to Trash with it);
 //   - a link it made is unlinked while it is there, one it removed is made again (its own id) while it is absent, both
 //     only while its task and its tag are live (a link of a row in Trash is kept with it);
+//   - a life record goes back by groups of its fields, and one the action made is purged only while nobody changed it
+//     (life.go, ADR 0101);
 //   - a repeating task's completed occurrence (a copy created by the action beside a series whose repeat or schedule
 //     it changed: the copy's list, parent and title are the series' as the series' next UPDATE step found it) is one
 //     unit with the series' repeat and schedule and the series' subtasks its advance reopened: undone together while
@@ -102,6 +104,7 @@ type plan struct {
 	// sim is each row as the inverse so far leaves it (a clone of current; nil = absent), links by presence.
 	sim   map[uuid.UUID]protoreflect.Message
 	links map[uuid.UUID]bool
+	lives lives
 
 	muts  []*pb.Mutation
 	owner []uuid.UUID
@@ -125,7 +128,17 @@ type rowLog struct {
 	steps []int
 }
 
-// logsOf is each row's steps in action a, the rows it created (links aside: their own logs) and the rows its restores
+// trashable reports whether a row of kind goes to Trash: a create of it is undone by that. A link, a life record and a
+// goal's check-in have logs of their own, an attachment none (see attachment in run).
+func trashable(kind pb.EntityKind) bool {
+	switch kind {
+	case pb.EntityKind_ENTITY_KIND_TASK, pb.EntityKind_ENTITY_KIND_LIST, pb.EntityKind_ENTITY_KIND_TAG, pb.EntityKind_ENTITY_KIND_GOAL:
+		return true
+	}
+	return false
+}
+
+// logsOf is each row's steps in action a, the rows it created (the trashable ones) and the rows its restores
 // brought back with their roots (Step.Restored).
 func logsOf(a Action) (logs map[uuid.UUID]*rowLog, created, restored map[uuid.UUID]bool) {
 	logs, created, restored = map[uuid.UUID]*rowLog{}, map[uuid.UUID]bool{}, map[uuid.UUID]bool{}
@@ -137,7 +150,7 @@ func logsOf(a Action) (logs map[uuid.UUID]*rowLog, created, restored map[uuid.UU
 		if !ok {
 			l = &rowLog{kind: s.Entity, id: s.ID}
 			logs[s.ID] = l
-			if s.Op == pb.Op_OP_CREATE && s.Entity != pb.EntityKind_ENTITY_KIND_TASK_TAG {
+			if s.Op == pb.Op_OP_CREATE && trashable(s.Entity) {
 				created[s.ID] = true
 			}
 		}
@@ -176,6 +189,7 @@ func newPlan(a Action, current map[uuid.UUID]*pb.Change, holding map[uuid.UUID]b
 			p.sim[id] = proto.Clone(rowOf(c).Interface()).ProtoReflect()
 		}
 	}
+	p.lives = livesOf(a, current)
 	p.findUnits()
 	if p.err != nil {
 		return nil, p.err
@@ -388,8 +402,11 @@ func (p *plan) registerItems() {
 		it, ok := p.items[id]
 		if !ok {
 			kind := s.Entity
-			if kind == pb.EntityKind_ENTITY_KIND_TASK_TAG || p.unitOf[s.ID] != nil {
+			switch {
+			case kind == pb.EntityKind_ENTITY_KIND_TASK_TAG || p.unitOf[s.ID] != nil:
 				kind = pb.EntityKind_ENTITY_KIND_TASK
+			case kind == pb.EntityKind_ENTITY_KIND_GOAL_CHECKIN:
+				kind = pb.EntityKind_ENTITY_KIND_GOAL
 			}
 			it = &item{kind: kind, part: part}
 			p.items[id] = it
@@ -404,7 +421,8 @@ func (p *plan) registerItems() {
 }
 
 // itemOf is the item step s counts for: its row's, a link's task's, a unit's copy's (and its subtasks') series; part
-// for a subtask the unit reopened. uuid.Nil for a link on a row the action created (it goes to Trash with it).
+// for a subtask the unit reopened. uuid.Nil for a link on a row the action created (it goes to Trash with it) and for a
+// life record nobody counts (lives.owner).
 func (p *plan) itemOf(s Step) (uuid.UUID, bool) {
 	if s.Entity == pb.EntityKind_ENTITY_KIND_TASK_TAG {
 		t, _ := linkEnds(s)
@@ -412,6 +430,17 @@ func (p *plan) itemOf(s Step) (uuid.UUID, bool) {
 			return uuid.Nil, false
 		}
 		return t, false
+	}
+	switch s.Entity {
+	case pb.EntityKind_ENTITY_KIND_LIFE_RECORD:
+		return p.lives.owner(s), false
+	case pb.EntityKind_ENTITY_KIND_GOAL_CHECKIN:
+		if g := goalOf(s); !p.created[g] {
+			return g, false
+		}
+		return uuid.Nil, false
+	case pb.EntityKind_ENTITY_KIND_ATTACHMENT:
+		return uuid.Nil, false
 	}
 	if un, ok := p.unitOf[s.ID]; ok {
 		if p.created[s.ID] {
@@ -473,6 +502,13 @@ func (p *plan) run() {
 		switch {
 		case l.kind == pb.EntityKind_ENTITY_KIND_TASK_TAG:
 			evs = append(evs, event{pos: l.steps[len(l.steps)-1], do: func() { p.link(l) }})
+		case l.kind == pb.EntityKind_ENTITY_KIND_LIFE_RECORD:
+			evs = append(evs, event{pos: l.steps[len(l.steps)-1], do: func() { p.life(l) }})
+		case l.kind == pb.EntityKind_ENTITY_KIND_GOAL_CHECKIN:
+			evs = append(evs, event{pos: l.steps[len(l.steps)-1], do: func() { p.checkin(l) }})
+		case l.kind == pb.EntityKind_ENTITY_KIND_ATTACHMENT:
+			// A file is where a description shows it (ADR 0022): that goes back with the task's own step, and the file,
+			// shown nowhere, is collected after its 30 days, as when the person takes it out.
 		case p.created[l.id]:
 			evs = append(evs, event{pos: l.steps[0], do: func() { p.uncreate(l.id) }})
 		default:
@@ -556,6 +592,10 @@ func (p *plan) revert(kind pb.EntityKind, id uuid.UUID, run []int) {
 		m.Patch = &pb.Mutation_Tag{Tag: r}
 	case *pb.Goal:
 		m.Patch = &pb.Mutation_Goal{Goal: r}
+	case *pb.UserSettings:
+		m.Patch = &pb.Mutation_UserSettings{UserSettings: r}
+	case *pb.ExternalCalendar:
+		m.Patch = &pb.Mutation_ExternalCalendar{ExternalCalendar: r}
 	}
 	setFields(cur, before, compared)
 	p.emit(m, id)
@@ -818,6 +858,53 @@ func (p *plan) link(l *rowLog) {
 	p.undone(taskID)
 }
 
+// checkin undoes the action's change of a number logged on a goal, which has no trash of its own: one it logged is taken
+// away and one it changed goes back while it says what the action wrote; one it took away is logged again with its id while
+// the goal is live. It counts for its goal; with a goal the action made it goes.
+func (p *plan) checkin(l *rowLog) {
+	first, last := p.a.Steps[l.steps[0]], p.a.Steps[l.steps[len(l.steps)-1]]
+	goal := goalOf(first)
+	before, after := first.Before.GetGoalCheckin(), last.After.GetGoalCheckin()
+	now := p.current[l.id].GetGoalCheckin()
+	if p.created[goal] {
+		return
+	}
+	p.undone(goal)
+	holds := func(want *pb.GoalCheckin) bool {
+		return now != nil && want != nil && sameGroup(now.ProtoReflect(), want.ProtoReflect(), Groups[l.kind][0])
+	}
+	m := &pb.Mutation{Entity: l.kind, Id: l.id.String()}
+	switch {
+	case before == nil && (after == nil || now == nil), before != nil && holds(before): // as it was already
+		return
+	case !live(p.sim[goal]):
+		p.kept(goal)
+		return
+	case before != nil && after == nil && now == nil:
+		m.Op, m.Mask = pb.Op_OP_CREATE, &fieldmaskpb.FieldMask{Paths: []string{"goal_id", "date", "value", "source"}}
+		m.Patch = &pb.Mutation_GoalCheckin{GoalCheckin: &pb.GoalCheckin{Id: before.GetId(), GoalId: before.GetGoalId(), Date: before.GetDate(), Value: before.GetValue(), Source: before.GetSource()}}
+	case !holds(after):
+		p.kept(goal)
+		return
+	case before == nil:
+		m.Op = pb.Op_OP_PURGE
+	default:
+		m.Op, m.Mask = pb.Op_OP_UPDATE, &fieldmaskpb.FieldMask{Paths: []string{"date", "value"}}
+		m.Patch = &pb.Mutation_GoalCheckin{GoalCheckin: &pb.GoalCheckin{Id: before.GetId(), Date: before.GetDate(), Value: before.GetValue()}}
+	}
+	p.emit(m, goal)
+}
+
+// goalOf is the goal a check-in's step is for (from its row after or before).
+func goalOf(s Step) uuid.UUID {
+	c := s.After.GetGoalCheckin()
+	if c == nil {
+		c = s.Before.GetGoalCheckin()
+	}
+	id, _ := uuid.Parse(c.GetGoalId())
+	return id
+}
+
 // linkEnds are a link step's task and tag (from its row before or after).
 func linkEnds(s Step) (task, tag uuid.UUID) {
 	l := s.After.GetTaskTag()
@@ -831,8 +918,13 @@ func linkEnds(s Step) (task, tag uuid.UUID) {
 
 // --- rows' Trash fields ---
 
+// live: a row of a kind without Trash (the settings, a connected calendar) is while it is there.
 func live(r protoreflect.Message) bool {
-	return r != nil && !r.Has(r.Descriptor().Fields().ByName("deleted_at"))
+	if r == nil {
+		return false
+	}
+	deleted := r.Descriptor().Fields().ByName("deleted_at")
+	return deleted == nil || !r.Has(deleted)
 }
 
 func batch(r protoreflect.Message) string {

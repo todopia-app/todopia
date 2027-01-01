@@ -1,7 +1,9 @@
 <script lang="ts">
   import { onMount } from "svelte";
   import type { Commands } from "../../commands";
+  import { t } from "../../core/i18n";
   import { plainTitle } from "../../core/title-links";
+  import { listDisplayName } from "../../model/list-name";
   import type { AddTarget } from "../../model/sidebar";
   import { inboxId } from "../../model/tasks";
   import type { SyncEngine } from "../../sync";
@@ -54,23 +56,33 @@
     };
   });
 
-  const PRIORITY: Record<number, string> = { 3: "High", 2: "Medium", 1: "Low" };
+  // Whole sentences per priority: a Russian adjective agrees with its noun («с высоким приоритетом»).
+  const PRIORITY = { 3: t("Add a High priority task"), 2: t("Add a Medium priority task"), 1: t("Add a Low priority task") } as Record<number, string>;
+  const BACKLOG_PRIORITY = {
+    3: t("Add a backlog task with High priority"),
+    2: t("Add a backlog task with Medium priority"),
+    1: t("Add a backlog task with Low priority"),
+  } as Record<number, string>;
+  /** A list's name as the sidebar shows it (the Inbox in the UI language); undefined for none. */
+  const listName = (id: string | undefined) => {
+    const l = id === undefined ? undefined : engine.lists.get(id);
+    return l === undefined ? undefined : listDisplayName(l, inboxId(engine));
+  };
   const placeholder = $derived.by(() => {
     if (parentId !== undefined) {
-      const title = plainTitle(engine.tasks.get(parentId)?.title ?? "").trim() || "Untitled task";
-      return `Add a ${backlog ? "backlog subtask" : "subtask"} to ${title}`;
+      const title = plainTitle(engine.tasks.get(parentId)?.title ?? "").trim() || t("Untitled task");
+      return backlog ? t("Add a backlog subtask to {title}", { title }) : t("Add a subtask to {title}", { title });
     }
     if (group === undefined) return "";
     if (backlog) {
-      const what = "Add a backlog task";
-      if (group.by === "priority") return group.priority === 0 ? `${what} without priority` : `${what} with ${PRIORITY[group.priority]} priority`;
-      if (group.by === "tag") return group.tagId === null ? `${what} without tags` : `${what} tagged #${engine.tags.get(group.tagId)?.name ?? ""}`;
-      return `${what} to ${engine.lists.get(group.listId)?.name ?? ""}`;
+      if (group.by === "priority") return group.priority === 0 ? t("Add a backlog task without priority") : BACKLOG_PRIORITY[group.priority];
+      if (group.by === "tag")
+        return group.tagId === null ? t("Add a backlog task without tags") : t("Add a backlog task tagged #{tag}", { tag: engine.tags.get(group.tagId)?.name ?? "" });
+      return t("Add a backlog task to {list}", { list: listName(group.listId) ?? "" });
     }
-    if (group.by === "priority") return group.priority === 0 ? "Add a task without priority" : `Add a ${PRIORITY[group.priority]} priority task`;
-    if (group.by === "tag" && group.tagId !== null) return `Add a task tagged #${engine.tags.get(group.tagId)?.name ?? ""}`;
-    const id = group.by === "list" ? group.listId : inboxId(engine);
-    return `Add a task to ${(id === undefined ? undefined : engine.lists.get(id)?.name) ?? "Inbox"}`;
+    if (group.by === "priority") return group.priority === 0 ? t("Add a task without priority") : PRIORITY[group.priority];
+    if (group.by === "tag" && group.tagId !== null) return t("Add a task tagged #{tag}", { tag: engine.tags.get(group.tagId)?.name ?? "" });
+    return t("Add a task to {list}", { list: listName(group.by === "list" ? group.listId : inboxId(engine)) ?? t("Inbox") });
   });
 
   function focusInput(node: HTMLElement) {
@@ -133,7 +145,7 @@
   <TextInput
     bind:value
     {placeholder}
-    attrs={{ "aria-label": "New task", "data-app-undo": "", "data-task-title": "", autocomplete: "off", onkeydown, onblur }}
+    attrs={{ "aria-label": t("New task"), "data-app-undo": "", "data-task-title": "", autocomplete: "off", onkeydown, onblur }}
   />
 </div>
 

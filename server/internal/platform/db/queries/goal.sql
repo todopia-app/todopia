@@ -3,8 +3,8 @@ SELECT * FROM goal WHERE id = $1;
 
 -- name: InsertGoal :exec
 INSERT INTO goal (id, workspace_id, title, color, unit, prefix, start_value, start_date, target_value, deadline,
-                  milestones, sort_key, created_at, updated_at)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14);
+                  milestones, sort_key, created_at, updated_at, measure, why, area)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17);
 
 -- name: UpdateGoal :exec
 UPDATE goal SET
@@ -20,7 +20,10 @@ UPDATE goal SET
     sort_key       = $11,
     updated_at     = $12,
     deleted_at     = $13,
-    trash_batch_id = $14
+    trash_batch_id = $14,
+    measure        = $15,
+    why            = $16,
+    area           = $17
 WHERE id = $1;
 
 -- name: DeleteGoal :exec

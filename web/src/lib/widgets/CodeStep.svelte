@@ -1,4 +1,5 @@
 <script lang="ts" generics="T">
+  import { t, tc } from "../core/i18n";
   import type { Result } from "../auth";
   import { normalizeCode } from "./code";
   import { Button } from "../ui";
@@ -82,7 +83,7 @@
     error = info = undefined;
     const r = await resend();
     if (r.ok) {
-      info = "A new code was sent.";
+      info = t("A new code was sent.");
       secondsLeft = RESEND_AFTER;
     } else {
       error = messageFor(r.error.code, r.error.retryAfter);
@@ -92,29 +93,29 @@
 </script>
 
 <form class="flex flex-col gap-4" onsubmit={onSubmit}>
-  <p class="text-sm text-[color:var(--muted-foreground)]">{intro ?? `We sent a 6-digit code to ${email}. It expires in 15 minutes.`}</p>
+  <p class="text-sm text-[color:var(--muted-foreground)]">{intro ?? t("We sent a 6-digit code to {email}. It expires in 15 minutes.", { email })}</p>
   <Field
-    label="Code"
+    label={tc("sign-in", "Code")}
     bind:value={code}
     focus
     required
     inputmode="numeric"
     autocomplete="one-time-code"
     pattern={"[0-9]{6}"}
-    title="6 digits"
+    title={t("6 digits")}
     aria-invalid={error ? "true" : undefined}
     aria-describedby={error ? errorId : undefined}
   />
   {#if newPassword}
-    <Field label="New password (10 to 128 characters)" type="password" bind:value={password} required minlength={10} autocomplete="new-password" aria-invalid={error ? "true" : undefined} aria-describedby={error ? errorId : undefined} />
+    <Field label={t("New password (10 to 128 characters)")} type="password" bind:value={password} required minlength={10} autocomplete="new-password" aria-invalid={error ? "true" : undefined} aria-describedby={error ? errorId : undefined} />
   {/if}
   {#if error}<p id={errorId} role="alert" class="text-sm text-[color:var(--pop-red-ink)]">{error}</p>{/if}
   {#if info}<p role="status" class="text-sm text-[color:var(--muted-foreground)]">{info}</p>{/if}
   <Button type="submit" variant={danger ? "danger" : "primary"} disabled={busy}>{submitLabel}</Button>
   <div class="flex items-center justify-between text-sm">
     <button type="button" onclick={sendNew} disabled={busy || secondsLeft > 0} class="underline disabled:no-underline disabled:opacity-60">
-      {secondsLeft > 0 ? `Send a new code in ${secondsLeft} s` : "Send a new code"}
+      {secondsLeft > 0 ? t("Send a new code in {n} s", { n: secondsLeft }) : t("Send a new code")}
     </button>
-    {#if onBack}<button type="button" onclick={onBack} class="underline">Use a different email</button>{/if}
+    {#if onBack}<button type="button" onclick={onBack} class="underline">{t("Use a different email")}</button>{/if}
   </div>
 </form>

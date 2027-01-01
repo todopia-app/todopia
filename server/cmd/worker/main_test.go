@@ -504,3 +504,22 @@ func TestWeeklyReportUsage(t *testing.T) {
 		})
 	}
 }
+
+// dodo-payments reads one payment or some days of them, never neither and never both; without TP_DODO_* it says so.
+func TestDodoPaymentsFlags(t *testing.T) {
+	for _, tc := range []struct {
+		args []string
+		ok   bool
+	}{
+		{[]string{"--id", "pay_1"}, true}, {[]string{"--days", "3"}, true},
+		{nil, false}, {[]string{"--days", "0"}, false}, {[]string{"--days", "-1"}, false}, {[]string{"--id", "pay_1", "--days", "3"}, false}, {[]string{"--id", "pay_1", "x"}, false},
+	} {
+		if _, _, ok := parseDodoFlags(tc.args); ok != tc.ok {
+			t.Errorf("%v = %v, want %v", tc.args, ok, tc.ok)
+		}
+	}
+	var out, errs strings.Builder
+	if code := runDodoPayments(t.Context(), config.Config{}, []string{"pay_1", "0"}, &out, &errs); code != 1 || !strings.Contains(errs.String(), "TP_DODO_*") {
+		t.Errorf("without Dodo = %d %s", code, errs.String())
+	}
+}

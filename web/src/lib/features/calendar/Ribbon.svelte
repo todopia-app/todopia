@@ -624,8 +624,13 @@
       const before = el.scrollLeft;
       el.scrollTo({ left: x, behavior: "instant" });
       // Moving the origin onto the day can leave `scrollLeft` where it was (the canvas' middle):
-      // no scroll event comes, so the rest (and `onrest`) is armed here.
-      if (el.scrollLeft === before) armIdle();
+      // no scroll event comes, so the day is remembered and the rest (and `onrest`) armed here. Without the day, the next
+      // width (the panel hidden, the side menu unfolded) brought the calendar back to where it had been.
+      if (el.scrollLeft === before) {
+        lastLeft = day;
+        lastPart = 0;
+        armIdle();
+      }
       return;
     }
     // Keep the whole path on the canvas: re-anchor on the current left day first (invisible).
@@ -823,7 +828,13 @@
         node.scrollTop = lastTop;
         fitToHeight();
       } else {
-        if (widthOf(node) !== measuredW) measure(lastLeft, lastPart);
+        if (widthOf(node) !== measuredW) {
+          // In the middle of a smooth jump the new columns end it: on its day, never on the one it was passing (`→` while
+          // the side menu unfolds did nothing).
+          const day = pin?.from;
+          pin = undefined;
+          measure(day ?? lastLeft, day === undefined ? lastPart : 0);
+        }
         fitToHeight();
       }
       const waiting = measured;

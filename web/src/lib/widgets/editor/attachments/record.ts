@@ -1,6 +1,7 @@
 import type { Editor } from "@tiptap/core";
 import { NodeSelection, Plugin, PluginKey, type EditorState } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
+import { t } from "../../../core/i18n";
 import { insertFiles, refusal } from "./paste";
 import type { AttachmentsPort } from "./port";
 import { MicError, startTake, type Env, type Take } from "./recorder";
@@ -65,9 +66,9 @@ function placeOf(state: EditorState): number {
 
 function messageOf(e: unknown): string {
   const reason = e instanceof MicError ? e.reason : "failed";
-  if (reason === "denied") return "Microphone access is off for this site";
-  if (reason === "unsupported") return "This browser can't record voice notes";
-  return "The microphone could not start";
+  if (reason === "denied") return t("Microphone access is off for this site");
+  if (reason === "unsupported") return t("This browser can't record voice notes");
+  return t("The microphone could not start");
 }
 
 /** How many live bars the recorder shows: the player's count, so Stop swaps one capsule for its twin. */
@@ -78,7 +79,7 @@ function block(stop: () => void, cancel: () => void) {
   const dom = el("div", "att att-rec");
   dom.contentEditable = "false";
   dom.setAttribute("role", "group");
-  dom.setAttribute("aria-label", "Recording voice note");
+  dom.setAttribute("aria-label", t("Recording voice note"));
   const time = el("span", "att-time", "0:00");
   time.setAttribute("role", "timer");
   // The last LIVE_BARS levels, newest on the right; they scroll left as the take goes on.
@@ -86,9 +87,9 @@ function block(stop: () => void, cancel: () => void) {
   wave.setAttribute("aria-hidden", "true");
   const levels = Array<number>(LIVE_BARS).fill(0);
   const bars = levels.map(() => wave.appendChild(el("i", "att-bar-i")));
-  const stopBtn = button("Stop recording (Enter)", "square", stop);
+  const stopBtn = button(t("Stop recording (Enter)"), "square", stop);
   stopBtn.classList.add("att-stop");
-  const cancelBtn = button("Cancel recording (Esc)", "x", cancel);
+  const cancelBtn = button(t("Cancel recording (Esc)"), "x", cancel);
   dom.append(stopBtn, time, wave, cancelBtn);
   return {
     dom,
@@ -160,9 +161,9 @@ class Session {
       rec = await this.take.stop();
     } catch {
       this.clear();
-      return this.port.notify("The recording could not be saved");
+      return this.port.notify(t("The recording could not be saved"));
     }
-    const file = new File([rec.blob], `Voice note · ${clock(rec.durationMs)}`, { type: rec.blob.type });
+    const file = new File([rec.blob], t("Voice note · {clock}", { clock: clock(rec.durationMs) }), { type: rec.blob.type });
     const extra = { durationMs: rec.durationMs, waveform: rec.waveform, taskId: this.taskId };
     if (this.shown()) {
       const pos = key.getState(this.editor.state)!.pos;
@@ -174,7 +175,7 @@ class Session {
     const r = this.port.ingest(file, extra);
     // Not appended: the row stays unreferenced (the GC purges it after 30 days), so the user is told.
     if (r.ok) {
-      if (!this.port.append(this.taskId, r.markdown)) this.port.notify("The voice note could not be added to its task");
+      if (!this.port.append(this.taskId, r.markdown)) this.port.notify(t("The voice note could not be added to its task"));
     } else {
       const m = r.reason === "off" ? undefined : refusal(r.reason, this.port);
       if (m) this.port.notify(m);
@@ -192,7 +193,7 @@ class Session {
 export async function record(editor: Editor, port: AttachmentsPort, env?: Env): Promise<void> {
   const dom = editor.view.dom;
   if (!port.enabled() || sessions.has(dom)) return;
-  if (!(await port.load())) return port.notify("Attachments could not load. Check your connection and try again.");
+  if (!(await port.load())) return port.notify(t("Attachments could not load. Check your connection and try again."));
   const taskId = port.task();
   if (taskId === undefined || editor.isDestroyed || sessions.has(dom)) return;
   let take: Take;

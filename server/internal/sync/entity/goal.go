@@ -32,8 +32,9 @@ func (GoalRow) Kind() pb.EntityKind { return pb.EntityKind_ENTITY_KIND_GOAL }
 type GoalCodec struct{}
 
 var goalMask = maskRules{
-	allowed: set("title", "color", "unit", "prefix", "start_value", "start_date", "target_value", "deadline", "milestones", "sort_key"),
-	owned:   set("id", "workspace_id", "created_at", "updated_at", "deleted_at", "trash_batch_id"),
+	allowed: set("title", "color", "unit", "prefix", "start_value", "start_date", "target_value", "deadline", "milestones", "sort_key",
+		"measure", "why", "area"),
+	owned: set("id", "workspace_id", "created_at", "updated_at", "deleted_at", "trash_batch_id"),
 }
 
 // Kind implements Entity.
@@ -58,7 +59,7 @@ func goalFromDB(r q.Goal) goal.Goal {
 	g := goal.Goal{
 		ID: goUUID(r.ID), WorkspaceID: goUUID(r.WorkspaceID), Title: r.Title, Color: r.Color, Unit: r.Unit, Prefix: r.Prefix,
 		StartValue: r.StartValue, StartDate: pbDatepg(r.StartDate), TargetValue: r.TargetValue, Deadline: pbDatepg(r.Deadline),
-		SortKey: r.SortKey, CreatedAt: goTS(r.CreatedAt), UpdatedAt: goTS(r.UpdatedAt),
+		SortKey: r.SortKey, Measure: goal.Measure(r.Measure), Why: r.Why, Area: r.Area, CreatedAt: goTS(r.CreatedAt), UpdatedAt: goTS(r.UpdatedAt),
 		DeletedAt: goTSp(r.DeletedAt), TrashBatchID: goUUIDp(r.TrashBatchID),
 	}
 	if len(r.Milestones) > 0 {
@@ -122,9 +123,36 @@ func (GoalCodec) Merge(cur Row, patch proto.Message, mask []string, ws, id uuid.
 			g.Milestones = slices.Clone(p.GetMilestones())
 		case "sort_key":
 			g.SortKey = p.GetSortKey()
+		case "measure":
+			m, e := measureFromPB(p.GetMeasure())
+			if e != nil {
+				return nil, e
+			}
+			g.Measure = m
+		case "why":
+			g.Why = p.GetWhy()
+		case "area":
+			g.Area = p.GetArea()
 		}
 	}
 	return GoalRow{g}, nil
+}
+
+func measureFromPB(m pb.GoalMeasure) (goal.Measure, *planner.Error) {
+	switch m {
+	case pb.GoalMeasure_GOAL_MEASURE_UNSPECIFIED:
+		return goal.MeasureNumber, nil
+	case pb.GoalMeasure_GOAL_MEASURE_STEPS:
+		return goal.MeasureSteps, nil
+	}
+	return "", planner.Reject(planner.CodeInvalid, "goal field \"measure\": unknown value %d", m)
+}
+
+func measureToPB(m goal.Measure) pb.GoalMeasure {
+	if m == goal.MeasureSteps {
+		return pb.GoalMeasure_GOAL_MEASURE_STEPS
+	}
+	return pb.GoalMeasure_GOAL_MEASURE_UNSPECIFIED
 }
 
 // SetTrash implements Entity.
@@ -192,15 +220,24 @@ func (GoalCodec) Validate(ctx context.Context, tx pgx.Tx, ws uuid.UUID, prev, ne
 	return GoalRow{*n}, nil
 }
 
-// MayCascade implements CascadeChecker: a DELETE trashes the goal's check-ins, a PURGE removes them and the links.
-func (GoalCodec) MayCascade(_, _ Row, op planner.Op) bool {
-	return op == planner.OpDelete || op == planner.OpPurge
+// MayCascade implements CascadeChecker: a DELETE trashes the goal's check-ins, a PURGE removes them and the links, an
+// UPDATE that measures the goal by its steps from now on sends its done steps again.
+func (GoalCodec) MayCascade(prev, next Row, op planner.Op) bool {
+	return op == planner.OpDelete || op == planner.OpPurge || (op == planner.OpUpdate && turnsToSteps(prev, next))
+}
+
+func turnsToSteps(prev, next Row) bool {
+	p, ok := prev.(GoalRow)
+	n, ok2 := next.(GoalRow)
+	return ok && ok2 && p.Measure != goal.MeasureSteps && n.Measure == goal.MeasureSteps
 }
 
 // Cascade implements Entity (goals spec §4.4). A DELETE trashes the goal's live check-ins in its batch (OpDelete); its
 // tasks keep goal_id. A PURGE hard-deletes every check-in of the goal (before it: goal_checkin.goal_id has no ON DELETE
 // action) and clears goal_id on every task and list linked to it, live or trashed (OpUpdate), so no link dangles forever.
-func (GoalCodec) Cascade(ctx context.Context, tx pgx.Tx, ws uuid.UUID, _, next Row, op planner.Op) ([]Out, error) {
+// An UPDATE that turns a number into steps sends the goal's done steps again as they are (OpUpdate, ADR 0100): a device
+// counts the steps it holds, and one done more than 90 days ago may be in its archive only; a change brings it out.
+func (GoalCodec) Cascade(ctx context.Context, tx pgx.Tx, ws uuid.UUID, prev, next Row, op planner.Op) ([]Out, error) {
 	n, err := asGoal(next)
 	if err != nil || n == nil {
 		return nil, errors.Join(err, errors.New("entity: Cascade needs a goal row"))
@@ -231,8 +268,33 @@ func (GoalCodec) Cascade(ctx context.Context, tx pgx.Tx, ws uuid.UUID, _, next R
 			return nil, err
 		}
 		return goalPurgeRows(ctx, qs, ws, n.ID, micro(now))
+	case planner.OpUpdate:
+		if !turnsToSteps(prev, next) {
+			return nil, nil
+		}
+		return doneStepRows(ctx, qs, ws, n.ID)
 	}
 	return nil, nil
+}
+
+// doneStepRows are a goal's live done steps as they are stored (OpUpdate).
+func doneStepRows(ctx context.Context, qs *q.Queries, ws, id uuid.UUID) ([]Out, error) {
+	steps, err := qs.DoneStepsByGoal(ctx, pgUUID(id))
+	if err != nil {
+		return nil, fmt.Errorf("done steps of goal: %w", err)
+	}
+	out := make([]Out, 0, len(steps))
+	for _, r := range steps {
+		if goUUID(r.WorkspaceID) != ws {
+			return nil, fmt.Errorf("task %s of workspace %s is linked to goal %s of workspace %s", goUUID(r.ID), goUUID(r.WorkspaceID), id, ws)
+		}
+		t, err := TaskFromDB(r)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, Out{Row: TaskRow{Task: t}, Op: planner.OpUpdate})
+	}
+	return out, nil
 }
 
 // goalPurgeRows returns what a goal's purge writes before the goal itself: every check-in of the goal (OpPurge) and
@@ -309,6 +371,10 @@ func (GoalCodec) WriteTo(ctx context.Context, qs *q.Queries, r Row, op planner.O
 	if err != nil {
 		return err
 	}
+	measure := g.Measure
+	if measure == "" {
+		measure = goal.MeasureNumber
+	}
 	milestones := g.Milestones
 	if milestones == nil {
 		milestones = []float64{} // the column is NOT NULL; pgx writes a nil slice as NULL
@@ -317,13 +383,14 @@ func (GoalCodec) WriteTo(ctx context.Context, qs *q.Queries, r Row, op planner.O
 		err = qs.InsertGoal(ctx, q.InsertGoalParams{
 			ID: pgUUID(g.ID), WorkspaceID: pgUUID(g.WorkspaceID), Title: g.Title, Color: g.Color, Unit: g.Unit, Prefix: g.Prefix,
 			StartValue: g.StartValue, StartDate: start, TargetValue: g.TargetValue, Deadline: deadline, Milestones: milestones,
-			SortKey: g.SortKey, CreatedAt: pgTS(g.CreatedAt), UpdatedAt: pgTS(g.UpdatedAt),
+			SortKey: g.SortKey, CreatedAt: pgTS(g.CreatedAt), UpdatedAt: pgTS(g.UpdatedAt), Measure: string(measure), Why: g.Why, Area: g.Area,
 		})
 	} else {
 		err = qs.UpdateGoal(ctx, q.UpdateGoalParams{
 			ID: pgUUID(g.ID), Title: g.Title, Color: g.Color, Unit: g.Unit, Prefix: g.Prefix,
 			StartValue: g.StartValue, StartDate: start, TargetValue: g.TargetValue, Deadline: deadline, Milestones: milestones,
 			SortKey: g.SortKey, UpdatedAt: pgTS(g.UpdatedAt), DeletedAt: pgTSp(g.DeletedAt), TrashBatchID: pgUUIDp(g.TrashBatchID),
+			Measure: string(measure), Why: g.Why, Area: g.Area,
 		})
 	}
 	if err != nil {
@@ -409,7 +476,7 @@ func ToPBGoal(g goal.Goal) *pb.Goal {
 	return &pb.Goal{
 		Id: g.ID.String(), WorkspaceId: g.WorkspaceID.String(), Title: g.Title, Color: g.Color, Unit: g.Unit, Prefix: g.Prefix,
 		StartValue: g.StartValue, StartDate: g.StartDate, TargetValue: g.TargetValue, Deadline: g.Deadline,
-		Milestones: g.Milestones, SortKey: g.SortKey, CreatedAt: pbTSv(g.CreatedAt), UpdatedAt: pbTSv(g.UpdatedAt),
+		Milestones: g.Milestones, SortKey: g.SortKey, Measure: measureToPB(g.Measure), Why: g.Why, Area: g.Area, CreatedAt: pbTSv(g.CreatedAt), UpdatedAt: pbTSv(g.UpdatedAt),
 		DeletedAt: pbTS(g.DeletedAt), TrashBatchId: pbUUIDp(g.TrashBatchID),
 	}
 }

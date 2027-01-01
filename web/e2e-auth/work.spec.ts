@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { TaskStatus } from "../src/lib/core/pb/todopia/sync/v1/entities_pb";
 import { countWork, expectWithin } from "../test/work";
 import { routeUnsplashImages } from "./fake-unsplash";
 import { atEight, atRest, loaded, loadedWeek, pressable, scrollDays, steadyClock, still, synced, VIEWPORT, zoom } from "./loaded-week";
@@ -14,14 +15,14 @@ import {
 // depend on what the page did before.
 
 /** Runs `act` once unmeasured (its chunks load, its caches fill), then counted, and holds the count to its ceiling. */
-async function hold(page: Page, name: string, act: () => Promise<unknown>, undo: () => Promise<unknown> = async () => {}) {
+async function hold(page: Page, name: string, act: () => Promise<unknown>, undo: () => Promise<unknown> = async () => {}, rest = atRest) {
   await act();
   await undo();
-  await atRest(page);
-  const work = await countWork(page, () => act().then(() => atRest(page)));
+  await rest(page);
+  const work = await countWork(page, () => act().then(() => rest(page)));
   expectWithin(name, work);
   await undo();
-  await atRest(page);
+  await rest(page);
 }
 
 const nextFrame = (page: Page) => page.evaluate(() => new Promise<void>((r) => requestAnimationFrame(() => r())));
@@ -392,5 +393,42 @@ test("a search with 5 000 archived tasks", async ({ browser }) => {
     await completed.click();
     await expect(completed).toHaveAttribute("aria-expanded", "false");
   });
+  await page.context().close();
+});
+
+test("the Notes page, 200 notes among 2 000 tasks", async ({ browser }) => {
+  const account = await createAccount();
+  await devSeedTasks(account, 2_000);
+  const page = await openAccountPage(browser, account, { context: { viewport: VIEWPORT, reducedMotion: "reduce" }, beforeGoto: (ctx) => ctx.addInitScript(steadyClock).then(() => {}) });
+  await synced(page);
+  await loaded(page);
+  await seedList(page, account.workspaceId, "Thought", 200, { status: TaskStatus.NOTE, text: "A line, a **bold** word\n\n- one\n- two" });
+  await synced(page);
+  const rail = page.getByTestId("nav-rail");
+  /** No calendar is on screen here (`atRest` asks for one). */
+  const rest = (page: Page) => synced(page).then(() => page.evaluate(() => new Promise<void>((r) => setTimeout(r, 400))));
+  const cards = (n: number) => page.waitForFunction((n) => document.querySelectorAll("main article").length === n, n);
+  await hold(page, "the Notes page opened, 200 notes", async () => {
+    await rail.getByRole("link", { name: "Notes", exact: true }).click();
+    await cards(200);
+  }, () => rail.getByRole("link", { name: "Today", exact: true }).click().then(() => cards(0)), rest);
+  await rail.getByRole("link", { name: "Notes", exact: true }).click();
+  await cards(200);
+  await rest(page);
+  const pin = page.getByRole("button", { name: "Pin Thought 100", exact: true });
+  await hold(page, "a note pinned, 200 notes", async () => {
+    await pin.press("Enter");
+    await expect(pin).toHaveAttribute("aria-pressed", "true");
+  }, async () => {
+    await pin.press("Enter");
+    await expect(pin).toHaveAttribute("aria-pressed", "false");
+  }, rest);
+  await hold(page, "a search in the notes", async () => {
+    await page.getByRole("searchbox", { name: "Search notes" }).fill("Thought 100");
+    await cards(1);
+  }, async () => {
+    await page.getByRole("searchbox", { name: "Search notes" }).fill("");
+    await cards(200);
+  }, rest);
   await page.context().close();
 });

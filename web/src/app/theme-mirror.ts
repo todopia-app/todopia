@@ -18,6 +18,15 @@ export function safeLocalStorage(): Storage | undefined {
   }
 }
 
+/** `sessionStorage`, this tab's own, where it can be read. */
+export function safeSessionStorage(): Storage | undefined {
+  try {
+    return window.sessionStorage;
+  } catch {
+    return undefined;
+  }
+}
+
 const str = (v: unknown): v is string => typeof v === "string";
 
 /** The mirrored choice; garbage, a throw or nothing reads as the defaults (Match system with the Defaults). */

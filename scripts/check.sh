@@ -329,7 +329,7 @@ job go-test "set -o pipefail; cd server && $go_test | node ../web/scripts/test-t
 cover_awk='/^total:/ { if ($3 != "100.0%") { print "imports coverage " $3 ", want 100.0%"; exit 1 } }'
 job go-cover-imports "cd server && go test $go_p -tags=integration -coverprofile=\"$logs/imports.cov\" $cover_pkgs && go tool cover -func=\"$logs/imports.cov\" | awk '$cover_awk'"
 job web-check "cd web && pnpm check"
-job web-lint "cd web && pnpm lint && pnpm layers"
+job web-lint "cd web && pnpm lint && pnpm layers && pnpm i18n:extract --check && pnpm i18n:check && pnpm i18n:audit"
 if [ "$mode" = changed ]; then
 	job web-unit "cd web && $(listed unit pnpm exec vitest run --project scripts --project src)"
 else

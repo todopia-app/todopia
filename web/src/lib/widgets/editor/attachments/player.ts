@@ -1,3 +1,4 @@
+import { t } from "../../../core/i18n";
 import { shape } from "./waveform";
 import { clock, el, plainButton, svg } from "./view";
 
@@ -40,7 +41,7 @@ export class Player {
 
   constructor(private o: PlayerOptions) {
     this.wave.setAttribute("role", "slider");
-    this.wave.setAttribute("aria-label", "Seek");
+    this.wave.setAttribute("aria-label", t("Seek"));
     this.wave.setAttribute("aria-valuemin", "0");
     this.wave.addEventListener("click", (e) => {
       e.preventDefault();
@@ -183,6 +184,6 @@ export class Player {
   private paintSpeed(): void {
     const r = `${RATES[this.rate]}×`;
     this.speed.textContent = r;
-    this.speed.setAttribute("aria-label", `Playback speed ${r}`);
+    this.speed.setAttribute("aria-label", t("Playback speed {speed}", { speed: r }));
   }
 }

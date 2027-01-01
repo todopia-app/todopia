@@ -19,7 +19,7 @@ func TestDefaults(t *testing.T) {
 	if s.ID != id || s.WorkspaceID != ws || s.UserID != user {
 		t.Errorf("ids: %+v", s)
 	}
-	if s.WeekStart != 0 || s.TimeFormat != 0 || s.DefaultDurationMin != 60 || s.TitleCase || !s.HideCompleted || s.CompletionSound != 1 || s.HighlightWeekends || s.CelebrationsOff || s.DayProgressTodayOnly || s.Motto != "" || s.MottoHidden || s.HideNotes || s.HideCompletedSubtasks || s.CursorSize != 2 || s.SidebarCovers != 1 || s.AppIcon != 1 || s.MascotOff || s.MascotSoundsOff || s.MascotLighting != 2 || s.NightHidden || s.NightStartMin != 1380 || s.NightEndMin != 420 || s.Weather != 1 || s.TemperatureUnit != 1 || s.WeatherPlace != "" || s.WeatherLat != 0 || s.WeatherLon != 0 {
+	if s.WeekStart != 0 || s.TimeFormat != 0 || s.DefaultDurationMin != 60 || s.TitleCase || !s.HideCompleted || s.CompletionSound != 1 || s.HighlightWeekends || s.CelebrationsOff || s.DayProgressTodayOnly || s.Motto != "" || s.MottoHidden || s.HideNotes || s.HideCompletedSubtasks || s.CursorSize != 2 || s.SidebarCovers != 1 || s.AppIcon != 1 || s.MascotOff || s.MascotSoundsOff || s.MascotLighting != 2 || s.NightHidden || s.NightStartMin != 1380 || s.NightEndMin != 420 || s.Weather != 1 || s.TemperatureUnit != 1 || s.WeatherPlace != "" || s.WeatherLat != 0 || s.WeatherLon != 0 || s.NavHidden || s.Language != "" || s.AssistantsMoney || s.AssistantsJournal || s.LifePages != 0 {
 		t.Errorf("values: %+v", s)
 	}
 	if e := settings.Validate(s, planner.OpUpdate, settings.Facts{Actor: user}); e != nil {
@@ -114,6 +114,25 @@ func TestValidateValues(t *testing.T) {
 		{"motto 121 runes", func(s *settings.Settings) { s.Motto = strings.Repeat("é", 121) }, false},
 		{"motto newline", func(s *settings.Settings) { s.Motto = "a\nb" }, false},
 		{"motto carriage return", func(s *settings.Settings) { s.Motto = "a\rb" }, false},
+		{"nav_hidden on", func(s *settings.Settings) { s.NavHidden = true }, true},
+		{"assistants_money on", func(s *settings.Settings) { s.AssistantsMoney = true }, true},
+		{"life_pages on", func(s *settings.Settings) { s.LifePages = 1 }, true},
+		{"life_pages off", func(s *settings.Settings) { s.LifePages = 2 }, true},
+		{"life_pages 3", func(s *settings.Settings) { s.LifePages = 3 }, false},
+		{"assistants_journal on", func(s *settings.Settings) { s.AssistantsJournal = true }, true},
+		{"language of the device", func(s *settings.Settings) { s.Language = "" }, true},
+		{"language ru", func(s *settings.Settings) { s.Language = "ru" }, true},
+		{"language fil", func(s *settings.Settings) { s.Language = "fil" }, true},
+		{"language with a region", func(s *settings.Settings) { s.Language = "pt-BR" }, true},
+		{"language with a numeric region", func(s *settings.Settings) { s.Language = "es-419" }, true},
+		{"language with a script", func(s *settings.Settings) { s.Language = "zh-Hans" }, true},
+		{"language of one letter", func(s *settings.Settings) { s.Language = "r" }, false},
+		{"language by its name", func(s *settings.Settings) { s.Language = "russian" }, false},
+		{"language upper case", func(s *settings.Settings) { s.Language = "RU" }, false},
+		{"language underscore", func(s *settings.Settings) { s.Language = "pt_BR" }, false},
+		{"language with nothing after the hyphen", func(s *settings.Settings) { s.Language = "pt-" }, false},
+		{"language with two subtags", func(s *settings.Settings) { s.Language = "zh-Hans-CN" }, false},
+		{"language newline", func(s *settings.Settings) { s.Language = "ru\n" }, false},
 		{"theme empty", func(s *settings.Settings) { s.Theme = "" }, true},
 		{"theme paper", func(s *settings.Settings) { s.Theme = "paper" }, true},
 		{"theme bullet-journal", func(s *settings.Settings) { s.Theme = "bullet-journal" }, true},

@@ -1,4 +1,5 @@
 import { clone } from "@bufbuild/protobuf";
+import { t as tr } from "../core/i18n";
 import { uuidv7 } from "../core/id";
 import { EntityKind, Op } from "../core/pb/todopia/sync/v1/entities_pb";
 import { MutationSchema } from "../core/pb/todopia/sync/v1/sync_pb";
@@ -93,7 +94,7 @@ interface Entry {
   sent: string[];
 }
 
-const DEFAULT_REJECT = "The server rejected a change.";
+const DEFAULT_REJECT = tr("The server rejected a change.");
 
 /**
  * The UI ports a command calls to act (not to read) while it builds its step. Without access (billing spec §5.4) they
@@ -105,6 +106,7 @@ const DEFAULT_REJECT = "The server rejected a change.";
  */
 const ACTING_PORTS: ReadonlySet<PropertyKey> = new Set<keyof UiPorts>([
   "navigate",
+  "back",
   "focus",
   "notify",
   "showPane",
@@ -162,6 +164,7 @@ export function createCommands(
     userSettings: (id) => engine.settings.get(id),
     goal: (id) => engine.goalRow(id),
     goalCheckin: (id) => engine.checkins.get(id),
+    lifeRecord: (id) => engine.lifeRecords.get(id),
   };
 
   // The stacks are plain arrays; only the counters behind `canUndo` / `canRedo` are reactive.
@@ -220,6 +223,26 @@ export function createCommands(
   }
 
   /**
+   * Rows a step outside the history took away for good (a PURGE of one row: an empty note, ADR 0102) leave the entries: there
+   * is nothing of theirs to undo, and an entry with nothing else in it goes.
+   */
+  function forgetGone(muts: readonly Mutation[]) {
+    const gone = muts.filter((m) => m.op === Op.PURGE && m.trashBatchId === "");
+    if (gone.length === 0) return;
+    const isGone = (m: Mutation) => gone.some((g) => g.entity === m.entity && g.id === m.id);
+    for (const stack of [undoStack, redoStack]) {
+      for (const e of stack.filter((one) => one.mutations.some(isGone))) {
+        e.mutations = e.mutations.filter((m) => !isGone(m));
+        if (e.mutations.length > 0) continue;
+        forget(e);
+        stack.splice(stack.indexOf(e), 1);
+        if (open?.entry === e) open = undefined;
+      }
+    }
+    refresh();
+  }
+
+  /**
    * ADR 0008: sends `muts` as part of `e`, the top undo entry. No inverse is computed: `e` keeps
    * the one of its first run; the new `clientMutId`s join its `sent` ids (R4).
    */
@@ -234,7 +257,8 @@ export function createCommands(
 
   /**
    * The ADR 0008 contract: a merged run may only UPDATE fields the entry's (first) inverse
-   * restores, or undo would leave part of it applied. A run outside that footprint is its own entry.
+   * restores, or undo would leave part of it applied. A run outside that footprint is its own entry. What the entry
+   * created goes whole with its undo (a PURGE of that row), so any change of it is inside.
    */
   function covers(e: Entry, muts: readonly Mutation[]): boolean {
     return muts.every((m) => {
@@ -242,10 +266,9 @@ export function createCommands(
       if (m.op !== Op.UPDATE || paths === undefined) return false;
       return e.mutations.some(
         (i) =>
-          i.op === Op.UPDATE &&
           i.entity === m.entity &&
           i.id === m.id &&
-          paths.every((f) => i.mask?.paths.includes(f)),
+          ((i.op === Op.PURGE && i.trashBatchId === "") || (i.op === Op.UPDATE && paths.every((f) => i.mask?.paths.includes(f)))),
       );
     });
   }
@@ -330,6 +353,7 @@ export function createCommands(
     id: CommandId;
     server?: true;
     input?: true;
+    background?(a: unknown): boolean;
     when?(ctx: CommandContext, a: unknown): boolean;
     run(ctx: CommandContext, a: unknown): CommandResult;
     title: string | ((ctx: CommandContext, a: unknown) => string);
@@ -416,7 +440,7 @@ export function createCommands(
     const canEdit = saved || base.access.current.canEdit;
     if (!canEdit && c.input) return paywall();
     const hold = canEdit ? undefined : holdUi();
-    emitChange();
+    if (!c.background?.(a)) emitChange();
     running++;
     try {
       let r: CommandResult;
@@ -442,6 +466,7 @@ export function createCommands(
         // and an open coalescing run stays open. A reject has no entry to drop (`owner` has no
         // record of these ids); it only shows the usual notice.
         engine.mutate(stamp(r.mutations));
+        forgetGone(r.mutations);
         return "ran";
       }
       const top = undoStack.at(-1);
@@ -488,6 +513,7 @@ export function createCommands(
     get canRedo() {
       return redoCount > 0;
     },
+    creationOf: (id) => undoStack.find((e) => e.mutations.some((m) => m.op === Op.PURGE && m.trashBatchId === "" && m.id === id))?.mutations,
     run: (id, ...args) => run(id, args[0]),
     runSaved: (id, ...args) => run(id, args[0], true),
     available: (id, ...args) => available(id, args[0]),
