@@ -125,6 +125,14 @@
 		@chillpage path_regexp ^/([a-z][a-z]/?|chill/first-visit\.js)$
 		header @chillpage Cache-Control "no-cache"
 
+		# What the site that stood here before left behind: the worker in its visitors' browsers, which this file replaces, and the
+		# address of its sign-in.
+		header /service-worker.js Cache-Control "no-cache"
+		redir /signin /app/ 302
+
+		# Apple Pay inside the seller's form on our page: Apple asks each address for this file of Dodo's (deploy/AGENTS.md).
+		header /.well-known/apple-developer-merchantid-domain-association Content-Type "application/octet-stream"
+
 		# The site's own pages and files are under /chill in the build: `/` is chill/index.html, and a page it has comes before
 		# todopia's of the same name (/privacy). The files of the app (/assets, /app-icons, /landing) are shared.
 		handle {

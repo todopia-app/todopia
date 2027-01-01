@@ -280,6 +280,10 @@ done
   || fail "a reel's short link must lead to its theme and say where it came from"
 [ "$(at -o /dev/null -w '%{redirect_url}' "$chill/tt")" = "$chill/?utm_source=tiktok&utm_medium=bio&utm_content=&theme=" ] || fail "/tt must lead to the page"
 grep -q 'chillplanner' <<<"$(at "$chill/robots.txt")" || fail "Chill Planner's robots.txt is todopia's"
+grep -q 'registration.unregister' <<<"$(at "$chill/service-worker.js")" || fail "the earlier site's worker has no file that removes it"
+[ "$(at -o /dev/null -w '%{http_code} %{content_type}' "$chill/.well-known/apple-developer-merchantid-domain-association")" = "200 application/octet-stream" ] \
+  || fail "Apple finds no file for Apple Pay at Chill Planner's address"
+[ "$(at -o /dev/null -w '%{redirect_url}' "$chill/signin")" = "$chill/app/" ] || fail "the earlier site's /signin does not lead to the planner"
 grep -q "connect-src 'self' wss://chillplanner.com " <<<"$(at -D - -o /dev/null "$chill/app/" | tr -d '\r' | grep -i '^content-security-policy:')" \
   || fail "Chill Planner's CSP does not name its own WebSocket"
 # The site decides the till (ADR 0113): Chill Planner's CSP has Dodo's hosts and none of Paddle's, todopia's the reverse.
