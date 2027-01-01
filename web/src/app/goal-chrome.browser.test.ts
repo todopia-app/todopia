@@ -236,6 +236,8 @@ describe("the goals in the shell's chrome", () => {
     }
 
     it("the motto and the goals stand in the window's middle together: at rest, with the place, with the goal over the bar, after Esc", async () => {
+      // Room for the middle whatever the day: the longest title ("December 2026 – January 2027", the turn of the year) takes it at 1280 px.
+      await page.viewport(1440, 800);
       await mountShell({ pins: [A] });
       await settled([A]);
       await centred();
