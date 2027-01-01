@@ -1,15 +1,12 @@
 <script lang="ts">
   import { onMount } from "svelte";
-  import { on } from "svelte/events";
   import type { AuthClient, Me, SignInWays } from "../../auth";
   import { isOAuthErrorCode } from "../../commands";
   import { messageFor } from "../../commands/messages";
   import { pageTouch, withTouch } from "../../stats";
-  import { WIDE } from "../../surf/splash";
   import Enter from "./Enter.svelte";
   import Reset from "./Reset.svelte";
   import { AUTH_PATHS, followLink, planSearch, routeOf, withoutError, type AuthRoute } from "./routes";
-  import SurfStage from "./SurfStage.svelte";
   import Week from "./Week.svelte";
 
   let {
@@ -25,11 +22,6 @@
     beforeSignIn: (o?: { leavingPage?: boolean }) => Promise<void>;
     onSignedIn: (me: Me) => void | Promise<void>;
   } = $props();
-
-  /** Room for the surf beside the form. */
-  const room = matchMedia(WIDE);
-  let wide = $state(room.matches);
-  $effect(() => on(room, "change", () => (wide = room.matches)));
 
   let route = $state<AuthRoute>(routeOf(location.pathname));
 
@@ -71,15 +63,6 @@
     coding = false;
   }
 
-  // The visitor has ridden for a moment: the first task of the week under the form ticks itself off.
-  const RIDE = 40;
-  let ridden = $state(0);
-  function ride(e: PointerEvent | KeyboardEvent) {
-    if (ridden >= RIDE) return;
-    const steers = e instanceof KeyboardEvent ? e.key.startsWith("Arrow") : e.target instanceof Element && e.target.closest("[data-testid=surf]");
-    if (steers) ridden += 1;
-  }
-
   function go(next: AuthRoute) {
     if (next === route) return;
     // The landing's `?plan=` stays across sign-in ↔ sign-up (billing spec §5.5).
@@ -89,11 +72,9 @@
   }
 </script>
 
-<svelte:window onpopstate={() => show(routeOf(location.pathname))} onpointermove={ride} onkeydown={ride} />
+<svelte:window onpopstate={() => show(routeOf(location.pathname))} />
 
-<!-- Wide: the surf on the left, the form on its quieter panel. Narrow: the form alone, on the page. -->
-<div class="page" class:wide>
-  {#if wide}<SurfStage />{/if}
+<div class="page">
   <main>
     {#if ways}
       <div class="form" data-testid="auth">
@@ -109,7 +90,7 @@
       {#if route !== "reset" && !coding}
         {@const other = route === "signup" ? "signin" : "signup"}
         <div class="last">
-          {#if ways.trial}<Week href={landing} surfed={ridden >= RIDE} {spare} />{/if}
+          {#if ways.trial}<Week href={landing} {spare} />{/if}
           <p>
             {route === "signup" ? "Have an account?" : "New here?"}
             <a href={AUTH_PATHS[other] + planSearch(location.search)} onclick={(e) => followLink(e, () => go(other))}>{route === "signup" ? "Sign in" : "Start free"}</a>
@@ -122,26 +103,14 @@
 
 <style>
   .page {
-    --panel: var(--background);
     --control: 3rem;
     --control-radius: 0.875rem;
-    --quiet: color-mix(in oklch, var(--foreground) 7%, var(--panel));
-    --quiet-hover: color-mix(in oklch, var(--foreground) 11%, var(--panel));
+    --quiet: color-mix(in oklch, var(--foreground) 7%, var(--background));
+    --quiet-hover: color-mix(in oklch, var(--foreground) 11%, var(--background));
     box-sizing: border-box;
     height: 100dvh;
-    background: var(--panel);
+    background: var(--background);
     color: var(--foreground);
-  }
-  /* The app's own frame: a recessed ground on the left, the sidebar's colour on the right (Shell). The page's splash
-     (`app/index.html`) stands exactly where the surf does. */
-  .wide {
-    --panel: var(--theme-sidebar-bg, color-mix(in oklch, var(--sidebar) 48%, var(--background)));
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 32rem;
-    padding: 0.5rem 0 0 0.5rem;
-  }
-  .wide > :global(.stage) {
-    margin-bottom: 0.5rem;
   }
   main {
     display: grid;
@@ -243,7 +212,7 @@
     background: var(--quiet-hover);
   }
   .form :global(input.input:focus-visible) {
-    background: color-mix(in oklch, var(--foreground) 13%, var(--panel));
+    background: color-mix(in oklch, var(--foreground) 13%, var(--background));
   }
   .form :global(input.input:-webkit-autofill) {
     box-shadow: inset 0 0 0 100px var(--quiet);

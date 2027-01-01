@@ -6,13 +6,10 @@
 
   let {
     href,
-    surfed,
     spare,
   }: {
     /** The landing, with the visit's attribution. */
     href: string;
-    /** The visitor has ridden the game beside the form: the first task is done. */
-    surfed: boolean;
     /** Rows of the form above that are free: its cards grow by them. */
     spare: number;
   } = $props();
@@ -86,17 +83,15 @@
               </svg>{WEATHER[d]}
             </i>
           </div>
-          {#each tasks as t, i (t.title)}
-            {@const done = surfed && d === 0 && i === 0}
+          {#each tasks as t (t.title)}
             <div
               class="card"
-              class:done
               style:--cover-img='url("{t.photo}&w=480&q=60&auto=format")'
               style:--cover-color={t.color}
               style:--cover-x={t.x}
               style:--cover-y={t.y}
             >
-              <span class="check"><Checkbox checked={done} flash={done} tabindex={-1} label={t.title} onchange={() => {}} /></span>
+              <span class="check"><Checkbox checked={false} tabindex={-1} label={t.title} onchange={() => {}} /></span>
               <span class="title">{t.title}</span>
               <span class="time">{t.time}</span>
             </div>
@@ -224,10 +219,6 @@
     line-height: 1.125rem;
     letter-spacing: -0.006em;
     text-shadow: 0 1px 2px rgb(0 0 0 / 0.35);
-    transition: opacity 400ms ease;
-  }
-  .card.done {
-    opacity: 0.55;
   }
   .title {
     overflow: hidden;
@@ -269,8 +260,7 @@
   }
   @media (prefers-reduced-motion: reduce) {
     .arrow,
-    .week,
-    .card {
+    .week {
       transition: none;
     }
   }

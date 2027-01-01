@@ -4,11 +4,11 @@ import { expect, test, type Page } from "@playwright/test";
 // trial), and it does not move while the visitor goes through it. The flows with a real server are `e2e-auth/auth.spec.ts`.
 test.use({ contextOptions: { reducedMotion: "reduce" } });
 
-async function open(page: Page, path: string, ways: { providers: string[]; trial?: boolean }) {
+async function open(page: Page, path: string, ways: { providers: string[]; trial?: boolean }, waitUntil: "load" | "commit" = "load") {
   await page.route("**/api/auth/me", (r) => r.fulfill({ status: 401, json: { error: "unauthenticated" } }));
   await page.route("**/api/auth/providers", (r) => r.fulfill({ json: ways }));
   await page.route("https://images.unsplash.com/**", (r) => r.abort());
-  await page.goto(path);
+  await page.goto(path, { waitUntil });
 }
 const landing = (page: Page) => page.getByRole("link", { name: "See how it works" });
 const top = async (page: Page) => (await page.getByRole("heading", { level: 1 }).boundingBox())!.y;
@@ -81,12 +81,31 @@ test("a server that does not answer leaves the email", async ({ page }) => {
   await expect(page.getByLabel("Email")).toBeVisible({ timeout: 10_000 });
 });
 
-test("riding the surf ticks off the first task of the week", async ({ page }) => {
-  await open(page, "/app/signup", { providers: ["google"], trial: true });
-  const task = page.locator("main .card", { hasText: "Learn to surf" }).locator("input[type=checkbox]");
-  await expect(task).not.toBeChecked();
-  const box = (await page.getByTestId("surf").boundingBox())!;
-  await page.mouse.move(box.x + 50, box.y + 100);
-  await page.mouse.move(box.x + box.width - 50, box.y + 300, { steps: 60 });
-  await expect(task).toBeChecked();
-});
+// ADR 0112: nothing stands beside the form, and the page before the app is the same empty page.
+for (const [name, width, height] of [["a desktop", 1440, 900], ["a phone", 390, 844]] as const) {
+  test(`${name}: the form alone in the middle, after an empty page of its own colour`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    const asked: string[] = [];
+    page.on("request", (r) => void asked.push(new URL(r.url()).pathname));
+    let start = () => {};
+    const held = new Promise<void>((r) => (start = r));
+    await page.route("**/assets/app-*.js", async (r) => (await held, r.continue()));
+    await open(page, "/app/signup", { providers: ["google"], trial: true }, "commit");
+
+    const colour = (selector: string) => page.locator(selector).evaluate((e) => getComputedStyle(e).backgroundColor);
+    await expect(page.locator("#app")).toBeEmpty();
+    await expect(page.locator("body > :not(script)")).toHaveCount(1);
+    await expect.poll(() => colour("body"), { message: "the stylesheets are in" }).not.toBe("rgba(0, 0, 0, 0)");
+    const before = await colour("body");
+
+    start();
+    await expect(page.getByRole("heading", { name: "Plan your life on a calendar" })).toBeVisible();
+    expect(await colour(".page")).toBe(before);
+    const form = (await page.getByTestId("auth").boundingBox())!;
+    expect(Math.abs(form.x + form.width / 2 - width / 2)).toBeLessThanOrEqual(1);
+    await expect(page.locator("canvas")).toHaveCount(0);
+
+    await page.waitForLoadState("networkidle");
+    expect(asked.filter((p) => /mascot|three/.test(p))).toEqual([]);
+  });
+}
