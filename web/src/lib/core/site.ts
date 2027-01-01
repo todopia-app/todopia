@@ -11,22 +11,19 @@ export interface Site {
   readonly support: string;
   /** What `/app/` opens on a device that remembers no page. */
   readonly start: "calendar" | "today";
-  /** The life pages of an account that never switched them. */
-  readonly lifePages: boolean;
   /** Sign-in is a code by mail, without passwords and providers. */
   readonly codeOnly: boolean;
   /** The site's own mark in place of todopia's icons and mascot; none = todopia's. */
   readonly mark?: { readonly icon: string; readonly touch: string; readonly manifest: string };
 }
 
-const TODOPIA: Site = { key: "todopia", name: "todopia", host: "todopia.app", support: "hello@todopia.app", start: "calendar", lifePages: false, codeOnly: false };
+const TODOPIA: Site = { key: "todopia", name: "todopia", host: "todopia.app", support: "hello@todopia.app", start: "calendar", codeOnly: false };
 const CHILL: Site = {
   key: "chill",
   name: "Chill Planner",
   host: "chillplanner.com",
   support: "support@chillplanner.com",
   start: "today",
-  lifePages: true,
   codeOnly: true,
   mark: { icon: "/chill/icon.svg", touch: "/chill/apple-touch-icon.png", manifest: "/app/manifest-chill.webmanifest" },
 };

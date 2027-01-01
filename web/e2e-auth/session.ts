@@ -161,7 +161,7 @@ function devSessionAsync(email: string, completed: CompletedTasks = "shown", onb
     const child = ensureSessionProc();
     const line = await new Promise<string>((resolve, reject) => {
       pendingLine = { resolve, reject };
-      child.stdin.write(`${JSON.stringify({ email, show_completed: completed === "shown", onboarding, life_pages: true })}\n`, (err) => {
+      child.stdin.write(`${JSON.stringify({ email, show_completed: completed === "shown", onboarding })}\n`, (err) => {
         if (err && pendingLine) {
           const p = pendingLine;
           pendingLine = null;
@@ -180,7 +180,7 @@ function devSessionAsync(email: string, completed: CompletedTasks = "shown", onb
 
 /**
  * Creates a password-less dev account + workspace + Inbox + session cookie over the persistent worker pool. The account
- * has the life pages switched on (off until then on todopia, ADR 0111) and has seen the welcome tour unless `o.onboarding` (onboarding spec: the tour would cover every spec's planner); `o.email`
+ * has seen the welcome tour unless `o.onboarding` (onboarding spec: the tour would cover every spec's planner); `o.email`
  * reuses an account (a fresh session for it).
  */
 export async function createAccount(completed: CompletedTasks = "shown", o: { onboarding?: boolean; email?: string } = {}): Promise<DevAccount> {

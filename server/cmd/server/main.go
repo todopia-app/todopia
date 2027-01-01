@@ -59,7 +59,6 @@ import (
 	"todopia/server/internal/notify/queue"
 	"todopia/server/internal/notify/weekly"
 	"todopia/server/internal/planner/calendar"
-	"todopia/server/internal/planner/settings"
 	"todopia/server/internal/platform/blob"
 	"todopia/server/internal/platform/config"
 	"todopia/server/internal/platform/db"
@@ -413,11 +412,7 @@ func run(ctx context.Context, getenv func(string) string, stdout io.Writer) erro
 			Pool: pool, Sessions: sessions, Grants: grants, Codes: emailcode.New(pool, time.Now), Mail: sender, Limits: limits,
 			Sockets: h, Site: s, Log: logger,
 			CreateWorkspace: func(ctx context.Context, tx pgx.Tx, u uuid.UUID) (uuid.UUID, error) {
-				ws, err := eng.CreatePersonalWorkspaceWithTx(ctx, tx, u, func(p *settings.Settings) {
-					if s.LifePages {
-						p.LifePages = settings.LifePagesOn
-					}
-				})
+				ws, err := eng.CreatePersonalWorkspaceTx(ctx, tx, u)
 				if err != nil {
 					return uuid.Nil, err
 				}

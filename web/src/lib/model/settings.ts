@@ -2,7 +2,6 @@ import { create } from "@bufbuild/protobuf";
 import { AppIcon, CompletionSound, CursorSize, EntityKind, LifePages, MascotLighting, Op, TemperatureUnit, TimeFormat, UserSettingsSchema, WeatherMode, type UserSettings } from "../core/pb/todopia/sync/v1/entities_pb";
 import { MutationSchema, type Mutation } from "../core/pb/todopia/sync/v1/sync_pb";
 import { languageChoice, type LangChoice, t } from "../core/i18n";
-import { site } from "../core/site";
 import { isZoneName, localeWeekStart } from "../core/time";
 import type { AppIconStyle } from "../ui/theme-icon";
 import type { ThemeChoice } from "../ui/themes/catalog";
@@ -408,8 +407,8 @@ export function setTabNavigation(s: UserSettings, on: boolean): Mutation | null 
   return update(s, { tabNavigationOff: !on }, ["tab_navigation_off"]);
 }
 
-/** Whether the life pages stand beside the calendar: the person's switch, and until it is touched the site's default (ADR 0111). */
-const lifePagesOn = (s: UserSettings | undefined): boolean => (s === undefined || s.lifePages === LifePages.UNSPECIFIED ? site.lifePages : s.lifePages === LifePages.ON);
+/** Whether the life pages stand beside the calendar: always, unless the person switched them off (owner, 2027-01-01; ADR 0111). */
+const lifePagesOn = (s: UserSettings | undefined): boolean => s?.lifePages !== LifePages.OFF;
 
 /** The life pages and their side menu hidden or shown; nothing when they are already. */
 export function setNavHidden(s: UserSettings, hidden: boolean): Mutation | null {

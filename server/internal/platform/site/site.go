@@ -39,8 +39,6 @@ type Site struct {
 	Origin string
 	// MailFrom is the From of its mail; "" = the sender's default (TP_MAIL_FROM).
 	MailFrom string
-	// LifePages: a new account has the life pages on.
-	LifePages bool
 	// PayFirst: the site sells before there is an account, and a new account has no trial (while Chill is sold here).
 	PayFirst bool
 	// Till is where the site sells (ADR 0113): Paddle on todopia, Dodo on Chill Planner.
@@ -56,7 +54,7 @@ func NewTodopia(origin string) Site {
 
 // NewChill is Chill Planner at origin, its mail from mailFrom.
 func NewChill(origin, mailFrom string) Site {
-	return Site{Key: Chill, Name: "Chill Planner", Origin: origin, MailFrom: mailFrom, Till: Dodo, LifePages: true, PayFirst: true}
+	return Site{Key: Chill, Name: "Chill Planner", Origin: origin, MailFrom: mailFrom, Till: Dodo, PayFirst: true}
 }
 
 // Host is the site's host as a browser sends it in Host: lower case, without the scheme's own port.

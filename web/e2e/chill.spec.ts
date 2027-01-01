@@ -147,9 +147,19 @@ test("a press takes the app, and Esc hands it back", async ({ page }) => {
   await page.getByRole("button", { name: "Try it yourself" }).click();
   // At once, while the app is still loading: it is the visitor's from the first moment.
   const app = page.frameLocator(".lp-screen iframe");
-  await app.getByRole("button", { name: "Lovely" }).click({ timeout: 20_000 });
-  await expect(frame(page)).toHaveClass("on");
-  await expect(app.getByRole("button", { name: "Lovely" })).toHaveAttribute("aria-pressed", "true");
+  const lovely = app.getByRole("button", { name: "Lovely" });
+  await expect(frame(page)).toHaveClass("on", { timeout: 20_000 });
+  // Pressed once it stands still: on a moving target Playwright scrolls the page about until the device is out of view, and there the app goes.
+  let was: string | undefined;
+  await expect
+    .poll(async () => {
+      const before = was;
+      was = JSON.stringify(await lovely.boundingBox());
+      return was === before;
+    })
+    .toBe(true);
+  await lovely.click();
+  await expect(lovely).toHaveAttribute("aria-pressed", "true");
   await expect(app.locator(".scene-cursor")).toHaveCount(0);
   await page.keyboard.press("Escape");
   await expect(page.locator(".lp-device")).not.toHaveClass(/taken/);

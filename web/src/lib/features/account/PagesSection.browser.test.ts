@@ -29,15 +29,15 @@ beforeEach(() => page.viewport(900, 800));
 afterEach(() => void vi.restoreAllMocks());
 
 describe("PagesSection", () => {
-  it("shows the side menu on every device, and hides it again", async () => {
+  it("hides the side menu on every device, and shows it again", async () => {
     const { engine } = await setup();
-    // Never touched, they are off on todopia (ADR 0111).
-    await expect.element(menu).not.toBeChecked();
-    await menu.click();
-    expect(engine.settings.get("s1")!.lifePages).toBe(LifePages.ON);
+    // Never touched, it is there, on every site (ADR 0111).
     await expect.element(menu).toBeChecked();
     await menu.click();
     expect(engine.settings.get("s1")!.lifePages).toBe(LifePages.OFF);
+    await expect.element(menu).not.toBeChecked();
+    await menu.click();
+    expect(engine.settings.get("s1")!.lifePages).toBe(LifePages.ON);
   });
 
   it("waits for the settings before the side menu can be changed", async () => {

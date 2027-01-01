@@ -14,8 +14,9 @@
    The stores, the engine, the hub and the rate limits are shared.
 3. **`Host` chooses a tree and nothing else.** An unknown one gets `421`. Forwarded headers are not read.
 4. **The sites do not trust each other:** each is a foreign origin to the other, with its own host-only session.
-5. **`user_settings.life_pages`** has three states, so "never chosen" can read as the site's default (off on todopia) without
-   writing to any account.
+5. **The app is one and the same on both sites: the life pages are on for everybody** (owner, 2027-01-01, in place of "off on
+   todopia"). `user_settings.life_pages` has three states: on, off, and never chosen, which reads as on without writing to any
+   account. Who wants the calendar alone hides the side menu in Settings.
 6. **Pay first** keeps the purchase apart from the account until the address is proved by a code.
 
 ## Consequences

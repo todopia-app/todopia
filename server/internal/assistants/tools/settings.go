@@ -226,7 +226,7 @@ func preferencesOf(s *pb.UserSettings, r *life.Records) (Preferences, error) {
 		Language: themeWord(s.Language, "auto"), TimeZone: &s.Timezone, TimeFormat: wordOf(timeFormats, s.TimeFormat), WeekStart: new("auto"),
 		DefaultDuration: new(int(s.DefaultDurationMin)), DefaultTimedReminders: remindersIn(defaultsOf(d.DefaultTimed, reminder.Timed)),
 		DefaultAllDayReminders: remindersIn(defaultsOf(d.DefaultAllDay, reminder.AllDay)),
-		Motto:                  &s.Motto, MottoShown: new(!s.MottoHidden), SideMenu: new(s.LifePages == pb.LifePages_LIFE_PAGES_ON), Celebrations: new(!s.CelebrationsOff), Sound: wordOf(soundWords, s.CompletionSound),
+		Motto:                  &s.Motto, MottoShown: new(!s.MottoHidden), SideMenu: new(s.LifePages != pb.LifePages_LIFE_PAGES_OFF), Celebrations: new(!s.CelebrationsOff), Sound: wordOf(soundWords, s.CompletionSound),
 		TitleCase: &s.TitleCase, CompletedShown: new(!s.HideCompleted), CompletedSubtasksShown: new(!s.HideCompletedSubtasks), NotesShown: new(!s.HideNotes),
 		WeekendsHighlighted: &s.HighlightWeekends, StrongerGrid: &s.StrongerGrid, DayProgress: new("every_day"), NightHidden: &s.NightHidden,
 		NightStart: quarter(s.NightStartMin), NightEnd: quarter(s.NightEndMin), Weather: wordOf(skyModes, s.Weather), WeatherPlace: &s.WeatherPlace,
@@ -437,7 +437,7 @@ func setPreferences(s *pb.UserSettings, r *life.Records, p Preferences, place *p
 		}
 	}
 	flag(p.MottoShown, &s.MottoHidden, true)
-	if p.SideMenu != nil { // never chosen reads as off, so off is said too (ADR 0111)
+	if p.SideMenu != nil { // never chosen reads as on (ADR 0111)
 		s.LifePages = pb.LifePages_LIFE_PAGES_OFF
 		if *p.SideMenu {
 			s.LifePages = pb.LifePages_LIFE_PAGES_ON

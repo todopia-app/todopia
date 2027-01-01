@@ -17,7 +17,7 @@ the wire, 1.0 MB of code), 201 KB of fonts and 27 KB of styles, for 3,539 elemen
 2. The calendar stays in the shell. A calendar start is the case that must not get slower, and a split would cost it a
    round trip. What a start on another page saves is mounting it.
 3. Every life page, scene, dress and language is its own chunk. The shell holds the rail and the loaders only.
-4. The rail is a synced preference (`user_settings.nav_hidden`; since [ADR 0111](0111-two-sites.md) `life_pages`, off on todopia until it is switched on), its width a device one.
+4. The rail is a synced preference (`user_settings.nav_hidden`; since [ADR 0111](0111-two-sites.md) `life_pages`, on until it is switched off), its width a device one.
 5. The top bar is the calendar's alone (owner 2027-01-01; a page kept it at first): a page has nothing to do with it, and
    the settings are at the menu's foot, a phone's under More. Where the settings hide the menu, the bar stays over the
    pages, or nothing would lead back.

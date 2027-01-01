@@ -70,7 +70,6 @@ on todopia, the first choice on Chill Planner.
 | | todopia | Chill Planner |
 |---|---|---|
 | Opens on | the calendar | Today |
-| Life pages for a new account | off | on |
 | Start | the trial | pay first |
 | Sign-in | password, Google, GitHub, LinkedIn | a code by mail |
 | Mail from | `TP_MAIL_FROM` | `TP_CHILL_MAIL_FROM` |
@@ -94,11 +93,8 @@ as a whole with the configured hosts. Consequences:
 works on both. The lifecycle mail and the weekly report are written for todopia, so accounts of another site get
 neither until it has its own.
 
-**The life pages' switch** is `user_settings.life_pages`: on, off, or never chosen, which reads as what the site opens with:
-off on todopia, on on Chill Planner. So at the release every account that exists is off on todopia without a write to its
-row, and nobody's choice is overwritten, because there was none before. An account made on Chill Planner is created with
-on, so it has them on todopia too. It takes the place of `nav_hidden`, which was never released.
-The dev account is set to on at a dev server's start unless it was switched by hand.
+**The life pages' switch** is `user_settings.life_pages`: on, off, or never chosen, which reads as on, on both sites and for every
+account that exists at the release, without a write to its settings (owner, 2027-01-01).
 
 **The landing** of each site is a file of the same build: `index.html`, and `chill/index.html`. Caddy chooses by host in
 production, Vite in dev.

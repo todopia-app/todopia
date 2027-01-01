@@ -24,7 +24,7 @@ const (
 	maxCompletionSound = 3    // 1 = bubble, 2 = glass, 3 = off; 0 (unspecified) is refused
 	maxCursorSize      = 4    // 1 = small, 2 = medium, 3 = big, 4 = off; 0 (unspecified) is refused
 	maxSidebarCovers   = 2    // 1 = the photo, 2 = a thumbnail; 0 (unspecified) is refused
-	maxLifePages       = 2    // 1 = on, 2 = off; 0 (unspecified) is never chosen, which reads as off
+	maxLifePages       = 2    // 1 = on, 2 = off; 0 (unspecified) is never chosen, which reads as on
 	maxMascotLighting  = 2    // 1 = classic, 2 = soft (the default); 0 (unspecified) is refused
 	maxAppIcon         = 3    // 1 = plastic, 2 = realistic, 3 = standard; 0 (unspecified) is refused
 	maxWeatherMode     = 3    // 1 = off (the default), 2 = day, 3 = day and hour; 0 (unspecified) is refused
@@ -44,9 +44,6 @@ const (
 	maxPinnedGoals     = 3   // goals in the top bar (ADR 0090), mirrored by the web's PINNED_GOALS_MAX
 	maxThemeLen        = 32  // characters of a theme id (a-z, 0-9, -); the server knows no catalog
 )
-
-// LifePagesOn is LifePages switched on (pb.LifePages_LIFE_PAGES_ON).
-const LifePagesOn = 1
 
 // Settings is one member's preferences in one workspace.
 type Settings struct {
@@ -89,7 +86,7 @@ type Settings struct {
 	NavHidden                    bool    // the side menu with the pages beside the calendar hidden (ADR 0097; client-side, display only)
 	Language                     string  // the interface's language ("ru", "pt-BR"), "" = the device's (ADR 0098; client-side)
 	AssistantsMoney              bool    // AI assistants may see and change the Money page (ADR 0101; read by assistants/tools, which never write it)
-	LifePages                    uint8   // the life pages beside the calendar: 0 never chosen (off), 1 on, 2 off (ADR 0111; client-side, display only)
+	LifePages                    uint8   // the life pages beside the calendar: 0 never chosen (on), 1 on, 2 off (ADR 0111; client-side, display only)
 	AssistantsJournal            bool    // AI assistants may see and write the Journal, its moods included (ADR 0101)
 	CursorSize                   uint8   // how big a theme's own pointer shows: 1 small, 2 medium, 3 big, 4 off (client-side, display only)
 	AppIcon                      uint8   // the app icon's style: 1 plastic, 2 realistic, 3 standard (client-side, display only)

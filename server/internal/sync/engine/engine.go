@@ -19,7 +19,6 @@ import (
 	"google.golang.org/protobuf/reflect/protoreflect"
 
 	"todopia/server/internal/planner"
-	"todopia/server/internal/planner/settings"
 	"todopia/server/internal/planner/workspace"
 	"todopia/server/internal/platform/db/q"
 	pb "todopia/server/internal/platform/pb/todopia/sync/v1"
@@ -151,14 +150,7 @@ func (e *Engine) CreatePersonalWorkspace(ctx context.Context, userID uuid.UUID) 
 // transaction (e.g. account creation), which the caller commits. Nothing is
 // published: there are no subscribers to a workspace that does not exist yet.
 func (e *Engine) CreatePersonalWorkspaceTx(ctx context.Context, tx pgx.Tx, userID uuid.UUID) (uuid.UUID, error) {
-	return e.CreatePersonalWorkspaceWithTx(ctx, tx, userID, func(*settings.Settings) {})
-}
-
-// CreatePersonalWorkspaceWithTx is CreatePersonalWorkspaceTx with defaults of the caller's for the new account's
-// settings (the site it is made on, ADR 0111), in the row's own creation: the first snapshot has them.
-func (e *Engine) CreatePersonalWorkspaceWithTx(ctx context.Context, tx pgx.Tx, userID uuid.UUID, defaults func(*settings.Settings)) (uuid.UUID, error) {
 	w, inbox, prefs := workspace.NewPersonal(userID, uuid.New)
-	defaults(&prefs)
 	now := e.now().UTC().Truncate(time.Microsecond)
 	inbox.CreatedAt, inbox.UpdatedAt = now, now
 	prefs.CreatedAt, prefs.UpdatedAt = now, now

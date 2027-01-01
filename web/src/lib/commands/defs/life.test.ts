@@ -158,14 +158,14 @@ describe("life.change", () => {
 });
 
 describe("the settings of the pages", () => {
-  it("the side menu is off until it is switched on, and hidden again, without an undo step (ADR 0111)", () => {
+  it("the side menu is there until it is hidden, and comes back, without an undo step (ADR 0111)", () => {
     const { cmds, engine } = setup();
-    expect(cmds.title("settings.sideMenu")).toBe("Show the side menu");
-    cmds.run("settings.sideMenu");
-    expect(engine.settings.get("s1")!.lifePages).toBe(LifePages.ON);
     expect(cmds.title("settings.sideMenu")).toBe("Hide the side menu");
     cmds.run("settings.sideMenu");
     expect(engine.settings.get("s1")!.lifePages).toBe(LifePages.OFF);
+    expect(cmds.title("settings.sideMenu")).toBe("Show the side menu");
+    cmds.run("settings.sideMenu");
+    expect(engine.settings.get("s1")!.lifePages).toBe(LifePages.ON);
     expect(cmds.available("app.undo")).toBe(false);
   });
 

@@ -144,12 +144,12 @@ func TestSettingsAreChangedAndUndone(t *testing.T) {
 	var before settingsAnswer
 	e.read(cs, "get_settings", nil, &before)
 	e.wantSettings("a new account", before.Settings, obj{"theme": "system", "light_theme": "light", "dark_theme": "dark", "language": "auto", "week_start": "auto",
-		"time_format": "24h", "default_duration_min": 60, "celebrations": true, "completion_sound": "bubble", "side_menu_shown": false, "weather": "off", "sky": "outside",
+		"time_format": "24h", "default_duration_min": 60, "celebrations": true, "completion_sound": "bubble", "side_menu_shown": true, "weather": "off", "sky": "outside",
 		"cursor": "medium", "night_start": "23:00", "day_progress": "every_day", "delete_key": "plain", "weekly_report": true, "currency": nil, "completed_shown": false})
 
 	all := obj{"theme": "forest", "light_theme": "paper", "dark_theme": "oled", "language": "ru", "time_zone": "Europe/Berlin", "time_format": "12h", "week_start": "Sunday",
 		"default_duration_min": 45, "default_reminders_timed": []obj{{"minutes_before": 60}}, "default_reminders_all_day": []obj{{"days_before": 1, "at": "18:30"}},
-		"motto": "One thing\nat a time", "motto_shown": false, "side_menu_shown": true, "celebrations": false, "completion_sound": "glass", "title_case": true,
+		"motto": "One thing\nat a time", "motto_shown": false, "side_menu_shown": false, "celebrations": false, "completion_sound": "glass", "title_case": true,
 		"completed_shown": true, "completed_subtasks_shown": false, "notes_shown": false, "weekends_highlighted": true, "stronger_grid": true, "day_progress": "today",
 		"night_hidden": true, "night_start": "22:15", "night_end": "6:00", "weather": "hours", "weather_place": "Paris, France", "temperature_unit": "f", "mascot_shown": false,
 		"mascot_sounds": false, "mascot_lighting": "classic", "app_icon": "realistic", "cursor": "off", "delete_key": "mod", "tab_navigation": false, "weekly_report": false,

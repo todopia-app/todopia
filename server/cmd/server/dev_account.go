@@ -40,11 +40,6 @@ func ensureDevAccount(ctx context.Context, acc config.DevAccount, accounts *acco
 	if err != nil {
 		return fmt.Errorf("dev account: read the workspace: %w", err)
 	}
-	if muts := devLifePages(snap); len(muts) > 0 {
-		if err := eng.ApplySystem(entity.WithActor(ctx, me.UserID), me.WorkspaceID, muts); err != nil {
-			return fmt.Errorf("dev account: life pages: %w", err)
-		}
-	}
 	if created {
 		muts, err := devSeed(snap, time.Now(), localZone())
 		if err != nil {
@@ -59,21 +54,6 @@ func ensureDevAccount(ctx context.Context, acc config.DevAccount, accounts *acco
 	}
 	logger.Info("dev account ready: one session for every stand", "created", created)
 	return nil
-}
-
-// devLifePages switches the life pages on for the dev account unless somebody has switched them, either way: on
-// todopia's site an account that never chose has them off (ADR 0111), and the dev account is where they are worked on.
-func devLifePages(snap *pb.Snapshot) []*pb.Mutation {
-	var muts []*pb.Mutation
-	for _, us := range snap.GetUserSettings() {
-		if us.GetLifePages() != pb.LifePages_LIFE_PAGES_UNSPECIFIED {
-			continue
-		}
-		muts = append(muts, &pb.Mutation{Entity: pb.EntityKind_ENTITY_KIND_USER_SETTINGS, Id: us.GetId(), Op: pb.Op_OP_UPDATE,
-			Patch: &pb.Mutation_UserSettings{UserSettings: &pb.UserSettings{LifePages: pb.LifePages_LIFE_PAGES_ON}},
-			Mask:  &fieldmaskpb.FieldMask{Paths: []string{"life_pages"}}})
-	}
-	return muts
 }
 
 // localZone is this machine's zone by its IANA name, which a timed task stores (time.Local has no name); UTC when

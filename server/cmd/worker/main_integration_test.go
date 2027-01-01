@@ -845,7 +845,7 @@ func TestDevSessionStdio(t *testing.T) {
 func TestDevSessionOnboarding(t *testing.T) {
 	ctx, env := migratedEnv(t)
 	getenv := func(k string) string { return env[k] }
-	in := strings.NewReader(`{"email":"seen@example.com","life_pages":true}` + "\n" + `{"email":"new@example.com","onboarding":true}` + "\n")
+	in := strings.NewReader(`{"email":"seen@example.com"}` + "\n" + `{"email":"new@example.com","onboarding":true}` + "\n")
 	var out, errb bytes.Buffer
 	if code := runWithStdin(ctx, []string{"dev-session", "--stdio"}, getenv, in, &out, &errb); code != 0 {
 		t.Fatalf("dev-session --stdio: %d %q", code, errb.String())
@@ -883,10 +883,6 @@ func TestDevSessionOnboarding(t *testing.T) {
 		}
 		if logged.GetOnboardingPending() != want {
 			t.Errorf("line %d: the change log's settings read onboarding_pending = %v, want %v", i, logged.GetOnboardingPending(), want)
-		}
-		// Life pages on for the line that asks, never chosen for the other (ADR 0111).
-		if on := logged.GetLifePages() == pb.LifePages_LIFE_PAGES_ON; on == want {
-			t.Errorf("line %d: life_pages = %v", i, logged.GetLifePages())
 		}
 	}
 }

@@ -135,8 +135,6 @@ func runDevSessionStdio(ctx context.Context, cfg config.Config, stdin io.Reader,
 			ShowCompleted bool   `json:"show_completed"`
 			// Onboarding leaves the welcome tour unseen (onboarding spec §5); by default an account has seen it.
 			Onboarding bool `json:"onboarding"`
-			// LifePages switches the life pages on (ADR 0111); without it they are as a new account has them, never chosen.
-			LifePages bool `json:"life_pages"`
 		}
 		writeErr := func(msg string) {
 			b, _ := json.Marshal(struct {
@@ -154,9 +152,6 @@ func runDevSessionStdio(ctx context.Context, cfg config.Config, stdin io.Reader,
 			continue
 		}
 		res, err := createDevSession(ctx, pool, qs, eng, sess, addr, req.ShowCompleted, req.Onboarding)
-		if err == nil && req.LifePages {
-			err = switchLifePagesOn(ctx, pool, eng, res)
-		}
 		if err != nil {
 			writeErr(err.Error())
 			continue
@@ -445,33 +440,4 @@ func seedDate(s string) (pgtype.Date, error) {
 		return pgtype.Date{}, err
 	}
 	return pgtype.Date{Time: t, Valid: true}, nil
-}
-
-// switchLifePagesOn sets the account's life pages on, as its Settings do: a system mutation, so the change log agrees.
-func switchLifePagesOn(ctx context.Context, pool *pgxpool.Pool, eng *engine.Engine, d devSessionResult) error {
-	user, ws, err := parseIDs(d.UserID, d.WorkspaceID)
-	if err != nil {
-		return fmt.Errorf("life pages: %w", err)
-	}
-	var id pgtype.UUID
-	if err := pool.QueryRow(ctx, `SELECT id FROM user_settings WHERE workspace_id = $1 AND user_id = $2`, pgtype.UUID{Bytes: ws, Valid: true},
-		pgtype.UUID{Bytes: user, Valid: true}).Scan(&id); err != nil {
-		return fmt.Errorf("life pages: %w", err)
-	}
-	m := &pb.Mutation{Entity: pb.EntityKind_ENTITY_KIND_USER_SETTINGS, Id: uuid.UUID(id.Bytes).String(), Op: pb.Op_OP_UPDATE,
-		Patch: &pb.Mutation_UserSettings{UserSettings: &pb.UserSettings{LifePages: pb.LifePages_LIFE_PAGES_ON}},
-		Mask:  &fieldmaskpb.FieldMask{Paths: []string{"life_pages"}}}
-	if err := eng.ApplySystem(entity.WithActor(ctx, user), ws, []*pb.Mutation{m}); err != nil {
-		return fmt.Errorf("life pages: %w", err)
-	}
-	return nil
-}
-
-func parseIDs(user, ws string) (uuid.UUID, uuid.UUID, error) {
-	u, err := uuid.Parse(user)
-	if err != nil {
-		return uuid.Nil, uuid.Nil, err
-	}
-	w, err := uuid.Parse(ws)
-	return u, w, err
 }

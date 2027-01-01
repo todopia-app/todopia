@@ -211,7 +211,7 @@ func TestSitesMeetAPersonEachInItsOwnWay(t *testing.T) {
 	if m["from"] != "Chill Planner <hi@chill.test>" || !strings.Contains(m["subject"].(string), "Chill Planner") {
 		t.Errorf("the code's mail = %v", m)
 	}
-	if got := read("bea@example.test"); got != (row{"chill", "pay_first", "trial", 1, false}) {
+	if got := read("bea@example.test"); got != (row{"chill", "pay_first", "trial", 0, false}) {
 		t.Errorf("an account of Chill Planner = %+v", got)
 	}
 	_, m = s.codeSignIn(todopiaHost, "cy@example.test")
@@ -236,8 +236,8 @@ func TestSitesMeetAPersonEachInItsOwnWay(t *testing.T) {
 	if workspaces[0] == "" || workspaces[0] != workspaces[1] {
 		t.Errorf("workspaces = %v", workspaces)
 	}
-	// The dev account never chose: its life pages are switched on at the start (ADR 0111).
-	if got := read(devEmail); got.pages != 1 || got.site != "todopia" {
+	// The dev account never chose, as any account: that reads as the life pages on (ADR 0111).
+	if got := read(devEmail); got.pages != 0 || got.site != "todopia" {
 		t.Errorf("the dev account = %+v", got)
 	}
 }
