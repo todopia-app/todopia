@@ -206,6 +206,8 @@ The till of the second site (ADR 0113). Nothing of it is done by a script: the s
 4. **A webhook**, a new one beside any other: `https://todopia.app/api/billing/dodo/webhook` with the events
    `payment.succeeded`, `refund.succeeded`, `dispute.lost`, `dispute.accepted`. The address is todopia's on purpose: both
    sites are one server, and it works before chillplanner.com's DNS leads here. Its secret: `TP_DODO_WEBHOOK_SECRET`.
+   **Apple Pay** in the form on our page needs the address verified: Dodo → Settings → Payment Methods → Apple Pay → Manage domains
+   → chillplanner.com → Verify. The file Apple asks for is `web/public/chill/.well-known/` (Dodo's own, the same for every site).
 5. `TP_DODO_MODE=live`, then a restart. `curl -s https://chillplanner.com/api/billing/offer` answers with `"chill"` when the
    till is open, `404` when it is not.
 
