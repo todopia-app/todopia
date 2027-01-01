@@ -1,6 +1,7 @@
 # ADR 0092 — A game beside the sign-in form
 
-- **Status:** Accepted (owner, 2026-12-22: "Встраивай"). Amends the M1b spec §6 (the signed-out screens), and the
+- **Status:** Superseded by [ADR 0112](0112-the-sign-in-form-alone.md) (2027-01-01: the game is gone, the form stays).
+  Was: Accepted (owner, 2026-12-22: "Встраивай"). Amends the M1b spec §6 (the signed-out screens), and the
   `app shell`, `auth` and `mascot` budgets in `web/.size-limit.json`.
 
 ## Context
