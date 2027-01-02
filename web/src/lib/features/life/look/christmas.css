@@ -223,7 +223,7 @@
     --board-low: #7c4d2b;
     color: #fdf0dc;
     background:
-      radial-gradient(46% 60% at 88% 92%, rgb(255 190 104 / 0.26), transparent 70%),
+      radial-gradient(46% 60% at 88% 92%, rgb(255 190 104 / var(--lamp-there, 0.26)), transparent 70%),
       repeating-linear-gradient(180deg, rgb(0 0 0 / 0.2) 0 2px, rgb(255 220 180 / 0.05) 2px 5px, transparent 5px 46px),
       linear-gradient(180deg, #5b3426, #43251c);
   }
@@ -236,12 +236,6 @@
     height: 30px;
     background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 30'%3E%3Cpath d='M0 2q30 20 60 0t60 0' fill='none' stroke='%23a9b98a' stroke-width='1.500'/%3E%3Cg%3E%3Cpath d='M12 9.500q3.500 5 0 9-3.500-4 0-9z' fill='%23ffd884'/%3E%3Cpath d='M30 12.500q3.500 5 0 9-3.500-4 0-9z' fill='%23f2656d'/%3E%3Cpath d='M48 9.500q3.500 5 0 9-3.500-4 0-9z' fill='%238fdcb4'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 120px 30px repeat-x;
   }
-  .lib h2 .chip,
-  .lib h4 .chip {
-    color: #4a1720;
-    background: #f6dfae;
-  }
-
   /* ---------- Countdown: the journey starts at night ---------- */
   /* The night pictures (their words are light already) stay as they are. */
   .trip:not([data-night]) {

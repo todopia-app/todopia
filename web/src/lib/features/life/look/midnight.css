@@ -244,7 +244,7 @@
     --board: #5563a4;
     --board-low: #37437d;
     color: #eef2ff;
-    background: radial-gradient(420px 260px at 90% 86%, rgb(255 208 128 / 0.2), transparent), linear-gradient(180deg, #222e65, #1a2450);
+    background: radial-gradient(420px 260px at 90% 86%, rgb(255 208 128 / var(--lamp-there, 0.2)), transparent), linear-gradient(180deg, #222e65, #1a2450);
   }
   .shelf::after {
     background: linear-gradient(180deg, var(--board-top), var(--board) 45%, var(--board-low));
@@ -253,12 +253,6 @@
   .rnd.d {
     color: #eef2ff;
     background: rgb(176 196 255 / 0.18);
-  }
-  .lib .chip,
-  .lib.big h4 .chip {
-    color: #e6ecff;
-    background: rgb(176 196 255 / 0.16);
-    box-shadow: inset 0 0 0 1px rgb(200 214 255 / 0.18);
   }
   .plant rect[fill="#e59a7c"] {
     fill: #6f86d8;

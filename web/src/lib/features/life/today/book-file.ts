@@ -3,6 +3,7 @@ import { newId } from '../../../life/domain/misc';
 import type { Book, BookFile } from '../../../life/domain/types';
 import type { Planner } from '../../../life/planner.svelte';
 import { BookError, type BookProblem } from '../../../life/reading/types';
+import { freshLook } from './book-look';
 import type { NewFile } from './take-file';
 
 // A person's own file on the shelf (ADR 0114): read once for what the shelf says of it, kept, and sent in the background.
@@ -21,13 +22,9 @@ export const problemOf = (error: unknown): string => (error instanceof BookError
 /** Rejects with a `BookError` when it is no book. What reads it is a chunk of its own: most people never add a file. */
 export const takeFile = async (planner: Planner, file: File): Promise<NewFile> => (await import('./take-file')).takeFile(planner, file);
 
-const COLOURS = ['#2f689c', '#a53058', '#1f7370', '#4d7a49', '#9a86c6', '#c8402b', '#dfa836', '#1e2530'];
-const ARTS = ['waves', 'hill', 'sun', 'dot', 'arch'] as const;
-
 /** A new book from a file, first among those that wait. */
 export function bookFrom(planner: Planner, taken: NewFile): Book {
-  const n = planner.s.books.length;
-  return { ...taken, id: newId(), c: COLOURS[n % COLOURS.length]!, art: ARTS[n % ARTS.length]!, shelf: 'want', page: 0, stars: 0, at: planner.now().getTime() };
+  return { ...taken, id: newId(), ...freshLook(planner.s.books), shelf: 'want', page: 0, stars: 0, at: planner.now().getTime() };
 }
 
 /** What a file changes in a book that is on the shelf: its pages are now the file's, and it is as far in them as before. */
@@ -36,8 +33,7 @@ export function withFile(book: Book, { file, pages, cover }: NewFile): Partial<B
   return { file, pages, page, spot: undefined, ...(!book.cover && cover && { cover }) };
 }
 
-/** Gives the person their file back, as it came. */
-export async function saveFile(planner: Planner, { id, name, type }: BookFile): Promise<boolean> {
+async function saveFile(planner: Planner, { id, name, type }: BookFile): Promise<boolean> {
   const answer = await planner.files.read(id);
   if ('missing' in answer) return false;
   const url = URL.createObjectURL(answer.file);
@@ -45,4 +41,9 @@ export async function saveFile(planner: Planner, { id, name, type }: BookFile): 
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 60_000);
   return true;
+}
+
+/** Gives the person their file back, as it came; says so when it is not here. */
+export async function saveBookFile(planner: Planner, file: BookFile): Promise<void> {
+  if (!(await saveFile(planner, file))) planner.toast({ icon: 'book', title: t('This book is not on this device yet. Connect to the internet to get it.') });
 }

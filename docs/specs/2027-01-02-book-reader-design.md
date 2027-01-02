@@ -33,8 +33,9 @@ names of ours. Nothing in a book is ever fetched.
 
 - **Upload** beside Add a book on the Books page takes one or several files; so does a drop on the shelves. Each becomes a
   book with its title, author, pages and cover, first on the shelf "want to read"; a single one can be opened from its toast.
-- The book's form can give a file to a book that is there, or take it away. The book's window has **Read** (the first
-  button) and **Save the file**.
+- The book's form can give a file to a book that is there, or take it away. A press on a book with a file opens it;
+  the rest is in its **menu** (right button, Shift + F10, hold and let go): Read, stars, the shelf, Edit, **Save the file**,
+  Remove. A book without a file still opens its window.
 - The book is on the shelf at once; the file goes to the server in the background and is kept on the device, so it opens
   without a connection. Another device fetches it when it is opened first.
 
@@ -47,7 +48,8 @@ names of ours. Nothing in a book is ever fetched.
   removed book goes with it and comes back with Undo.
 - The file: a row of `life_photo` (now: a file of the life pages) and an object beside the pictures', in the same quota,
   under the same daily cleaning. It goes up and down by presigned addresses: 200 MB never pass the application server.
-- Turning pages is no undo step. The place is written 3 s after the last turn, when the page is hidden and on closing.
+- Turning pages is no undo step of the planner. Inside the reader `⌘Z` / `⇧⌘Z` walk through the places one has been at, turns and
+  jumps alike, as long as the book is open; marks are not among them. The place is written 3 s after the last turn, when the page is hidden and on closing.
 - Pages of a book without fixed ones: 1,800 characters each, the same on every device.
 
 ## 5. The reader
@@ -70,7 +72,7 @@ pages, clock, screen stays on. A PDF has theme, brightness, zoom, turning and pa
 **A phone:** the page alone; a press in the middle brings a bar above (back, title, bookmark) and below (slider, chapter and
 page, contents, search, listen, Aa). Panels are sheets from below.
 **A computer:** two pages, a thin bar that comes with the pointer, panels beside the page, popovers under their buttons,
-keys: arrows, `b` bookmark, `⌘F` / `/` search, `t` contents, `+` `-` size, `f` whole screen, `Esc`.
+keys: arrows, `⌘Z` / `⇧⌘Z` back and on, `b` bookmark, `⌘F` / `/` search, `t` contents, `+` `-` size, `f` whole screen, `Esc`.
 
 The end: turning past the last page offers to put the book on the finished shelf; nothing is moved by itself.
 

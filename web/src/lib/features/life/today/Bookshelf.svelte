@@ -7,8 +7,11 @@
   import { pauseOffScreen } from '../art/pause';
   import Radio from '../art/Radio.svelte';
   import { usePlanner } from '../../../life/planner.svelte';
+  import { useRead } from '../go';
+  import { holdFrom, menuKeyAt } from '../pages/parts/pointer';
   import AtPage from './AtPage.svelte';
   import BookForm from './BookForm.svelte';
+  import BookMenu from './BookMenu.svelte';
   import BookModal from './BookModal.svelte';
   import Cover from './Cover.svelte';
   import Spine from './Spine.svelte';
@@ -30,9 +33,27 @@
   const opened = $derived(books.find(({ id }) => id === openedId));
   let adding = $state(false);
 
+  const read = useRead();
   function open(book: Book) {
-    openedId = book.id;
+    if (book.file) read(book.id);
+    else openedId = book.id;
   }
+  let menu = $state.raw<{ id: string; at: { x: number; y: number } } | null>(null);
+  const menuBook = $derived(books.find(({ id }) => id === menu?.id));
+  /** The right button, a finger that holds, Shift + F10: what can be done with the book. */
+  const asks = (book: Book) => ({
+    oncontextmenu: (event: MouseEvent) => {
+      event.preventDefault();
+      menu = { id: book.id, at: { x: event.clientX, y: event.clientY } };
+    },
+    onpointerdown: (event: PointerEvent) => holdFrom(event, (at) => (menu = { id: book.id, at })),
+    onkeydown: (event: KeyboardEvent) => {
+      const at = menuKeyAt(event);
+      if (!at) return;
+      event.preventDefault();
+      menu = { id: book.id, at };
+    }
+  });
   function add() {
     adding = true;
   }
@@ -48,18 +69,19 @@
   </div>
   <div class="shelf">
     {#each reading.slice(0, COVERS) as book (book.id)}
-      <div class="now"><Cover {book} onclick={() => open(book)} /><AtPage {book} /></div>
+      <div class="now" role="group" aria-label={book.title} {...asks(book)}><Cover {book} onclick={() => open(book)} /><AtPage {book} /></div>
     {/each}
     {#if alsoReading.length}
-      <div class="spines also" title={t.alsoReading}>{#each alsoReading as book, i (book.id)}<Spine {book} index={i} onclick={() => open(book)} />{/each}</div>
+      <div class="spines also" title={t.alsoReading}>{#each alsoReading as book, i (book.id)}<Spine {book} index={i} onclick={() => open(book)} {...asks(book)} />{/each}</div>
     {/if}
-    <div class="spines r">{#each waiting as book, i (book.id)}<Spine {book} index={i} onclick={() => open(book)} />{/each}</div>
+    <div class="spines r">{#each waiting as book, i (book.id)}<Spine {book} index={i} onclick={() => open(book)} {...asks(book)} />{/each}</div>
     <Radio />
   </div>
   <div class="shelf">
-    <div class="spines">{#each finished.slice(0, SECOND_SHELF) as book, i (book.id)}<Spine {book} index={i} onclick={() => open(book)} />{/each}</div>
+    <div class="spines">{#each finished.slice(0, SECOND_SHELF) as book, i (book.id)}<Spine {book} index={i} onclick={() => open(book)} {...asks(book)} />{/each}</div>
     <Lamp />
   </div>
 </section>
 {#if opened}<BookModal book={opened} onclose={() => (openedId = null)} />{/if}
+{#if menu && menuBook}{#key menu}<BookMenu book={menuBook} at={menu.at} onclose={() => (menu = null)} />{/key}{/if}
 {#if adding}<BookForm onclose={() => (adding = false)} />{/if}

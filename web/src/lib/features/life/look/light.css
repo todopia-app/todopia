@@ -25,3 +25,34 @@
 :is(:root[data-theme="light"], :root:not([data-theme])) .life .pp {
   --row2: #faf9f7;
 }
+
+/* The shelf: oak on a wall of linen, so that the covers are what is bright; what stands there is terracotta and brass. */
+:is(:root[data-theme="light"], :root:not([data-theme])) .life .pp {
+  .lib {
+    --board-top: #ecd3a8;
+    --board: #d2ab75;
+    --board-low: #a27a4a;
+    --metal: #a98449;
+    color: #41382b;
+    background: linear-gradient(180deg, #f0e8da, #e7dcc9);
+  }
+  .lib .rnd.d {
+    color: inherit;
+    background: color-mix(in srgb, currentColor 10%, transparent);
+  }
+  .lib .plant rect[fill="#e59a7c"] {
+    fill: #bd7158;
+  }
+  .lib .plant rect[fill="#a85f47"] {
+    fill: #7f4635;
+  }
+  .lib .plant path[stroke="#c9b48f"] {
+    stroke: #a98449;
+  }
+  .lib .lampy :is(path, ellipse)[fill="#d9b679"] {
+    fill: #b08c50;
+  }
+  .lib .lampy path[fill="#f2c98f"] {
+    fill: #dcb273;
+  }
+}

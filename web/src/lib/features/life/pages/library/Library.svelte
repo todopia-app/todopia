@@ -15,17 +15,18 @@
   import Radio from '../../art/Radio.svelte';
   import { useRead } from '../../go';
   import { PHONE } from '../../phone';
-  import AtPage from '../../today/AtPage.svelte';
   import BookForm from '../../today/BookForm.svelte';
   import { BOOK_FILES, bookFrom, problemOf, takeFile, withFile } from '../../today/book-file';
+  import BookMenu from '../../today/BookMenu.svelte';
   import BookModal from '../../today/BookModal.svelte';
   import Cover from '../../today/Cover.svelte';
   import { carriesFiles, pictureIn } from '../../today/pictures';
   import Spine from '../../today/Spine.svelte';
   import PageHead from '../../ui/PageHead.svelte';
   import Empty from '../parts/Empty.svelte';
-  import { dragFrom } from '../parts/pointer';
+  import { dragFrom, holdFrom, menuKeyAt } from '../parts/pointer';
   import Carried, { poseOf, type Pose } from './Carried.svelte';
+  import NowReading from './NowReading.svelte';
   import { nearest, placeByKey, SHELF_ORDER, slotsOf, type Place, type Shelf, type Slot } from './racks';
 
   const planner = usePlanner();
@@ -33,17 +34,49 @@
   const phone = new MediaQuery(PHONE);
   const books = $derived(planner.s.books);
   const shelves = $derived({ now: onShelf(books, 'now'), want: onShelf(books, 'want'), done: onShelf(books, 'done') });
-  const coverWidth = $derived(phone.current ? { now: 92, want: 76 } : { now: 124, want: 92 });
+  const coverWidth = $derived(phone.current ? { now: 112, want: 86 } : { now: 168, want: 124 });
+  /** In pixels, with what stays free beside it: a waiting book, a finished one, one that is being read with its page, the lamp. */
+  const ROOM = { want: 144, done: 33, now: 324, lamp: 130 };
+  let width = $state(0);
+  /** The boards, from end to end. */
+  const across = $derived(width - 44);
+  /** The waiting and the finished ones share a board while both fit on it, with room for one more. */
+  const sides = $derived.by(() => {
+    const want = 36 + (shelves.want.length + 1) * ROOM.want;
+    const done = 256 + shelves.done.length * ROOM.done;
+    if (phone.current || want + done > across) return null;
+    return Math.round(Math.min(Math.max(want, across / 2), across - done));
+  });
+  /** The lamp stands by the book that is being read; with none it is at the end, and with too many there is no room for it. */
+  const lampAt = $derived.by(() => {
+    const open = shelves.now.filter(({ id }) => id !== held?.book.id).length + (held?.to.shelf === 'now' ? 1 : 0);
+    const end = across - ROOM.lamp;
+    const at = open && shelves.now.length ? 30 + open * ROOM.now : end;
+    return phone.current || at > end ? null : at;
+  });
   const SLIDE_MS = 220;
   /** So near to the edge of the page, in pixels, the shelves begin to roll. */
   const EDGE = 90;
+  /** A held book that went no further than this was not carried. */
+  const STILL = 8;
 
   let openedId = $state<string | null>(null);
   const opened = $derived(books.find((book) => book.id === openedId));
+  /** A book of one's own opens to be read; of another one there is only what the shelf knows. */
+  function open(book: Book) {
+    if (book.file) read(book.id);
+    else openedId = book.id;
+  }
+  let menu = $state.raw<{ id: string; at: { x: number; y: number } } | null>(null);
+  const menuBook = $derived(books.find((book) => book.id === menu?.id));
+  function openMenu(event: MouseEvent, book: Book) {
+    event.preventDefault();
+    // A finger that holds a book gets this event too; its menu comes when the book is let go where it was.
+    if (!held) menu = { id: book.id, at: { x: event.clientX, y: event.clientY } };
+  }
   /** The form for a new book; with the picture that was dropped on the shelves. */
   let adding = $state.raw<{ cover?: string } | null>(null);
   let said = $state('');
-
   /* ---------- Carrying a book to another place ---------- */
 
   /** The book in the hand, and the place that is kept free for it: the book itself stands there, unseen. */
@@ -148,7 +181,7 @@
     y: number;
   }
   let before = new Map<HTMLElement, Spot>();
-  const movable = () => (section ? [...section.querySelectorAll<HTMLElement>('.stand:not(.away, .air)'), ...section.querySelectorAll<HTMLElement>(':scope > :is(h2, .board, .how)')] : []);
+  const movable = () => (section ? [...section.querySelectorAll<HTMLElement>('.stand:not(.away, .air)'), ...section.querySelectorAll<HTMLElement>(':is(h2, .board, .how)')] : []);
   const spots = () => new Map(movable().map((element) => [element, { left: element.offsetLeft, top: element.offsetTop, ...shift(element) }]));
 
   function slide() {
@@ -185,7 +218,9 @@
   let pointer = { x: 0, y: 0 };
 
   function carry(down: PointerEvent, book: Book) {
-    if (planner.locked) return;
+    // Ctrl and a click is the right button of a Mac.
+    if (down.ctrlKey) return;
+    if (planner.locked) return holdFrom(down, (at) => (menu = { id: book.id, at }));
     const stand = down.currentTarget as HTMLElement;
     const scroller = stand.closest<HTMLElement>('.app');
     const id = ++flown;
@@ -194,6 +229,7 @@
     let middle = { x: 0, y: 0 };
     let frame = 0;
     let isOut = false;
+    let isMoved = false;
     /** One hand at a time: a second finger takes nothing. */
     const isMine = () => held?.id === id;
 
@@ -260,13 +296,17 @@
         }
         roll();
       },
-      onmove: (_dx, _dy, event) => {
+      onmove: (dx, dy, event) => {
         if (!isMine()) return;
+        isMoved ||= Math.hypot(dx, dy) > STILL;
         pointer = { x: event.clientX, y: event.clientY };
         look();
         flyers[id]?.moveTo(pointer.x - grip.x, pointer.y - grip.y);
       },
-      ondrop: () => letGo(held?.to),
+      ondrop: () => {
+        letGo(held?.to);
+        if (!isMoved) menu = { id: book.id, at: pointer };
+      },
       oncancel: () => letGo(held?.from)
     });
   }
@@ -295,7 +335,18 @@
     said = `${book.title}: ${planner.t.books.shelves[to.shelf]}, ${to.index + 1}`;
   }
 
+  /** From its menu a book comes to the first place of the shelf. */
+  function toShelf(book: Book, shelf: Shelf) {
+    put(book, { shelf: book.shelf, index: shelves[book.shelf].findIndex(({ id }) => id === book.id) }, { shelf, index: 0 });
+  }
+
   async function byKeys(event: KeyboardEvent, book: Book, from: Place) {
+    const at = menuKeyAt(event);
+    if (at) {
+      event.preventDefault();
+      menu = { id: book.id, at };
+      return;
+    }
     if (!event.altKey || planner.locked) return;
     const to = placeByKey(event.key, from, shelves[from.shelf].length);
     if (!to) return;
@@ -374,25 +425,23 @@
   let nextPass: ReturnType<typeof setTimeout> | undefined;
   onDestroy(() => clearTimeout(nextPass));
 
+  /** So many books the draw passes, on a shelf of any length: with the last look it takes under a second. */
+  const PASSES = 7;
   /** Runs along the shelf, slower and slower, and opens the book it stops at. */
   function chooseForMe() {
     if (passing) return;
     const shelf = shelves.want;
     const stop = Math.floor(Math.random() * shelf.length);
-    const steps = prefersReducedMotion.current ? 0 : shelf.length * Math.ceil(10 / shelf.length) + stop;
     const settle = () => {
       passing = null;
       openedId = shelf[stop]!.id;
     };
     const pass = (step: number) => {
-      if (step > steps) {
-        nextPass = setTimeout(settle, 500);
-        return;
-      }
-      passing = shelf[step % shelf.length]!.id;
-      nextPass = setTimeout(() => pass(step + 1), 60 + step * 16);
+      // Counted back from the book it stops at.
+      passing = shelf.at((stop - PASSES + step) % shelf.length)!.id;
+      nextPass = step < PASSES ? setTimeout(() => pass(step + 1), 40 + step * 14) : setTimeout(settle, 260);
     };
-    if (steps === 0) settle();
+    if (prefersReducedMotion.current) settle();
     else pass(0);
   }
 </script>
@@ -408,19 +457,24 @@
         data-book={book.id}
         style:order={isAway ? undefined : order}
         onpointerdown={(event) => carry(event, book)}
+        oncontextmenu={(event) => openMenu(event, book)}
         onpointerleave={() => quietId === book.id && (quietId = null)}
         onkeydown={(event) => byKeys(event, book, { shelf, index })}
       >
         {#if shelf === 'done'}
-          <Spine {book} {index} onclick={() => (openedId = book.id)} />
+          <Spine {book} {index} onclick={() => open(book)} />
         {:else}
-          <Cover {book} width={coverWidth[shelf]} onclick={() => (openedId = book.id)} />
-          {#if shelf === 'now'}<AtPage {book} />{/if}
+          <Cover {book} width={coverWidth[shelf]} onclick={() => open(book)} />
+          {#if shelf === 'now'}<NowReading {book} />{/if}
         {/if}
       </div>
     {/each}
-    {#if shown.every(({ isAway }) => isAway)}<p class="none" in:fade={{ duration: prefersReducedMotion.current ? 0 : 160 }}>{say('Drag a book here')}</p>{/if}
+    {#if shown.every(({ isAway }) => isAway)}<div class="none" in:fade={{ duration: prefersReducedMotion.current ? 0 : 160 }}><p>{say('Drag a book here')}</p>{#if shelf === 'now' && !held}{@render choice('on-shelf')}{/if}</div>{/if}
   </div>
+{/snippet}
+
+{#snippet choice(kind: string)}
+  {#if shelves.want.length > 1}<button type="button" class={kind} onclick={chooseForMe}><Shuffle size={14} />{t.choose}</button>{/if}
 {/snippet}
 
 {#snippet upload(kind: string)}
@@ -434,17 +488,25 @@
 
 {#if books.length}
   <!-- svelte-ignore a11y_no_static_element_interactions -->
-  <section class={['card lib big', { carrying: held, quiet: flights.length, arranged: isArranged }]} bind:this={section} {@attach pauseOffScreen} ondragover={dragOver} ondragleave={dragLeave} ondrop={drop}>
+  <section class={['card lib big', { carrying: held, quiet: flights.length, arranged: isArranged }]} bind:this={section} bind:clientWidth={width} {@attach pauseOffScreen} ondragover={dragOver} ondragleave={dragLeave} ondrop={drop}>
+    <div class={['light', { low: !shelves.now.length }]} style:--lamp={lampAt === null ? '86%' : `${lampAt + 78}px`}></div>
     <h2>{t.open}</h2>
-    <div class="board">{@render rack('now', t.open)}<Radio /></div>
+    <div class={['board', { bare: !shelves.now.length }]}>{@render rack('now', t.open)}{#if lampAt !== null}<div class="by" style:left="{lampAt}px"><Lamp /></div>{/if}</div>
+    <div class={['sides', { beside: sides !== null }]} style:--want={sides === null ? undefined : `${sides}px`}>
+    <div>
     <h2>
       {t.someday(shelves.want.length)}
-      {#if shelves.want.length > 1}<button class="chip" onclick={chooseForMe}><Shuffle size={14} />{t.choose}</button>{/if}
+      <!-- With nothing open it stands where the book would: that is the first thing to do here. -->
+      {#if shelves.now.length}{@render choice('on-shelf')}{/if}
     </h2>
-    <div class="board">{@render rack('want', t.someday(shelves.want.length))}</div>
+    <div class={['board', { bare: !shelves.want.length && (sides === null || !shelves.done.length) }]}>{@render rack('want', t.someday(shelves.want.length))}</div>
+    </div>
+    <div>
     <h2>{t.read(shelves.done.length)}</h2>
-    <div class="board">{@render rack('done', t.read(shelves.done.length))}<Lamp /></div>
-    <p class="how">{phone.current ? say('Hold a book and carry it to another shelf.') : say('Drag books between the shelves. Drop your own EPUB, FB2 or PDF here to read it, or a picture on a book to give it a cover.')}</p>
+    <div class={['board', { bare: !shelves.done.length && (sides === null || !shelves.want.length) }]}>{#if sides !== null && shelves.done.length}<div class="end"></div>{/if}{@render rack('done', t.read(shelves.done.length))}<Radio /></div>
+    </div>
+    </div>
+    <p class="how">{phone.current ? `${say('Hold a book and carry it to another shelf.')} ${say('Hold it and let go for its menu.')}` : `${say('Drag books between the shelves. Drop your own EPUB, FB2 or PDF here to read it, or a picture on a book to give it a cover.')} ${say('Right-click a book for its menu.')}`}</p>
     {#each flights as { id, book, shelf, grip, pose, scroller } (id)}
       <Carried bind:this={flyers[id]} {book} {shelf} {grip} {pose} {scroller} widths={coverWidth} onlanded={() => landed(id)} />
     {/each}
@@ -460,6 +522,9 @@
 <p class="said" role="status">{said}</p>
 
 {#if opened}<BookModal book={opened} onclose={() => (openedId = null)} />{/if}
+{#if menu && menuBook}
+  {#key menu}<BookMenu book={menuBook} at={menu.at} onclose={() => (menu = null)} onshelf={toShelf} />{/key}
+{/if}
 {#if adding}<BookForm cover={adding.cover} onclose={() => (adding = null)} />{/if}
 
 <style>
@@ -479,7 +544,7 @@
     pointer-events: none;
   }
   .rack {
-    --row: 214px;
+    --row: 258px;
     flex: 1;
     display: flex;
     flex-wrap: wrap;
@@ -488,39 +553,43 @@
     min-width: 0;
     align-content: flex-start;
     position: relative;
-    min-height: calc(var(--row) + 12px);
+    min-height: calc(var(--row) + var(--plank));
     padding: 0 18px;
     perspective: 1100px;
   }
   .rack.r-want {
-    --row: 170px;
+    --row: 200px;
   }
   .rack.r-done {
     --row: 176px;
     gap: 0 2px;
   }
   /* The boards run behind the books and the lamp, one under every row. */
-  .board::before {
+  .board::before,
+  .sides.beside::before {
     content: '';
     position: absolute;
-    inset: 0 0 -12px;
-    border-radius: 3px;
+    border-radius: 2px;
     pointer-events: none;
+    /* Its upper side is light, the edge that faces us is darker. */
     background: repeating-linear-gradient(
       180deg,
-      transparent 0 calc(var(--row) - 0px),
-      var(--board-top, #b5cdd0) calc(var(--row) - 0px) calc(var(--row) + 1px),
-      var(--board, #98b6ba) calc(var(--row) + 1px) calc(var(--row) + 6px),
-      var(--board-low, #7f9fa4) calc(var(--row) + 11px) calc(var(--row) + 12px)
+      transparent 0 var(--row),
+      var(--board-top, #b5cdd0) var(--row) calc(var(--row) + 4px),
+      var(--board, #98b6ba) calc(var(--row) + 4.5px),
+      color-mix(in srgb, var(--board, #98b6ba) 80%, var(--board-low, #7f9fa4)) calc(var(--row) + var(--plank) - 2px),
+      var(--board-low, #7f9fa4) calc(var(--row) + var(--plank) - 1.5px) calc(var(--row) + var(--plank))
     );
-    background-size: 100% calc(var(--row) + 12px);
-    filter: drop-shadow(0 9px 8px rgb(20 8 0 / 0.28));
+    filter: drop-shadow(0 10px 9px rgb(40 22 6 / 0.24));
+  }
+  .board::before {
+    inset: 0 0 calc(var(--plank) * -1);
   }
   .board:has(.r-now) {
-    --row: 214px;
+    --row: 258px;
   }
   .board:has(.r-want) {
-    --row: 170px;
+    --row: 200px;
   }
   .board:has(.r-done) {
     --row: 176px;
@@ -529,39 +598,139 @@
     position: relative;
     display: flex;
     align-items: flex-end;
-    gap: 12px;
+    gap: 20px;
     height: var(--row);
-    margin-bottom: 12px;
+    margin-bottom: var(--plank);
     touch-action: pan-y;
     -webkit-touch-callout: none;
     user-select: none;
   }
   .rack {
-    margin-bottom: -12px;
+    margin-bottom: calc(var(--plank) * -1);
   }
   .stand > :global(*:not(.cover, .spine)) {
     padding-bottom: 10px;
   }
-  .stand > :global(div:not(.cover) > b) {
-    display: block;
-    font: 400 32px/1 var(--serif);
-    margin-bottom: 3px;
+  .lib.big {
+    --plank: 16px;
+    /* The themes' walls are lit where the lamp stands on Today; here it stands elsewhere. */
+    --lamp-there: 0;
+    isolation: isolate;
   }
-  .stand > :global(div:not(.cover) > span) {
-    font-size: 12px;
-    opacity: 0.88;
+  /* The lamp's light on the wall, and the corners it does not reach. Under everything that stands here. */
+  .light {
+    --down: 228px;
+    --glow: 0.42;
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    background:
+      radial-gradient(560px 380px at var(--lamp) var(--down), rgb(255 222 160 / var(--glow)), rgb(255 222 160 / calc(var(--glow) * 0.55)) 28%, rgb(255 222 160 / calc(var(--glow) * 0.18)) 58%, transparent 90%),
+      radial-gradient(1100px 760px at var(--lamp) var(--down), transparent 35%, rgb(40 22 6 / 0.07));
+    pointer-events: none;
+  }
+  /* On a dark wall the same light would be fog. */
+  :global([data-scheme='dark']) .light {
+    --glow: 0.24;
+  }
+  .light.low {
+    --down: 70px;
+  }
+  .by {
+    position: absolute;
+    bottom: -1px;
+    display: flex;
+    transition: left 0.3s cubic-bezier(0.25, 0.8, 0.3, 1);
+    pointer-events: none;
+  }
+  .sides.beside {
+    display: grid;
+    grid-template-columns: var(--want) 1fr;
+    margin: 0 -4px;
+  }
+  .sides.beside > div {
+    min-width: 0;
+  }
+  .sides.beside .board {
+    margin: 0 0 26px;
+  }
+  .sides.beside h2 {
+    margin-inline: 10px;
+  }
+  .sides h2 {
+    min-height: 34px;
+  }
+  /* One plank from end to end, and a bookend where the finished ones begin. */
+  .sides.beside {
+    --row: 200px;
+    position: relative;
+  }
+  .sides.beside:has(.board.bare) {
+    --row: 84px;
+  }
+  .sides.beside::before {
+    inset: auto 0 calc(26px - var(--plank));
+    height: calc(var(--row) + var(--plank));
+  }
+  .sides.beside .board::before {
+    content: none;
+  }
+  .sides.beside .r-done {
+    padding-left: 34px;
+  }
+  .end {
+    position: absolute;
+    bottom: 0;
+    left: 10px;
+    width: 18px;
+    height: 78px;
+    border-bottom: 3px solid var(--metal, #a98449);
+    pointer-events: none;
+  }
+  .end::before {
+    content: '';
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    width: 5px;
+    height: 100%;
+    border-radius: 3px 3px 0 0;
+    background: linear-gradient(90deg, color-mix(in srgb, var(--metal, #a98449) 70%, #fff), var(--metal, #a98449));
+  }
+  /* One board, so one height. */
+  .sides.beside .board:not(.bare),
+  .sides.beside .board:not(.bare) .rack {
+    --row: 200px;
+  }
+  /* In the shelf's own ink, whatever the theme. */
+  .lib :global(.on-shelf) {
+    display: inline-flex;
+    gap: 8px;
+    align-items: center;
+    min-height: 34px;
+    padding: 0 15px;
+    border-radius: 17px;
+    background: color-mix(in srgb, currentColor 24%, transparent);
+    font: 600 13px var(--sans);
+    letter-spacing: 0;
+    white-space: nowrap;
+    pointer-events: auto;
+  }
+  @media (hover: hover) {
+    .lib :global(.on-shelf:hover) {
+      background: color-mix(in srgb, currentColor 34%, transparent);
+    }
   }
   /* In the hand, too: a title never changes its size when the book comes down. */
   .lib :global(.front) {
     padding-right: 16px;
   }
   .lib :global(.front b) {
-    font-size: clamp(6.5px, var(--room) / (var(--longest) * 0.95), 14px) !important;
+    font-size: clamp(7px, var(--room) / (var(--longest) * 0.68), var(--room) * 0.15) !important;
   }
-  h2 .chip {
-    font: 550 12.5px var(--sans);
-    color: #2f4850;
-    background: #fbf3e4;
+  .lib :global(.front small) {
+    font-size: calc(var(--room) * 0.088) !important;
   }
   .carrying {
     cursor: grabbing;
@@ -615,9 +784,11 @@
   }
   .none {
     position: absolute;
-    inset: 0 0 12px;
-    display: grid;
-    place-items: center;
+    inset: 0 0 var(--plank);
+    display: flex;
+    gap: 16px;
+    align-items: center;
+    justify-content: center;
     font-size: 13px;
     font-weight: 550;
     opacity: 0.8;
@@ -642,6 +813,14 @@
     overflow: hidden;
     clip-path: inset(50%);
   }
+  /* A shelf with nothing on it is low; what stands beside reaches over it. */
+  .board.bare.bare,
+  .board.bare.bare .rack {
+    --row: 84px;
+  }
+  .board.bare > :global(.plant) {
+    margin-top: -90px;
+  }
   @media (max-width: 767px) {
     .lib.big {
       padding: 4px 14px 24px;
@@ -652,11 +831,11 @@
     }
     .board:has(.r-now),
     .rack.r-now {
-      --row: 160px;
+      --row: 186px;
     }
     .board:has(.r-want),
     .rack.r-want {
-      --row: 134px;
+      --row: 146px;
     }
     /* The books need the room. */
     .board > :global(.plant),

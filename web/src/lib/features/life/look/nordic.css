@@ -381,12 +381,6 @@
   .lib .sp {
     box-shadow: none;
   }
-  .lib h2 .chip,
-  .lib h4 .chip {
-    color: #14191e;
-    background: #fff;
-  }
-
   /* ---------- Countdown: on a cool sky ---------- */
   /* The night pictures (their words are light) keep their sky. */
   .trip:not([data-night]) {

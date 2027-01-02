@@ -613,11 +613,6 @@
     color: var(--plum);
   }
 
-  .lib :is(.big h4 .chip, h2 .chip) {
-    color: var(--berry);
-    background: #fff3fc;
-  }
-
   .hm i {
     border-radius: 50%;
     background: color-mix(in srgb, #d033a8 var(--v), #fbd3f3);

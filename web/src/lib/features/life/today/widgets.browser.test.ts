@@ -113,6 +113,16 @@ describe('Bookshelf', () => {
     await button('Walden').click();
     await expect.element(page.getByRole('dialog', { name: 'Walden' })).toBeVisible();
   });
+  it('opens a book with a file to be read, and has a menu for it', async () => {
+    const one: Book = { id: 'b', title: 'Dune', author: '', c: '#2b9482', art: 'hill', shelf: 'now', page: 1, pages: 9, stars: 0, file: { id: 'f', type: 'epub', size: 1, name: 'a.epub' } };
+    const { read, planner } = await show(Bookshelf, { as: 'blank', state: { books: [one] } });
+    await button('Dune').click();
+    expect(read).toHaveBeenCalledExactlyOnceWith('b');
+    button('Dune').element().dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 90, clientY: 90 }));
+    await page.getByRole('menuitemradio', { name: 'Finished' }).click();
+    expect(planner.s.books[0]!.shelf).toBe('done');
+  });
+
   it('empty, it is a bare shelf with the lamp on', async () => {
     const { screen } = await show(Bookshelf, { as: 'blank' });
     expect(screen.container.querySelectorAll('.spine, .cover')).toHaveLength(0);

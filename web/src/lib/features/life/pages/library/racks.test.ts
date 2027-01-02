@@ -49,6 +49,17 @@ describe('the place under a held book', () => {
     }
     expect(of(112, 1100, first)).toBe('want 1');
   });
+  it('on two shelves side by side is on the one it is over', () => {
+    const left = { ...want, width: 400 };
+    const right: Rack = { ...want, shelf: 'done', left: 430, width: 500 };
+    const both = [...slotsOf(left, [80], own), ...slotsOf(right, [30], own)];
+    const over = (x: number, from: Place) => nearest(both, x, 1100, from)!.shelf;
+    expect(over(390, first)).toBe('want');
+    expect(over(900, first)).toBe('done');
+    expect(over(450, first)).toBe('done');
+    // Between them it stays where it was.
+    for (const x of [415, 420]) expect([over(x, first), over(x, { shelf: 'done', index: 0 })]).toEqual(['want', 'done']);
+  });
   it('is found again when the place it had is gone', () => expect(of(150, 1100, { shelf: 'done', index: 7 })).toBe('want 1'));
 });
 

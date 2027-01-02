@@ -14,7 +14,12 @@ const picture = (type = 'image/png') => new File(['x'], 'cover.png', { type });
 const keeper = () => ({ add: vi.fn<Photos['add']>(async () => ({ id: 'cover-1', ar: 0.7 })), addFrom: vi.fn<Photos['addFrom']>(async () => ({ id: 'cover-2', ar: 0.7 })), url: vi.fn<Photos['url']>(async () => DOT) });
 
 /** Three shelves with a few books. */
-const open = (photos: Photos = keeper()) => openPage('library', { as: 'blank', state: { books, ...known }, photos });
+const open = async (photos: Photos = keeper()) => {
+  const opened = await openPage('library', { as: 'blank', state: { books, ...known }, photos });
+  // How the shelves stand is known with the first frame: it goes by the width of the page.
+  await expect.poll(() => document.querySelector('.beside')).not.toBeNull();
+  return opened;
+};
 type Opened = Awaited<ReturnType<typeof open>>;
 const shelves = ({ planner }: Opened) => (['now', 'want', 'done'] as const).map((shelf) => planner.s.books.filter((one) => one.shelf === shelf).map(({ title }) => title).join(' '));
 const START = ['Emma', 'Walden Ulysses Dracula', 'Hamlet'];
@@ -29,7 +34,10 @@ const middle = (element: Element) => {
 };
 /** Holds a book over a place, without letting it go. */
 function hold(title: string, over: { x: number; y: number }) {
-  pointer(stand(title), 'pointerdown', middle(stand(title)));
+  // By the book itself: what stands beside it is no middle of it.
+  pointer(stand(title), 'pointerdown', middle(stand(title).querySelector('.cover, .spine')!));
+  // A press becomes a drag once it has gone somewhere, also when it comes back to where it was.
+  pointer(window, 'pointermove', { x: over.x + 9, y: over.y });
   pointer(window, 'pointermove', over);
 }
 /** Letting go also sends a click, as a browser does; the page swallows it. */
@@ -169,9 +177,12 @@ describe('carrying a book', () => {
       await expect.poll(() => document.querySelector('.r-now .gap')).toBeNull();
       expect(heights()).toEqual(rest);
     }
+    const low = () => document.querySelector<HTMLElement>('.r-now')!.offsetHeight;
+    const was = low();
     drop(middle(bookOn('Ulysses')));
     await settled();
-    expect(heights()).toEqual(rest);
+    // Only now is the shelf it has left low: nothing stands there.
+    expect(low()).toBeLessThan(was);
   });
 
   it('keeps the point that was taken hold of under the pointer', async () => {
@@ -256,7 +267,7 @@ describe('carrying a book', () => {
   });
 
   it('goes on along the next board of a full shelf, and the shelf keeps that board until it is let go', async () => {
-    const { planner } = await openPage('library', { as: 'blank', state: { books: [book('Emma', 'now'), book('a', 'want')], ...known }, size: [860, 900] });
+    const { planner } = await openPage('library', { as: 'blank', state: { books: [book('Emma', 'now'), book('a', 'want'), book('b', 'want'), book('c', 'want')], ...known }, size: [860, 900] });
     await expect.element(cover('Emma')).toBeVisible();
     // As many as one board holds.
     const shelf = document.querySelector('.r-want')!;
@@ -480,14 +491,13 @@ describe('a book of one\'s own', () => {
     for (const type of ['dragover', 'drop']) target.dispatchEvent(new DragEvent(type, { bubbles: true, cancelable: true, dataTransfer }));
   };
 
-  it('comes from a file with its name, author, pages and cover, and is read from its window', async () => {
+  it('comes from a file with its name, author, pages and cover, and is read at a press', async () => {
     const { planner, read } = await open();
     choose(await small(), document.querySelector('input[type=file][multiple]')!);
     await cover('A Small Book').click();
     const book = planner.s.books[0]!;
     expect(book).toMatchObject({ title: 'A Small Book', author: 'Ann Author, Ben Second', shelf: 'want', page: 0, cover: 'cover-1', file: { type: 'epub', name: 'small.epub' } });
     expect(book.pages).toBeGreaterThan(2);
-    await page.getByRole('dialog').getByRole('button', { name: 'Read', exact: true }).click();
     expect(read).toHaveBeenCalledExactlyOnceWith(book.id);
     await expect.element(page.getByRole('dialog')).not.toBeInTheDocument();
   });
@@ -506,6 +516,13 @@ describe('a book of one\'s own', () => {
     await expect.element(page.getByText('This file is not a book we can open. EPUB, FB2, PDF and TXT are.')).toBeVisible();
     expect(planner.s.books.length).toBe(books.length);
   });
+  it('the form says what a file can be under its button, not on it', async () => {
+    await open();
+    await page.getByRole('button', { name: 'Book', exact: true }).click();
+    const button = page.getByRole('button', { name: 'Add the book’s file' }).element().getBoundingClientRect();
+    const hint = page.getByText('EPUB, FB2, PDF or TXT, to read it here.').element().getBoundingClientRect();
+    expect(hint.top).toBeGreaterThan(button.bottom + 3);
+  });
   it('fills an empty form, leaves what was written, and can be taken away', async () => {
     const { planner } = await open();
     await page.getByRole('button', { name: 'Book', exact: true }).click();
@@ -517,10 +534,158 @@ describe('a book of one\'s own', () => {
     await form.getByRole('button', { name: 'Add book' }).click();
     expect(planner.s.books[0]).toMatchObject({ title: 'My title', file: { type: 'epub' } });
     planner.readTo(planner.s.books[0]!.id, { page: 2, s: 0, o: 9 });
-    await cover('My title').click();
-    await page.getByRole('button', { name: 'Edit' }).click();
+    await expect.element(cover('My title')).toBeVisible();
+    cover('My title').element().dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 200, clientY: 200 }));
+    await entry('Edit').click();
     await page.getByRole('button', { name: 'Remove the file small.epub' }).click();
     await page.getByRole('button', { name: 'Save' }).click();
     expect(planner.s.books.find(({ title }) => title === 'My title')).toMatchObject({ file: undefined, spot: undefined, page: 2 });
+  });
+});
+
+const FILE = { id: 'f1', type: 'epub', size: 1, name: 'a.epub' } as const;
+const entry = (name: string) => page.getByRole('menuitemradio', { name, exact: true }).or(page.getByRole('menuitem', { name, exact: true }));
+const menu = () => page.getByRole('menu');
+/** The right button on a book. */
+const ask = (title: string) => stand(title).dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: middle(stand(title)).x, clientY: middle(stand(title)).y }));
+const finger = (type: string, { x, y }: { x: number; y: number }, on: EventTarget = window) =>
+  on.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: 1, pointerType: 'touch', clientX: x, clientY: y, button: 0 }));
+
+describe('a book with a file', () => {
+  it('opens to be read; one without opens its window', async () => {
+    const { read } = await openPage('library', { as: 'blank', state: { books: [book('Emma', 'now', { file: FILE }), book('Walden', 'want')], ...known } });
+    await cover('Emma').click();
+    expect(read).toHaveBeenCalledExactlyOnceWith('emma');
+    await expect.element(page.getByRole('dialog')).not.toBeInTheDocument();
+    await cover('Walden').click();
+    await expect.element(page.getByRole('dialog', { name: 'Walden' })).toBeVisible();
+    expect(read).toHaveBeenCalledOnce();
+  });
+});
+
+describe('the menu of a book', () => {
+  it('gives stars and stays; a shelf closes it', async () => {
+    const opened = await open();
+    await expect.element(cover('Walden')).toBeVisible();
+    ask('Walden');
+    await expect.element(menu()).toBeVisible();
+    await expect.element(entry('Want to read')).toHaveAttribute('aria-checked', 'true');
+    await entry('4 stars').click();
+    expect(opened.planner.s.books.find(({ id }) => id === 'walden')!.stars).toBe(4);
+    await expect.element(entry('4 stars')).toHaveAttribute('aria-checked', 'true');
+    await entry('Finished').click();
+    expect(shelves(opened)).toEqual(['Emma', 'Ulysses Dracula', 'Walden Hamlet']);
+    await expect.element(menu()).not.toBeInTheDocument();
+  });
+
+  it('takes the book off the shelf, and has what only a file can do only for a file', async () => {
+    const opened = await openPage('library', { as: 'blank', state: { books: [book('Emma', 'now', { file: FILE, page: 4 }), book('Walden', 'want')], ...known } });
+    await expect.element(cover('Walden')).toBeVisible();
+    ask('Walden');
+    await expect.element(entry('Edit')).toBeVisible();
+    for (const name of ['Read', 'Save the file']) await expect.element(entry(name)).not.toBeInTheDocument();
+    ask('Emma');
+    await expect.element(entry('Save the file')).toBeVisible();
+    await entry('Continue reading').click();
+    expect(opened.read).toHaveBeenCalledExactlyOnceWith('emma');
+    ask('Emma');
+    await entry('Remove from library').click();
+    expect(shelves(opened)).toEqual(['', 'Walden', '']);
+  });
+
+  it('opens the form of the book', async () => {
+    await open();
+    await expect.element(cover('Walden')).toBeVisible();
+    ask('Walden');
+    await entry('Edit').click();
+    await expect.element(page.getByRole('dialog', { name: 'Edit the book' })).toBeVisible();
+    await expect.element(menu()).not.toBeInTheDocument();
+  });
+
+  it('by keys: the stars are one line, Esc gives the focus back', async () => {
+    await open();
+    await expect.element(cover('Walden')).toBeVisible();
+    await userEvent.keyboard('{Tab}');
+    cover('Walden').element().focus();
+    await userEvent.keyboard('{Shift>}{F10}{/Shift}');
+    await expect.element(entry('1 star')).toHaveFocus();
+    await userEvent.keyboard('{ArrowRight}');
+    await expect.element(entry('2 stars')).toHaveFocus();
+    await userEvent.keyboard('{ArrowDown}');
+    await expect.element(entry('Reading now')).toHaveFocus();
+    await userEvent.keyboard('{Escape}');
+    await expect.element(menu()).not.toBeInTheDocument();
+    await expect.element(cover('Walden')).toHaveFocus();
+  });
+
+  it('by a finger that holds a book and lets it go where it was; one that carries it opens none', async () => {
+    const opened = await open();
+    await expect.element(cover('Walden')).toBeVisible();
+    const at = middle(stand('Walden'));
+    finger('pointerdown', at, stand('Walden'));
+    await expect.poll(() => document.querySelector('.flying')).not.toBeNull();
+    finger('pointerup', at);
+    await expect.element(menu()).toBeVisible();
+    expect(shelves(opened)).toEqual(START);
+    await userEvent.keyboard('{Escape}');
+    await expect.poll(() => document.querySelector('.flying')).toBeNull();
+    finger('pointerdown', at, stand('Walden'));
+    await expect.poll(() => document.querySelector('.flying')).not.toBeNull();
+    const to = middle(stand('Dracula'));
+    finger('pointermove', to);
+    finger('pointerup', to);
+    expect(shelves(opened)[1]).toBe('Ulysses Dracula Walden');
+    await expect.element(menu()).not.toBeInTheDocument();
+  });
+
+  it('in a planner that can only be read changes nothing, and still gives the file', async () => {
+    const opened = await openPage('library', { as: 'blank', state: { books: [book('Emma', 'now', { file: FILE })], ...known } });
+    opened.planner.locked = true;
+    await expect.element(cover('Emma')).toBeVisible();
+    ask('Emma');
+    for (const name of ['3 stars', 'Finished', 'Edit', 'Remove from library']) await expect.element(entry(name)).toBeDisabled();
+    for (const name of ['Read', 'Save the file']) await expect.element(entry(name)).toBeEnabled();
+  });
+});
+
+describe('the shelves', () => {
+  const top = (rack: string) => document.querySelector(`.${rack}`)!.getBoundingClientRect().top;
+
+  it('of waiting and finished books share a board while both fit, and a book goes from one to the other', async () => {
+    const opened = await open();
+    await expect.element(cover('Hamlet')).toBeVisible();
+    expect(top('r-want')).toBeCloseTo(top('r-done'), 0);
+    // Anywhere over the other shelf, far from its last book.
+    const done = document.querySelector('.r-done')!.getBoundingClientRect();
+    const far = { x: done.right - 30, y: middle(stand('Hamlet')).y };
+    hold('Walden', far);
+    drop(far);
+    expect(shelves(opened)).toEqual(['Emma', 'Ulysses Dracula', 'Hamlet Walden']);
+  });
+
+  it('stand one under the other when there are too many books, and on a phone', async () => {
+    const { planner } = await open();
+    await expect.element(cover('Hamlet')).toBeVisible();
+    planner.set({ books: Array.from({ length: 12 }, (_, i) => book(`Book ${i}`, 'want')) });
+    await expect.poll(() => top('r-done') > top('r-want')).toBe(true);
+    planner.set({ books });
+    await expect.poll(() => Math.round(top('r-done') - top('r-want'))).toBe(0);
+    await page.viewport(390, 844);
+    await expect.poll(() => top('r-done') > top('r-want')).toBe(true);
+  });
+
+  it('say how far the open book is, in pages and percent, and no percent before the first', async () => {
+    await openPage('library', { as: 'blank', state: { books: [book('Emma', 'now', { page: 299, pages: 300 }), book('Dune', 'now')], ...known } });
+    await expect.element(cover('Emma')).toBeVisible();
+    const said = (title: string) => stand(title).querySelector('.reading')!.textContent!.replace(/\s+/g, ' ').trim();
+    expect(said('Emma')).toMatch(/^299 ?of 300 ?99%$/);
+    expect(said('Dune')).toMatch(/^0 ?of 100$/);
+  });
+
+  it('offer to choose where the open book would stand when there is none', async () => {
+    await openPage('library', { as: 'blank', state: { books: books.filter(({ shelf }) => shelf === 'want'), ...known } });
+    await expect.element(cover('Walden')).toBeVisible();
+    expect(page.getByRole('list', { name: 'Open right now' }).getByRole('button', { name: 'Choose for me' }).elements()).toHaveLength(1);
+    expect(page.getByRole('button', { name: 'Choose for me' }).elements()).toHaveLength(1);
   });
 });

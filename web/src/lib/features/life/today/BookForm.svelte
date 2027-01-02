@@ -6,7 +6,7 @@
   import { usePlanner } from '../../../life/planner.svelte';
   import Modal from '../ui/Modal.svelte';
   import Select from '../ui/Select.svelte';
-  import { SHELVES } from './book-look';
+  import { freshLook, SHELVES } from './book-look';
   import Cover from './Cover.svelte';
   import CoverField from './CoverField.svelte';
   import FileField from './FileField.svelte';
@@ -25,7 +25,7 @@
       shelf: book?.shelf ?? ('want' as Book['shelf'])
     }))
   );
-  let look = $state<Pick<Book, 'c' | 'art' | 'cover'>>(untrack(() => ({ c: book?.c ?? '#2f689c', art: book?.art ?? 'waves', cover: book?.cover ?? cover })));
+  let look = $state<Pick<Book, 'c' | 'art' | 'cover'>>(untrack(() => ({ ...(book ? { c: book.c, art: book.art } : freshLook(planner.s.books)), cover: book?.cover ?? cover })));
   let pages = $state<number | null>(untrack(() => book?.pages ?? 300));
   let file = $state.raw(untrack(() => book?.file));
   const title = $derived(draft.title.trim());

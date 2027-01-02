@@ -9,7 +9,7 @@
   import Modal from '../ui/Modal.svelte';
   import Select from '../ui/Select.svelte';
   import { useRead } from '../go';
-  import { saveFile } from './book-file';
+  import { saveBookFile } from './book-file';
   import { longestWord, SHELVES } from './book-look';
   import BookForm from './BookForm.svelte';
   import Cover from './Cover.svelte';
@@ -44,9 +44,6 @@
     const { id } = book;
     onclose();
     openReader(id);
-  }
-  async function save() {
-    if (!(await saveFile(planner, book.file!))) planner.toast({ icon: 'book', title: say('This book is not on this device yet. Connect to the internet to get it.') });
   }
 </script>
 
@@ -90,7 +87,7 @@
       />
       <div class="acts">
         <button type="button" class="chip lg" disabled={planner.locked} onclick={() => (editing = true)}><Pencil size={14} />{planner.t.common.edit}</button>
-        {#if book.file}<button type="button" class="chip lg" onclick={save}><Download size={14} />{say('Save the file')}</button>{/if}
+        {#if book.file}<button type="button" class="chip lg" onclick={() => void saveBookFile(planner, book.file!)}><Download size={14} />{say('Save the file')}</button>{/if}
         <button type="button" class="link" disabled={planner.locked} onclick={remove}>{t.remove}</button>
       </div>
     </div>

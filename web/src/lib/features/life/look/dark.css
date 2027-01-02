@@ -223,7 +223,7 @@
     --board: #93694a;
     --board-low: #5e412d;
     color: #f8efe2;
-    background: radial-gradient(440px 280px at 90% 86%, rgb(255 197 116 / 0.26), transparent), repeating-linear-gradient(180deg, transparent 0 57px, rgb(0 0 0 / 0.24) 57px 59px, rgb(255 230 200 / 0.03) 59px 60px), linear-gradient(180deg, #3d2e25, #2e231d);
+    background: radial-gradient(440px 280px at 90% 86%, rgb(255 197 116 / var(--lamp-there, 0.26)), transparent), repeating-linear-gradient(180deg, transparent 0 57px, rgb(0 0 0 / 0.24) 57px 59px, rgb(255 230 200 / 0.03) 59px 60px), linear-gradient(180deg, #3d2e25, #2e231d);
   }
   .shelf::after {
     background: linear-gradient(180deg, var(--board-top), var(--board) 45%, var(--board-low));
@@ -231,12 +231,6 @@
   }
   .rnd.d {
     background: rgb(255 226 190 / 0.14);
-  }
-  .lib .chip,
-  .lib.big h4 .chip {
-    color: #f8efe2;
-    background: rgb(255 226 190 / 0.13);
-    box-shadow: inset 0 0 0 1px rgb(255 226 190 / 0.16);
   }
   .plant rect[fill="#e59a7c"] {
     fill: #b56a4e;

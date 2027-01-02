@@ -1,5 +1,6 @@
 <script lang="ts">
   import { t } from '../../../core/i18n';
+  import { isByKeys } from '../ui/give-back';
   import type { Reading } from './reading.svelte';
 
   /** The whole book as a line, with its chapters. It goes there when it is let go; until then it says where that is. */
@@ -11,9 +12,11 @@
   const page = $derived(held === null ? (reading.place?.page ?? 1) : Math.min(pages, Math.floor(held * pages) + 1));
   const ticks = $derived(reading.chapters.length <= 60 ? reading.chapters.filter((at) => at > 0.005) : []);
 
-  function drop() {
+  function drop({ currentTarget }: { currentTarget: HTMLInputElement }) {
     const to = held;
     if (to === null) return;
+    // Let go by a hand it gives the keys back to the pages.
+    if (!isByKeys()) currentTarget.blur();
     void reading.goToShare(to).then(() => (held = null));
   }
 </script>
@@ -68,6 +71,16 @@
     border-radius: 50%;
     background: var(--ink);
     box-shadow: 0 0 0 3px var(--card);
+  }
+  /* Keys light the knob; a frame around the whole line is too much. */
+  input:focus-visible {
+    outline: none !important;
+  }
+  :global(:where(html:not([data-input='pointer']))) input:focus-visible::-webkit-slider-thumb {
+    box-shadow: 0 0 0 6px color-mix(in srgb, var(--ink) 22%, transparent);
+  }
+  :global(:where(html:not([data-input='pointer']))) input:focus-visible::-moz-range-thumb {
+    box-shadow: 0 0 0 6px color-mix(in srgb, var(--ink) 22%, transparent);
   }
   .ticks {
     position: absolute;
