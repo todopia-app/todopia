@@ -1503,6 +1503,12 @@
     height: 40px;
   }
 
+  /* The draw passes a book in a blink: it is up at once and comes down slowly, so that a wave runs along the shelf. */
+  .picked .cover {
+    transform: translateY(-14px);
+    transition-duration: 0.09s;
+  }
+
   .spines {
     display: flex;
     align-items: flex-end;
@@ -1615,11 +1621,17 @@
     gap: 28px;
   }
 
+  /* As tall as it is wide allows, not as tall as the words beside it. */
+  .bookm > .cover {
+    align-self: flex-start;
+  }
+
   .bookm > div:not(.cover) {
     flex: 1;
   }
 
-  .bookm p {
+  /* The author, close under the title. */
+  .bookm h2 + p {
     color: var(--mut);
     margin-top: -10px;
   }

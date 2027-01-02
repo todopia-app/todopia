@@ -452,12 +452,6 @@
     background: radial-gradient(60% 80% at 84% 40%, rgb(226 160 104 / 0.34), transparent), linear-gradient(180deg, #86593f, #74492f);
   }
 
-  .lib h2 .chip,
-  .lib.big h4 .chip {
-    color: #3f2817;
-    background: #f3dfb4;
-  }
-
   .rnd.d {
     color: #fff5df;
     background: rgb(255 245 223 / 0.18);

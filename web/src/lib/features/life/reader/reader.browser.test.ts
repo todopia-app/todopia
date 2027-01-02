@@ -150,6 +150,56 @@ describe("going elsewhere", () => {
     await button(/^Back to page 1$/).click();
     await expect.poll(read).toContain("One");
   });
+  it("⌘Z goes back through the turns and the jumps, ⇧⌘Z on again, in any layout", async () => {
+    await open();
+    const undo = () => userEvent.keyboard("{Control>}z{/Control}");
+    const redo = () => userEvent.keyboard("{Control>}{Shift>}z{/Shift}{/Control}");
+    const first = read();
+    await key("ArrowRight");
+    await expect.poll(read).not.toBe(first);
+    const second = read();
+    await userEvent.keyboard("t");
+    await button(/^Deeper/).click();
+    await expect.poll(read).toContain("Deeper");
+    const third = read();
+    await undo();
+    await expect.poll(read).toBe(second);
+    await expect.element(button(/^Back to page/)).not.toBeInTheDocument(); // one is there
+    await undo();
+    await expect.poll(read).toBe(first);
+    await undo(); // nothing is before it
+    expect(read()).toBe(first);
+    await redo();
+    await expect.poll(read).toBe(second);
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "Я", code: "KeyZ", metaKey: true, shiftKey: true, cancelable: true }));
+    await expect.poll(read).toBe(third);
+    await undo();
+    await expect.poll(read).toBe(second);
+    await key("ArrowLeft"); // another way: what was ahead is gone
+    await expect.poll(read).toBe(first);
+    await redo();
+    expect(read()).toBe(first);
+  });
+  it("⌘Z ends a turn that is under way and takes it back", async () => {
+    settle({ turn: "slide" });
+    await open();
+    const first = read();
+    await key("ArrowRight");
+    await userEvent.keyboard("{Control>}z{/Control}");
+    await expect.poll(() => document.querySelector(".turning"), { timeout: 3_000 }).toBeNull();
+    await expect.poll(read).toBe(first);
+  });
+  it("the slider gives the keys back to the pages when a hand lets it go", async () => {
+    await open();
+    const slider = page.getByRole("slider", { name: "Place in the book" }).element() as HTMLInputElement;
+    document.documentElement.dataset.input = "pointer";
+    slider.focus();
+    slider.value = "0.6";
+    for (const type of ["input", "change"]) slider.dispatchEvent(new Event(type, { bubbles: true }));
+    await expect.element(button(/^Back to page 1$/)).toBeInTheDocument();
+    expect(document.activeElement).not.toBe(slider);
+    delete document.documentElement.dataset.input;
+  });
   it("by a link; a note is shown in place and goes with Esc", async () => {
     const { onclose } = await open();
     (document.querySelector(".clip:not([inert]) a[data-href='#fn1']") as HTMLElement).dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, isPrimary: true, button: 0, pointerId: 1 }));

@@ -18,6 +18,8 @@ import { Voice } from "./voice.svelte";
 
 // Everything the reader knows and does, for both of its faces: the phone's and the computer's only show it (own books spec §5).
 
+const isSame = (one: Spot, other: Spot): boolean => one.s === other.s && one.o === other.o;
+
 /** Where the reader is, in the words of the page. */
 export interface Place {
   from: Spot;
@@ -223,7 +225,7 @@ export class Reading {
     this.#leave();
     await this.#stage?.go(to);
     const is = this.place;
-    if (was && is && (is.from.s !== was.from.s || is.from.o !== was.from.o)) this.back = { spot: was.from, page: was.page };
+    if (was && is && !isSame(is.from, was.from)) this.back = { spot: was.from, page: was.page };
   }
   goToShare(share: number): Promise<void> {
     return this.jump(sectionAt(this.#measure, Math.min(share, 0.999999)));
@@ -241,6 +243,39 @@ export class Reading {
     this.#leave();
     if (back) await this.#stage?.go(back.spot);
   }
+
+  /** Where the reader has been, one after another, and which of these places is open: ⌘Z and ⇧⌘Z walk here. */
+  #trail: Spot[] = [];
+  #step = 0;
+  #walking: symbol | null = null;
+  undo(): Promise<void> {
+    return this.#walk(-1);
+  }
+  redo(): Promise<void> {
+    return this.#walk(1);
+  }
+  async #walk(by: 1 | -1): Promise<void> {
+    // A page in the air comes down first: it is a step too.
+    this.#stage?.settle();
+    const to = this.#trail[this.#step + by];
+    if (!to) return;
+    this.#step += by;
+    this.#leave();
+    if (this.back && isSame(this.back.spot, to)) this.back = null;
+    const mine = (this.#walking = Symbol("walk"));
+    await this.#stage?.go(to);
+    if (this.#walking === mine) this.#walking = null;
+  }
+  /** Another place is a new step, and what was ahead is gone. A new size or a walk only says anew where the step is. */
+  #track(from: Spot): void {
+    const here = this.#trail[this.#step];
+    if (here && isSame(here, from)) return;
+    if (here && !this.#isLaying && !this.#walking) {
+      this.#trail.length = ++this.#step;
+      this.#trail.push(from);
+    } else this.#trail[this.#step] = from;
+  }
+
   #leave(): void {
     this.#isTouched = true;
     this.isOver = false;
@@ -255,6 +290,7 @@ export class Reading {
     const from = paper.from(stage.sheet);
     const to = paper.to(stage.sheet);
     if (!this.#isLaying) this.#anchor = from;
+    this.#track(from);
     const pages = this.book?.pages ?? 1;
     const share = shareOf(this.#measure, from.s, paper.inside(stage.sheet, from));
     const last = this.#measure.starts.length - 1;

@@ -12,6 +12,9 @@ export interface Place {
 export interface Slot extends Place {
   x: number;
   y: number;
+  /** Where its shelf begins and ends across: two may stand side by side. */
+  from: number;
+  to: number;
 }
 
 export interface Rack {
@@ -39,7 +42,7 @@ export function slotsOf(rack: Rack, others: readonly number[], own: { book: numb
   const slots: Slot[] = [];
   for (let index = 0; index <= others.length; index++) {
     const at = fit(own.stand);
-    slots.push({ shelf: rack.shelf, index, x: rack.left + at.x + own.book / 2, y: rack.top + (at.row + 0.5) * rack.pitch });
+    slots.push({ shelf: rack.shelf, index, x: rack.left + at.x + own.book / 2, y: rack.top + (at.row + 0.5) * rack.pitch, from: rack.left, to: rack.left + rack.width });
     if (index === others.length) break;
     ({ x, row } = fit(others[index]!));
     x += others[index]! + rack.gap;
@@ -58,7 +61,10 @@ export function nearest(slots: readonly Slot[], x: number, y: number, now: Place
     return best && current && among.includes(current) && away(current) - away(best) < stay ? current : best;
   };
   const board = choose(slots, (slot) => Math.abs(slot.y - y), STAY.down);
-  return choose(slots.filter((slot) => slot.shelf === board?.shelf && slot.y === board.y), (slot) => Math.abs(slot.x - x), STAY.across);
+  const level = slots.filter((slot) => board && Math.abs(slot.y - board.y) < 1);
+  // Of two shelves at one height it is the one the book is over, however far from its last book.
+  const side = choose(level, ({ from, to }) => Math.max(0, from - x, x - to), STAY.across);
+  return choose(level.filter((slot) => slot.shelf === side?.shelf), (slot) => Math.abs(slot.x - x), STAY.across);
 }
 
 export const SHELF_ORDER: readonly Shelf[] = ['now', 'want', 'done'];

@@ -488,12 +488,6 @@
     background: linear-gradient(180deg, rgb(12 20 12 / 0.1), rgb(8 14 10 / 0.42)), repeating-linear-gradient(90deg, #3d2e20 0 118px, #2a1f15 118px 120px, #433223 120px 236px, #2a1f15 236px 238px);
   }
 
-  .lib h2 .chip,
-  .lib.big h4 .chip {
-    color: #2b1f12;
-    background: #dfc99b;
-  }
-
   .rnd.d {
     color: #f7ecd6;
     background: rgb(247 236 214 / 0.14);

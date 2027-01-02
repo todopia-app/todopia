@@ -74,6 +74,20 @@ export function dragFrom(down: PointerEvent, drag: Drag): void {
   else if (byFinger) hold = setTimeout(begin, HOLD_MS);
 }
 
+/** Call it from `pointerdown`: a finger that holds still asks for what the right button does. */
+export function holdFrom(down: PointerEvent, onhold: (at: { x: number; y: number }) => void): void {
+  if (down.pointerType === 'mouse') return;
+  const nothing = () => {};
+  dragFrom(down, { start: 'hold', onstart: () => onhold({ x: down.clientX, y: down.clientY }), onmove: nothing, ondrop: nothing, oncancel: nothing });
+}
+
+/** Where a menu opens that a key asked for: under the element. Undefined for every other key. */
+export function menuKeyAt(event: KeyboardEvent): { x: number; y: number } | undefined {
+  if (event.isComposing || !(event.key === 'ContextMenu' || (event.shiftKey && event.key === 'F10'))) return undefined;
+  const { left, bottom } = (event.currentTarget as HTMLElement).getBoundingClientRect();
+  return { x: left, y: bottom };
+}
+
 /** Letting go of a drag also sends a click, which must not open what was dragged. The click of a new press is not that one. */
 function swallowClick(): void {
   const listening = new AbortController();

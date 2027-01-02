@@ -115,6 +115,8 @@
   .own {
     flex-direction: column;
     gap: 11px;
+    /* Another matter than the book's file above it. */
+    margin-top: 8px;
   }
   .link-in {
     display: flex;

@@ -99,8 +99,9 @@
   ul {
     flex: 1;
     min-height: 0;
-    margin: 0 -8px;
-    padding: 0;
+    /* To the panel's edge: the scrollbar runs beside the page numbers, not over them. */
+    margin: 0 -18px 0 -8px;
+    padding: 0 10px 0 0;
     overflow-y: auto;
     overscroll-behavior: contain;
     list-style: none;

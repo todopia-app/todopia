@@ -85,11 +85,19 @@
   }
 
   const isTyping = (target: EventTarget | null) => target instanceof HTMLElement && target.matches('input:not([type=range], [type=checkbox]), textarea, select');
+  /** In a layout without Latin letters, by its place on the keyboard. */
+  const isLetter = ({ key, code }: KeyboardEvent, letter: string) => key.toLowerCase() === letter || (key.length === 1 && key > '\x7f' && code === `Key${letter.toUpperCase()}`);
   function keys(event: KeyboardEvent) {
     if (event.defaultPrevented || event.isComposing) return;
-    if (event.key === 'f' && (event.metaKey || event.ctrlKey) && !event.shiftKey && !event.altKey) {
+    const isCommand = (event.metaKey || event.ctrlKey) && !event.altKey;
+    if (isCommand && !event.shiftKey && isLetter(event, 'f')) {
       event.preventDefault();
       return face?.show('search');
+    }
+    // A field has its own.
+    if (isCommand && isLetter(event, 'z') && !isTyping(event.target)) {
+      event.preventDefault();
+      return void (event.shiftKey ? reading.redo() : reading.undo());
     }
     if (event.metaKey || event.ctrlKey || event.altKey || isTyping(event.target)) return;
     const act = KEYS[event.key] ?? KEYS[event.code];
@@ -342,8 +350,13 @@
     opacity: 0.35;
     cursor: var(--cursor-arrow);
   }
-  .rd :global(:is(button, a, input, [tabindex]):focus-visible) {
+  /* For keys alone: a press leaves no frame behind, whatever is typed after it. */
+  :global(:where(html:not([data-input='pointer']))) .rd :global(:is(button, a, input, [tabindex]):focus-visible) {
     outline: 2px solid color-mix(in srgb, var(--ink) 60%, transparent);
     outline-offset: 2px;
+  }
+  /* The app leaves fields their frame; a slider is none. */
+  :global(:where(html[data-input='pointer'])) .rd :global(input[type='range']:focus-visible) {
+    outline: none;
   }
 </style>

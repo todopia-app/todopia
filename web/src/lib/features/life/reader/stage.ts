@@ -141,6 +141,11 @@ export class Stage {
     if (queued) await this.turn(queued);
   }
 
+  /** A turn that is under way is over now. */
+  settle(): void {
+    this.#settle();
+  }
+
   close(): void {
     cancelAnimationFrame(this.#frame);
     this.#asked++;

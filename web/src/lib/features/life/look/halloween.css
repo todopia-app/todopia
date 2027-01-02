@@ -264,7 +264,7 @@
     --board-low: #3c2142;
     color: #fbeedb;
     background:
-      radial-gradient(44% 58% at 88% 90%, rgb(255 170 80 / 0.3), transparent 70%),
+      radial-gradient(44% 58% at 88% 90%, rgb(255 170 80 / var(--lamp-there, 0.3)), transparent 70%),
       url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 84'%3E%3Cg fill='%236b4390' fill-opacity='.34'%3E%3Cpath d='M32 6q9 10 0 22-9-12 0-22zM32 30q14-10 20 2-10 8-20 0zM32 30q-14-10-20 2 10 8 20 0zM32 34q5 8 0 16-5-8 0-16z'/%3E%3Cpath d='M0 48q9 10 0 22zM64 48q-9 10 0 22zM0 72q14-10 20 2-10 8-20 0zM64 72q-14-10-20 2 10 8 20 0z'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 64px 84px,
       linear-gradient(180deg, #3f2558, #311c47);
   }
@@ -278,12 +278,6 @@
     opacity: 0.55;
     background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 124 74'%3E%3Cg fill='none' stroke='%23e9dcf5' stroke-width='1' stroke-linecap='round'%3E%3Cpath d='M0 0L118 6M0 0l92 34M0 0l56 58M0 0l10 72'/%3E%3Cpath d='M26 1q-2 6-6 8.500-2 4-7 4.500-4 6-10 6M54 3q-3 10-12 12.500-4 9-16 11.500-6 11-20 11M86 4.500q-4 16-20 20-6 14-25 18-10 14-32 14'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 124px 74px no-repeat;
   }
-  .lib h2 .chip,
-  .lib h4 .chip {
-    color: #221235;
-    background: #ffc27c;
-  }
-
   /* ---------- Countdown: off by night ---------- */
   /* The night pictures (their words are light already) stay as they are. */
   .trip:not([data-night]) {

@@ -154,7 +154,6 @@ test("a book of one's own is uploaded, read, marked and found at the same place 
 
   const other = await otherDevice(browser, page, "/app/library");
   await other.getByRole("button", { name: "Evening", exact: true }).click();
-  await other.getByRole("button", { name: "Continue reading" }).click();
   await expect(at(other)).toHaveText(place);
   await expect(other.getByRole("button", { name: "Remove the bookmark" })).toBeVisible();
   await other.context().close();

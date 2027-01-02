@@ -96,7 +96,9 @@
     min-height: 0;
     overflow-y: auto;
     overscroll-behavior: contain;
-    margin: 0 -8px;
+    /* To the panel's edge: the scrollbar runs beside the page numbers, not over them. */
+    margin: 0 -18px 0 -8px;
+    padding-right: 10px;
   }
   ol,
   ul {
