@@ -109,6 +109,16 @@ describe("trackInputMode", () => {
       expect(mode()).toBe("pointer");
     });
 
+    // The last task on screen has no next one: no focus moves, yet the selection's ring has to show (2027-01-02).
+    it("j / k on a task lights its ring also where there is no next one to step to", async () => {
+      button.dataset.taskId = "t1";
+      for (const [key, want] of [["x", "pointer"], ["{Meta>}k{/Meta}", "pointer"], ["{ArrowDown}", "pointer"], ["j", "keyboard"], ["{Escape}", "pointer"], ["k", "keyboard"]] as const) {
+        button.focus();
+        await userEvent.keyboard(key);
+        expect([key, mode()]).toEqual([key, want]);
+      }
+    });
+
     it("turning it off takes the ring in view away", async () => {
       setTabNavigation(true);
       button.focus();
