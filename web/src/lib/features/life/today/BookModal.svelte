@@ -99,11 +99,20 @@
 {/if}
 
 <style>
+  /* As wide as its column: the longest word for it is wider than a phone leaves beside the cover. */
   .read {
-    display: inline-flex;
+    display: flex;
     gap: 8px;
     align-items: center;
+    justify-content: center;
+    width: 100%;
+    min-width: 0;
+    height: auto;
+    min-height: 42px;
     margin: 12px 0 4px;
+    padding: 6px 12px;
+    line-height: 1.2;
+    white-space: normal;
   }
   .acts .chip {
     background: var(--row);
