@@ -93,8 +93,13 @@
   { "name": "life: the forms of Money", "path": "dist/assets/life-money-*.js", "gzip": true, "limit": "5 KB" },
   { "name": "life: Today", "path": "dist/assets/life-page-Today-*.js", "gzip": true, "limit": "33.25 KB" },
   { "name": "life: the weather and its hours", "path": "dist/assets/life-page-Weather-*.js", "gzip": true, "limit": "6.5 KB" },
-  { "name": "life: the other pages, all", "path": ["dist/assets/life-page-*.js", "!dist/assets/life-page-Today-*.js", "!dist/assets/life-page-Weather-*.js"], "gzip": true, "limit": "46 KB" },
-  { "name": "life: styles", "path": ["dist/assets/life-*.css", "!dist/assets/life-look-*.css", "!dist/assets/life-scene-*.css"], "gzip": true, "limit": "30 KB" },
+  { "name": "life: the other pages, all", "path": ["dist/assets/life-page-*.js", "!dist/assets/life-page-Today-*.js", "!dist/assets/life-page-Weather-*.js"], "gzip": true, "limit": "47 KB" },
+  { "name": "life: styles", "path": ["dist/assets/life-*.css", "!dist/assets/life-look-*.css", "!dist/assets/life-scene-*.css", "!dist/assets/life-reader-*.css"], "gzip": true, "limit": "30 KB" },
+  { "name": "life: the reader", "path": "dist/assets/life-reader-*.js", "gzip": true, "limit": "26 KB" },
+  { "name": "life: the reader, styles", "path": "dist/assets/life-reader-*.css", "gzip": true, "limit": "10 KB" },
+  { "name": "life: the formats of books", "path": ["dist/assets/life-reading-*.js", "dist/assets/epub-*.js", "dist/assets/fb2-*.js", "dist/assets/txt-*.js"], "gzip": true, "limit": "11 KB" },
+  { "name": "life: PDF (pdf.js)", "path": "dist/assets/life-pdf-*.js", "gzip": true, "limit": "160 KB" },
+  { "name": "life: PDF, its worker", "path": "dist/assets/pdf-worker-*.js", "gzip": true, "limit": "410 KB" },
   { "name": "life place: light", "path": ["dist/assets/life-scene-Lake-*.js", "dist/assets/life-scene-Lake-*.css", "dist/assets/life-look-light-*.css"], "gzip": true, "limit": "24 KB" },
   { "name": "life place: dark", "path": ["dist/assets/life-scene-Dark-*.js", "dist/assets/life-scene-Dark-*.css", "dist/assets/life-look-dark-*.css"], "gzip": true, "limit": "24 KB" },
   { "name": "life place: paper", "path": ["dist/assets/life-scene-Paper-*.js", "dist/assets/life-scene-Paper-*.css", "dist/assets/life-look-paper-*.css"], "gzip": true, "limit": "24 KB" },
@@ -113,6 +118,6 @@
   { "name": "life place: midnight", "path": ["dist/assets/life-scene-Midnight-*.js", "dist/assets/life-scene-Midnight-*.css", "dist/assets/life-look-midnight-*.css"], "gzip": true, "limit": "24 KB" },
   { "name": "life: a language's words, the largest", "path": ["dist/assets/life-words-el-*.js", "!dist/assets/life-words-el-sample-*.js", "!dist/assets/life-words-el-emoji-*.js"], "gzip": true, "limit": "16.5 KB" },
   { "name": "life: the names of the emoji, the largest language", "path": "dist/assets/life-words-cs-emoji-*.js", "gzip": true, "limit": "49 KB" },
-  { "name": "interface language: Russian, the largest", "path": "dist/assets/i18n-ru-*.js", "gzip": true, "limit": "46 KB" },
-  { "name": "interface languages, all 28", "path": "dist/assets/i18n-*.js", "gzip": true, "limit": "1130 KB" }
+  { "name": "interface language: Russian, the largest", "path": "dist/assets/i18n-ru-*.js", "gzip": true, "limit": "48 KB" },
+  { "name": "interface languages, all 28", "path": "dist/assets/i18n-*.js", "gzip": true, "limit": "1170 KB" }
 ]

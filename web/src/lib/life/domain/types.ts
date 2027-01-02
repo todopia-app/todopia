@@ -1,3 +1,4 @@
+import type { BookFormat, QuoteColour } from '../reading/types';
 import type { CurrencyId } from './currencies';
 
 /** Everything a planner holds. Values are replaced, never mutated, so a change can be found by reference. */
@@ -140,6 +141,37 @@ export interface Book {
   done?: Day;
   /** Id of the picture on its cover, kept by the photo store. */
   cover?: string;
+  /** The person's own file of it, to be read here (ADR 0114). */
+  file?: BookFile;
+  /** Where the reading stopped: the section, the character in it, and the `page` it was written with. */
+  spot?: { s: number; o: number; p: number };
+}
+
+export interface BookFile {
+  /** Kept by the store of the files. */
+  id: string;
+  type: BookFormat;
+  size: number;
+  /** As it was called on the computer it came from. */
+  name: string;
+}
+
+/** A bookmark, or, with an end, a quote. */
+export interface Mark {
+  id: string;
+  /** The id of its book. */
+  book: string;
+  s: number;
+  o: number;
+  /** Where a quote ends, in the same section. */
+  e?: number;
+  /** The quote, or what stands beside a bookmark. */
+  text: string;
+  note?: string;
+  c?: QuoteColour;
+  /** The page of the shelf it is on. */
+  p: number;
+  at: number;
 }
 
 export interface Pin {
@@ -218,6 +250,7 @@ export interface State {
   /** Finished tasks by day, counted from todopia's own. */
   doneTasks: Record<Day, number>;
   books: Book[];
+  marks: Mark[];
   budgets: Budget[];
   board: Pin[];
   trip: Trip | null;

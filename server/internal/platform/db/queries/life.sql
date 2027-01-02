@@ -29,10 +29,11 @@ UPDATE life_photo SET unused_since = NULL WHERE id = $1 AND workspace_id = $2;
 
 -- name: UpsertLifePhoto :execrows
 -- The row before its object is written. A row that stands already is an upload being retried; no row changes when the id
--- is another workspace's.
+-- is another workspace's, or a picture's for a book's file (ADR 0114).
 INSERT INTO life_photo (id, workspace_id, mime, size_bytes, created_at) VALUES ($1, $2, $3, $4, $5)
 ON CONFLICT (id) DO UPDATE SET mime = excluded.mime, size_bytes = excluded.size_bytes, unused_since = NULL
-WHERE life_photo.workspace_id = excluded.workspace_id;
+WHERE life_photo.workspace_id = excluded.workspace_id
+  AND (life_photo.mime LIKE 'image/%') = (excluded.mime LIKE 'image/%');
 
 -- name: CancelBlobDeletion :exec
 -- A photo uploaded again after its deletion: the pending deletion must not take the new object.

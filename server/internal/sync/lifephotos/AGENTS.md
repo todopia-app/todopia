@@ -5,6 +5,7 @@
   `ErrNotFound`, missing and foreign alike), `Keep(ws, id)`, `Reserve(user, Photo)`; `GC(ctx, pool, now)`; `Sniff(bytes)`; `Key(ws, id)`;
   `MaxSize` (5 MB). `fetch.go`: `Fetch(ctx, client, address, limit)`, the picture behind a link (`FetchClient`: public addresses only), for
   `api/lifeapi`'s route; `Links.Add`, the same kept as a photo, for the assistants' tools (ADR 0101), which have no device to shrink it.
+  The same table holds the files of the person's own books (ADR 0114): `IsBook(mime)`, at most `MaxBook` (200 MB); a picture never takes a book's id.
 - **Layer:** 4 (block `sync`).
 - **May import:** `platform/db/q`, `platform/safehttp`, `sync/entity` (`Quota`, `Storage`), the standard library, pgx. Not `platform/blob`: the caller holds the store.
 - **Must not import:** `notify`, `api`; `identity` is not needed.

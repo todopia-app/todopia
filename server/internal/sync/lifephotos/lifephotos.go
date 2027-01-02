@@ -18,6 +18,15 @@ import (
 // MaxSize is the largest photo in bytes (5 MB), mirrored by the migration's CHECK constraint.
 const MaxSize = 5 << 20
 
+// MaxBook is the largest file of a book in bytes (200 MB), mirrored there too.
+const MaxBook = 200 << 20
+
+// bookMimes are the formats of a book's file (ADR 0114), mirrored by the migration. A zipped FB2 is an FB2.
+var bookMimes = map[string]bool{"application/pdf": true, "application/epub+zip": true, "application/x-fictionbook+xml": true, "text/plain": true}
+
+// IsBook reports whether mime is a book's file's, and not a picture's.
+func IsBook(mime string) bool { return bookMimes[mime] }
+
 // gracePeriod is how long a photo no record mentions is kept, the same as an unreferenced attachment.
 const gracePeriod = 30 * 24 * time.Hour
 
@@ -28,7 +37,7 @@ var (
 	ErrQuota = errors.New("lifephotos: over the storage quota")
 )
 
-// Photo is one stored picture.
+// Photo is one stored picture, or the file of a book.
 type Photo struct {
 	ID, WorkspaceID uuid.UUID
 	Mime            string // the type its bytes have
@@ -90,7 +99,7 @@ func (p *Photos) Keep(ctx context.Context, ws, id uuid.UUID) (bool, error) {
 
 // Reserve writes ph's row before its object is stored, so that no object is ever without a row: an upload that fails
 // after it leaves a row a retry fills, or GC takes. user owns ph's workspace. ErrQuota when it does not fit, ErrNotFound
-// when the id is another workspace's. The workspace is locked, as by a push, so two uploads cannot both take the last
+// when the id is another workspace's or of the other kind (a picture, a book). The workspace is locked, as by a push, so two uploads cannot both take the last
 // free bytes, and an account's deletion does not interleave.
 func (p *Photos) Reserve(ctx context.Context, user uuid.UUID, ph Photo) error {
 	return pgx.BeginFunc(ctx, p.pool, func(tx pgx.Tx) error {

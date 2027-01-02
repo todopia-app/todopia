@@ -34,6 +34,7 @@ export function sampleStateIn(now: Date, t: SampleTexts, currency: CurrencyId = 
     sleep: [[3, 10.75], [3.5, 11], [2.75, 10.5], [4.5, 12], [3.25, 11.25], [3, 10.5], [2.75, 11]],
     doneTasks: byRecentDay(now, [1, 2, 1, 3, 0, 2, 1]),
     books: sampleBooks(now, random, t),
+    marks: [],
     budgets: DEFAULT_BUDGETS.map((budget) => ({ ...budget, max: priceIn(currency, SAMPLE_BUDGETS[budget.id] ?? 0) })),
     board: sampleBoard(t),
     trip: { t: t.trip, date: dayOf(addDays(now, 94)), pic: 'japan' },

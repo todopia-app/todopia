@@ -228,6 +228,7 @@ const upsertLifePhoto = `-- name: UpsertLifePhoto :execrows
 INSERT INTO life_photo (id, workspace_id, mime, size_bytes, created_at) VALUES ($1, $2, $3, $4, $5)
 ON CONFLICT (id) DO UPDATE SET mime = excluded.mime, size_bytes = excluded.size_bytes, unused_since = NULL
 WHERE life_photo.workspace_id = excluded.workspace_id
+  AND (life_photo.mime LIKE 'image/%') = (excluded.mime LIKE 'image/%')
 `
 
 type UpsertLifePhotoParams struct {
@@ -239,7 +240,7 @@ type UpsertLifePhotoParams struct {
 }
 
 // The row before its object is written. A row that stands already is an upload being retried; no row changes when the id
-// is another workspace's.
+// is another workspace's, or a picture's for a book's file (ADR 0114).
 func (q *Queries) UpsertLifePhoto(ctx context.Context, arg UpsertLifePhotoParams) (int64, error) {
 	result, err := q.db.Exec(ctx, upsertLifePhoto,
 		arg.ID,

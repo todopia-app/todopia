@@ -244,6 +244,44 @@ describe('books', () => {
   });
 });
 
+describe('a book of the person\'s own', () => {
+  const own = (more: Partial<Book> = {}): Book => ({ id: 'b', title: 'Walden', author: '', c: '#000', art: 'hill', shelf: 'want', page: 0, pages: 100, stars: 0, file: { id: 'f', type: 'epub', size: 1, name: 'w.epub' }, ...more });
+  const other = own({ id: 'x', shelf: 'now' });
+  it('keeps the place it is read to, and nobody takes that back', () => {
+    const { p } = open({ books: [other, own()], ...known });
+    const heard: string[] = [];
+    p.subscribe((_next, _was, origin) => heard.push(origin));
+    p.readTo('b', { page: 12, s: 3, o: 40 });
+    expect(p.s.books.map(({ id }) => id)).toEqual(['b', 'x']);
+    expect(p.s.books[0]).toMatchObject({ shelf: 'now', page: 12, spot: { s: 3, o: 40, p: 12 } });
+    p.readTo('b', { page: 12, s: 3, o: 40 });
+    expect(heard).toEqual(['reading']);
+  });
+  it('is not finished by its last page, nor begun again once it was finished', () => {
+    const { p } = open({ books: [own({ shelf: 'now' })], ...known });
+    p.readTo('b', { page: 100, s: 9, o: 0 });
+    expect(p.s.books[0]).toMatchObject({ shelf: 'now', page: 99 });
+    p.putOnShelf('b', 'done');
+    p.readTo('b', { page: 3, s: 1, o: 5 });
+    expect(p.s.books[0]).toMatchObject({ shelf: 'done', page: 100, spot: { s: 1, o: 5, p: 100 } });
+  });
+  it('goes with its marks and comes back with them; those of other books stay', () => {
+    const { p, toasts } = open({ books: [other, own()], ...known });
+    p.addMark({ book: 'b', s: 1, o: 2, e: 5, text: 'a word', c: 'blue', p: 3 });
+    p.addMark({ book: 'x', s: 0, o: 0, text: 'here', p: 1 });
+    p.removeBook('b', 'Gone');
+    expect([p.s.books.length, p.s.marks.map(({ book }) => book)]).toEqual([1, ['x']]);
+    toasts[0]!.action!.run();
+    expect([p.s.books.length, p.s.marks.length]).toEqual([2, 2]);
+  });
+  it('is not written by a planner that may only be read', () => {
+    const { p } = open({ books: [own()] });
+    p.locked = true;
+    p.readTo('b', { page: 12, s: 3, o: 40 });
+    expect(p.s.books[0]).toEqual(own());
+  });
+});
+
 describe('jotting down', () => {
   it('puts everything into its place', () => {
     const { p, plan, toasts } = open();

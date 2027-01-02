@@ -57,7 +57,7 @@ describe("parseRoute", () => {
 
 describe("routePath", () => {
   it("round-trips through parseRoute; the dialog is not part of the path", () => {
-    const routes: Route[] = [{ name: "home" }, { name: "settings" }, { name: "connect", request: REQUEST }, { name: "page", page: "money" }, { name: "page", page: "area", area: "mind" }, { name: "page", page: "goals", goal: REQUEST }];
+    const routes: Route[] = [{ name: "home" }, { name: "settings" }, { name: "connect", request: REQUEST }, { name: "page", page: "money" }, { name: "page", page: "area", area: "mind" }, { name: "page", page: "goals", goal: REQUEST }, { name: "page", page: "library", book: "b_1-x" }];
     for (const r of routes) expect(parseRoute(routePath(r))).toEqual(r);
     expect(routePath({ name: "settings", dialog: "deleteAccount" })).toBe("/app/settings");
     expect(routePath({ name: "connect", request: REQUEST })).toBe(`/app/connect/${REQUEST}`);
@@ -97,6 +97,7 @@ function fakeWindow(path: string, state: unknown = null, search = "", hash = "")
     replaceState(s: unknown, _t: string, url: string) {
       entries[at] = { state: s, ...split(url) };
     },
+    back: () => go(-1),
   };
   const win = {
     history,
@@ -280,5 +281,27 @@ describe("createRouter on the demo (ADR 0042)", () => {
     r.navigate({ name: "settings" });
     expect(r.route).toEqual({ name: "home" });
     expect(f.entries).toHaveLength(1);
+  });
+});
+
+describe("a book open for reading", () => {
+  const shelf = { name: "page", page: "library" } as const;
+  const book = { ...shelf, book: "b1" };
+  it("is closed by the step back to where it was opened, so that Back does not open it again", () => {
+    const f = fakeWindow("/app/today");
+    const r = createRouter(f.win);
+    r.navigate(book);
+    expect(r.route).toEqual(book);
+    r.navigate(shelf);
+    expect(r.route).toEqual({ name: "page", page: "today" });
+    expect(f.win.location.pathname).toBe("/app/today");
+  });
+  it("that the app started on gives its place to the shelf", () => {
+    const f = fakeWindow("/app/library/b1");
+    const r = createRouter(f.win);
+    expect(r.route).toEqual(book);
+    r.navigate(shelf);
+    expect(r.route).toEqual(shelf);
+    expect(f.win.history.length).toBe(1);
   });
 });

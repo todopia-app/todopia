@@ -787,6 +787,8 @@
     full: t("Your storage is full: this picture stays on this device only."),
     refused: t("This picture could not be saved to your account; it stays on this device only."),
     "too-large": t("This text is too long to be saved."),
+    "book-full": t("Your storage is full: this book stays on this device only."),
+    "book-refused": t("This book could not be saved to your account; it stays on this device only."),
   };
   /** A pointer or the focus on a page's place in the menu: fetch what it needs before the click. */
   const nearPage = (page: LifePageId) => void loadLife().then((m) => m.preparePage(page, themeId)).catch(() => {});
@@ -1360,7 +1362,7 @@
       {#if onPage}
         <div class="life-slot">
           {#if Life && life}
-            <Life.LifePage session={life} {commands} page={onPage.page} area={onPage.area} theme={themeId} arrived={pagesOpened} within={onPage.goal === undefined ? undefined : goalPage} />
+            <Life.LifePage session={life} {commands} page={onPage.page} area={onPage.area} theme={themeId} arrived={pagesOpened} book={onPage.book} within={onPage.goal === undefined ? undefined : goalPage} />
           {:else if lifeFailed}
             <p class="goal-wait" role="alert">{t("This page could not load.")} <button type="button" onclick={() => (lifeFailed = false)}>{t("Retry")}</button></p>
           {/if}

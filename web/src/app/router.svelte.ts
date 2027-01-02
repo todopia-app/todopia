@@ -21,6 +21,9 @@ const PAGE = /^\/app\/([a-z]+)(?:\/([a-z]+))?$/;
 /** A goal's own page (ADR 0100). */
 const GOAL = /^\/app\/goals\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i;
 
+/** A book open for reading (ADR 0114). */
+const BOOK = /^\/app\/library\/([\w-]{1,128})$/;
+
 /**
  * `/app/settings` → settings; `/app/<page>` → that life page; `/app/goals/<uuid>` → that goal's page; `/app/connect/<uuid>` → the consent route of that request; any other path (`/app/`,
  * `/app/xyz`, a connect path without a request id, an auth path) → home.
@@ -30,6 +33,8 @@ export function parseRoute(pathname: string): Route {
   const request = CONNECT.exec(path)?.[1];
   const goal = GOAL.exec(path)?.[1]?.toLowerCase();
   if (goal !== undefined) return { name: "page", page: "goals", goal };
+  const book = BOOK.exec(path)?.[1];
+  if (book !== undefined) return { name: "page", page: "library", book };
   const [, part = "", area] = PAGE.exec(path) ?? [];
   const page = pageOfPath(part);
   if (page && (page === "area") === (area !== undefined)) {
@@ -41,7 +46,10 @@ export function parseRoute(pathname: string): Route {
 
 /** The canonical path of a route (the dialog is not part of it). */
 export function routePath(r: Route): `/app/${string}` {
-  if (r.name === "page") return r.goal === undefined ? pagePath(r.page, r.area) : `${pagePath(r.page)}/${r.goal}`;
+  if (r.name === "page") {
+    const own = r.goal ?? r.book;
+    return own === undefined ? pagePath(r.page, r.area) : `${pagePath(r.page)}/${own}`;
+  }
   return r.name === "settings" ? SETTINGS : r.name === "connect" ? `/app/connect/${r.request}` : "/app/";
 }
 
@@ -49,6 +57,7 @@ function stateOf(r: Route): { dialog: "deleteAccount" } | null {
   return r.name === "settings" && r.dialog ? { dialog: r.dialog } : null;
 }
 
+const bookOf = (r: Route) => (r.name === "page" ? r.book : undefined);
 const sectionOf = (r: Route) => (r.name === "settings" ? r.section : undefined);
 // The path tells the routes and the consent requests apart.
 const same = (a: Route, b: Route) =>
@@ -100,6 +109,9 @@ export function createRouter(win: Win = window, home: "/app/" | "/app/demo" = "/
     win.history.replaceState(null, "", routePath(back));
   }
 
+  /** The entry before the open book is the page it was opened from. */
+  let isOpenedHere = false;
+
   const stop = new AbortController();
   win.addEventListener("popstate", settle, { signal: stop.signal });
 
@@ -110,6 +122,14 @@ export function createRouter(win: Win = window, home: "/app/" | "/app/demo" = "/
     navigate(r) {
       if (same(r, route)) return;
       const path = routePath(r);
+      // A closed book leaves no way forward into it on a phone's Back: closing is the step back to where it was opened.
+      if (bookOf(route) !== undefined && r.name === "page" && r.page === "library" && r.book === undefined) {
+        if (isOpenedHere) return win.history.back();
+        win.history.replaceState(null, "", path);
+        route = r;
+        return;
+      }
+      isOpenedHere = bookOf(r) !== undefined;
       // Opening or closing the dialog replaces the entry: no history step reopens it.
       if (path === win.location.pathname) win.history.replaceState(stateOf(r), "", path);
       else win.history.pushState(stateOf(r), "", path);

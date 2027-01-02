@@ -25,6 +25,10 @@
     https; 10 s for the whole exchange. `Deps.Fetch` replaces the client in tests only. The address is never logged.
   - **GET rates:** `{"base":"USD","date","rates"}`, one table for everybody from `platform/rates`; needs no store. `?date=` is a past day's (`400 invalid` for no day, one ahead or more than ten years ago). `503 rates_off` without a source
     (`TP_RATES_URL=off`), `503 unavailable` while there is no copy and the source does not answer (an old copy is answered with its own date).
-- **Limits** per user: rates 60 an hour, PUT 1 000 an hour and 200 a minute, GET 20 000 an hour, fetch 120 an hour and 20 a minute.
+  - **The file of a book** (`files.go`, ADR 0114): `POST /api/life/files/{id}` `{"mime","size"}` reserves its room and answers `{"url","headers"}`, a
+    presigned PUT for exactly this type and size, good for an hour; asked again, a new one. Not one of `lifephotos.IsBook`'s types, or no size
+    `400 invalid`, over 200 MB `413 too_large`, the rest as PUT. `GET` answers `{"url"}`, a presigned GET as a download of no type;
+    `404 not_found` also while the upload has not ended. The server never reads a book. Pictures and books never answer for each other.
+- **Limits** per user: a book's upload 300 and its address 1 000 an hour, rates 60 an hour, PUT 1 000 an hour and 200 a minute, GET 20 000 an hour, fetch 120 an hour and 20 a minute.
 - **Non-obvious:** the JSON helpers are copies of `attachmentapi`'s (ruling R13). 422, not 502, for a failed fetch: a proxy in front may replace a
   502's body. The record that mentions a photo may arrive before or after it; `sync/lifephotos.GC` takes a photo 30 days after the last mention.

@@ -1,4 +1,4 @@
-import { existsSync, readdirSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { rolldown } from "rolldown";
 import type { Connect, Plugin } from "vite";
@@ -95,6 +95,33 @@ const serviceWorker = (): Plugin => ({
     this.emitFile({ type: "asset", fileName: "app/sw.js", source: await bundleServiceWorker() });
   },
 });
+
+// What pdf.js asks for by address, from its worker, only when a PDF leaves it out (own books, ADR 0114): character maps of the
+// Asian scripts, the shapes of the standard fonts, the decoders of rare pictures. Under `/assets/`, for that directory's
+// cache header; the version is in the path, since the names carry no hash.
+const PDFJS = resolve(import.meta.dirname, "node_modules/pdfjs-dist");
+const PDFJS_DATA = ["cmaps", "standard_fonts", "iccs", "wasm"];
+const pdfjsFiles = () =>
+  PDFJS_DATA.flatMap((directory) => readdirSync(resolve(PDFJS, directory)).map((name) => `${directory}/${name}`))
+    // No WebAssembly runs under our Content-Security-Policy; its plain twins do. No script of a PDF is ever run.
+    .filter((name) => !/\.wasm$|quickjs|LICENSE/.test(name));
+const pdfjsBase = `assets/pdfjs-${(JSON.parse(readFileSync(resolve(PDFJS, "package.json"), "utf8")) as { version: string }).version}/`;
+const pdfjsData = (): Plugin => ({
+  name: "pdfjs-data",
+  configureServer(server) {
+    server.middlewares.use((req, res, next) => {
+      const path = (req.url ?? "").split("?")[0] ?? "";
+      const name = path.startsWith(`/${pdfjsBase}`) ? path.slice(pdfjsBase.length + 1) : "";
+      if (!pdfjsFiles().includes(name)) return next();
+      res.setHeader("Content-Type", name.endsWith(".js") ? "text/javascript" : "application/octet-stream");
+      res.end(readFileSync(resolve(PDFJS, name)));
+    });
+  },
+  generateBundle() {
+    for (const name of pdfjsFiles()) this.emitFile({ type: "asset", fileName: pdfjsBase + name, source: readFileSync(resolve(PDFJS, name)) });
+  },
+});
+
 // The editor chunk's modules: `widgets/editor/` and TipTap, ProseMirror, marked and linkify, except
 // the GFM table chunk's own (`tables.ts`, `table-markdown.ts`, `table-controls.ts`, `@tiptap/extension-table`,
 // `prosemirror-tables`) and the attachments chunk's (`attachments/`, M5d A28). A group, because the table chunk (imported by the editor chunk) shares
@@ -139,11 +166,13 @@ const apiTarget = process.env.TP_API_TARGET ?? "http://127.0.0.1:8180";
 const api = { target: apiTarget, changeOrigin: false };
 
 /** The chunk prefix of each directory of the life pages. */
-const LIFE_CHUNK: Record<string, string> = { today: "page", pages: "page", scenes: "scene", art: "scene", look: "look" };
+const LIFE_CHUNK: Record<string, string> = { today: "page", pages: "page", scenes: "scene", art: "scene", look: "look", reader: "reader" };
 
 export default defineConfig({
   base: "/",
-  plugins: [tailwindcss(), svelte(), appSpaFallback(), serviceWorker(), wireDescriptors(), preloadSansFont()],
+  plugins: [tailwindcss(), svelte(), appSpaFallback(), serviceWorker(), wireDescriptors(), preloadSansFont(), pdfjsData()],
+  // Where `life/reading/pdf.ts` finds them.
+  define: { __PDFJS_DATA__: JSON.stringify(`/${pdfjsBase}`) },
   server: {
     port: 5173,
     proxy: {
@@ -275,7 +304,9 @@ export default defineConfig({
             // The life areas' signs are on a goal too (`features/goals/GoalIcon.svelte`), whose chunk every start of the calendar
             // preloads: with lucide's own base a chunk of their own, or the whole kit would come with them.
             { name: "area-signs", test: /\/@lucide\/svelte\/dist\/(?!icons\/|aliases\/)|\/@lucide\/svelte\/dist\/icons\/(?:flag|footprints|heart|house|leaf|eighth-notes|piggy-bank|rocket)\.svelte/, priority: 1, includeDependenciesRecursively: false },
-            { name: "life-kit", test: /\/node_modules\/@lucide\/svelte\/|\/src\/lib\/(?:features\/)?life\/(?!words\/|scenes\/|look\/|art\/(?:[Ll]ake|photos))/, minShareCount: 2 },
+            { name: "life-kit", test: /\/node_modules\/@lucide\/svelte\/|\/src\/lib\/(?:features\/)?life\/(?!words\/|scenes\/|look\/|reader\/|reading\/(?!types)|art\/(?:[Ll]ake|photos))/, minShareCount: 2 },
+            // What reads a book's file (own books, ADR 0114): shared by the reader and by the shelf when a file is added, in no page's start.
+            { name: "life-reading", test: /\/src\/lib\/life\/reading\/(?!types|pdf)/, minShareCount: 2 },
             // The menu (`widgets/command-menu-chunk.ts`): `ui/Menu`, its filling from commands and the actions' icons, shared with the
             // task editor (the flag), its repeat and reminder menus and the goal's history: one chunk, not one per module.
             // `.size-limit.json` "menu".
@@ -320,7 +351,9 @@ export default defineConfig({
         // A sheet of the life pages wears its directory's prefix as its chunk does: `Halloween-*.css` and the theme's own
         // `halloween-*.css` are one name on a Mac's disk.
         assetFileNames: (asset) => {
-          const life = asset.originalFileNames.map((file) => /src\/lib\/features\/life\/(today|pages|scenes|art|look)\//.exec(file)?.[1]).find(Boolean);
+          // pdf.js' worker: `.js`, so that it is packed and typed as every other script.
+          if (asset.names[0] === "pdf.worker.min.mjs") return "assets/pdf-worker-[hash].js";
+          const life = asset.originalFileNames.map((file) => /src\/lib\/features\/life\/(today|pages|scenes|art|look|reader)\//.exec(file)?.[1]).find(Boolean);
           return life !== undefined && asset.names[0]?.endsWith(".css") ? `assets/life-${LIFE_CHUNK[life]}-[name]-[hash][extname]` : "assets/[name]-[hash][extname]";
         },
         chunkFileNames: (chunk) => {
@@ -330,8 +363,9 @@ export default defineConfig({
           if (language !== undefined) return `assets/i18n-${language}-[hash].js`;
           // The pages beside the calendar (`features/life/`, ADR 0097): a page, a theme's picture and its dress each have a
           // prefix of their own, so that no glob of `.size-limit.json` takes `goals-*`, `paper-*` or `moments-*` for another's.
-          const life = /\/src\/lib\/features\/life\/(today|pages|scenes|art|look)\//.exec(facade)?.[1];
+          const life = /\/src\/lib\/features\/life\/(today|pages|scenes|art|look|reader)\//.exec(facade)?.[1];
           if (life !== undefined) return `assets/life-${LIFE_CHUNK[life]}-[name]-[hash].js`;
+          if (facade.endsWith("/src/lib/life/reading/pdf.ts")) return "assets/life-pdf-[hash].js";
           const words = /\/src\/lib\/life\/words\/([a-z]{2})\//.exec(facade)?.[1];
           if (words !== undefined) return `assets/life-words-${words}-[name]-[hash].js`;
           const mascotThemeMatch = /\/src\/lib\/mascot\/themes\/([a-z0-9-]+)\.ts$/.exec(facade);

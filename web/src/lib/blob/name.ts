@@ -9,3 +9,6 @@ export const BLOBS_DB = "todopia-blobs";
 
 /** The device's database of the life pages' pictures (`life/photo-disk.ts`), wiped with the attachments' at sign-out. */
 export const LIFE_PHOTOS_DB = "todopia-life-photos";
+
+/** And the one of the person's own books (`life/book-files.ts`), wiped with them. */
+export const LIFE_BOOKS_DB = "todopia-life-books";

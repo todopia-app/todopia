@@ -72,7 +72,7 @@ func TestValidateFields(t *testing.T) {
 }
 
 func TestValidateEveryCollection(t *testing.T) {
-	for _, c := range []string{"habits", "tx", "books", "budgets", "board", "doc", "heat", "moods", "accounts", "moves"} {
+	for _, c := range []string{"habits", "tx", "books", "budgets", "board", "doc", "heat", "moods", "accounts", "moves", "marks"} {
 		r := valid()
 		r.Collection = c
 		check(t, liferecord.Validate(r, planner.OpCreate, liferecord.Facts{}), nil)
