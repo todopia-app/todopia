@@ -611,7 +611,7 @@ export type Goal = Message<"todopia.sync.v1.Goal"> & {
   measure: GoalMeasure;
 
   /**
-   * the reason in the person's words, 0-500 characters
+   * the description, 0-5000 characters, with its line breaks (its name is from when it was the reason)
    *
    * @generated from field: string why = 18;
    */

@@ -392,7 +392,6 @@ export const planner = (f: FormatsIn<'bg'>): PlannerTexts => {
       noArea: 'Без сфера',
       /** A calendar is drawn beside it, and people write dates of their own. */
       by: (date) => `до ${date}`,
-      quoted: (why) => `„${why}“`,
       addStep: 'Добави стъпка',
       addStepTo: (goal) => `Добави стъпка към: ${goal}`,
       rest: (count) => `Още ${f.number(count)}`,

@@ -2455,7 +2455,7 @@ type Goal struct {
 	// How the goal is measured (spec 2027-01-01 one goal); absent = a number. By steps its share is its done tasks of all
 	// its tasks; start_value, target_value, unit, prefix, milestones and its check-ins are then kept and not read.
 	Measure       GoalMeasure `protobuf:"varint,17,opt,name=measure,proto3,enum=todopia.sync.v1.GoalMeasure" json:"measure,omitempty"`
-	Why           string      `protobuf:"bytes,18,opt,name=why,proto3" json:"why,omitempty"`   // the reason in the person's words, 0-500 characters
+	Why           string      `protobuf:"bytes,18,opt,name=why,proto3" json:"why,omitempty"`   // the description, 0-5000 characters, with its line breaks (its name is from when it was the reason)
 	Area          string      `protobuf:"bytes,19,opt,name=area,proto3" json:"area,omitempty"` // the life area it belongs to (body, mind, work, money, home, social, growth), or ""
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache

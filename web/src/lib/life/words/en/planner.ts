@@ -413,7 +413,6 @@ export const planner = (f: Formats<'one' | 'other'>) => ({
     noArea: 'No area',
     /** Beside a small calendar. `date` is a month as it stands alone, `Jun 2027`, or whatever the person wrote; the date by itself is enough. */
     by: (date: string) => `by ${date}`,
-    quoted: (why: string) => `“${why}”`,
     addStep: 'Add a step',
     addStepTo: (goal: string) => `Add a step to ${goal}`,
     rest: (count: number) => `${f.number(count)} more`,

@@ -395,7 +395,6 @@ export const planner = (f: FormatsIn<'fi'>): PlannerTexts => {
       plant: 'Uusi tavoite',
       noArea: 'Ei osa-aluetta',
       by: whole,
-      quoted: (why) => `”${why}”`,
       addStep: 'Lisää askel',
       addStepTo: (goal) => `Lisää askel: ${goal}`,
       rest: (count) => `Vielä ${f.number(count)}`,

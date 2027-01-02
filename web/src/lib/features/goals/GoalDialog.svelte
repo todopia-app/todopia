@@ -17,7 +17,7 @@
   import { editableValue, parseValue } from "./page";
 
   // The one form of a goal (spec 2027-01-01 §4, ADR 0100), the `goals` chunk's: `app`'s shell mounts it for `ui.goalDialog`
-  // (the Goals page, a life area, the sidebar's `+`, `⌘K`). The name, the reason, the life area, the deadline, and how it is
+  // (the Goals page, a life area, the sidebar's `+`, `⌘K`). The name, the description, the life area, the deadline, and how it is
   // measured: by its steps (tasks, added on the goal), or by a number: where it is now, its target and its unit, with the
   // milestones and an earlier start behind More. Create runs `goal.create` (one undo step) with an id made here, pins the
   // goal when none is pinned and, from the calendar, opens it; a refused run keeps the dialog open. Edit runs `goal.edit`
@@ -213,6 +213,13 @@
     else if (ran instanceof Promise) void ran.then((o) => o.ok && done());
   }
 
+  /** `Enter` is a new line in the description; with ⌘ / Ctrl it submits, as `Enter` does in the other fields. */
+  function submitKey(e: KeyboardEvent) {
+    if (e.key !== "Enter" || e.isComposing || !(e.metaKey || e.ctrlKey)) return;
+    e.preventDefault();
+    submit();
+  }
+
   function created(id: string) {
     if (liveGoal(engine, id) !== undefined) {
       if (pinnedGoals(engine, userId === undefined ? undefined : engine.settingsOf(userId)).length === 0) commands.run("goal.pin", { id });
@@ -237,7 +244,7 @@
 
     <!-- svelte-ignore a11y_autofocus -->
     <input class="field" type="text" maxlength="200" autocomplete="off" aria-label={tr("What do you want to reach?")} placeholder={tr("What do you want to reach?")} autofocus={!editing} bind:value={title} />
-    <input class="field" type="text" maxlength="500" autocomplete="off" aria-label={tr("Why it matters to you")} placeholder={tr("Why it matters to you")} bind:value={why} />
+    <textarea class="field text" rows="3" maxlength="5000" aria-label={tr("Description")} placeholder={tr("Description")} bind:value={why} onkeydown={submitKey}></textarea>
     <div class="two">
       <label>
         <span>{tr("Life area")}</span>
@@ -348,6 +355,15 @@
     font: inherit;
     font-size: var(--text-14);
     font-variant-numeric: tabular-nums;
+  }
+  .field.text {
+    height: auto;
+    min-height: 4.75rem;
+    max-height: 40vh;
+    padding-block: 0.5625rem;
+    line-height: 1.45;
+    resize: none;
+    field-sizing: content;
   }
   .field::placeholder {
     color: color-mix(in oklch, var(--muted-foreground) 75%, transparent);

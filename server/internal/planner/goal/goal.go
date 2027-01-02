@@ -18,7 +18,7 @@ const (
 	maxUnitRunes   = 24
 	maxPrefixRunes = 3
 	maxMilestones  = 10
-	maxWhyRunes    = 500
+	maxWhyRunes    = 5000
 )
 
 // Measure is how far a goal is counted (ADR 0100).
@@ -138,7 +138,7 @@ func validateFields(g Goal, f Facts) *planner.Error {
 		return planner.Reject(planner.CodeInvalid, "prefix must be at most %d characters", maxPrefixRunes)
 	}
 	if utf8.RuneCountInString(g.Why) > maxWhyRunes {
-		return planner.Reject(planner.CodeInvalid, "why must be at most %d characters", maxWhyRunes)
+		return planner.Reject(planner.CodeInvalid, "the description must be at most %d characters", maxWhyRunes)
 	}
 	if g.Area != "" && !slices.Contains(Areas, g.Area) {
 		return planner.Reject(planner.CodeInvalid, "area must be empty or one of %s", strings.Join(Areas, ", "))

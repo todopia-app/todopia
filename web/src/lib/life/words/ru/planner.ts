@@ -396,7 +396,6 @@ export const planner = (f: FormatsIn<'ru'>): PlannerTexts => {
       noArea: 'Без сферы',
       /** A calendar is drawn beside it. No «к»: the month comes in the nominative, and people write dates of their own. */
       by: (date) => date,
-      quoted: (why) => `«${why}»`,
       addStep: 'Добавить шаг',
       addStepTo: (goal) => `Добавить шаг к цели: ${goal}`,
       rest: (count) => `Ещё ${f.number(count)}`,

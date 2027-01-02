@@ -401,7 +401,6 @@ export const planner = (f: FormatsIn<'lv'>): PlannerTexts => {
       noArea: 'Bez jomas',
       /** People write dates of their own, and „līdz“ would need the dative: the date alone, a calendar is drawn beside it. */
       by: (date) => date,
-      quoted: (why) => `„${why}”`,
       addStep: 'Pievienot soli',
       addStepTo: (goal) => `Pievienot soli mērķim: ${goal}`,
       rest: (count) => `Vēl ${f.number(count)}`,

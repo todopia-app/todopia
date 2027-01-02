@@ -421,7 +421,6 @@ export const planner = (f: FormatsIn<'lt'>): PlannerTexts => {
       noArea: 'Be srities',
       /** People write dates of their own, and „iki“ would need the genitive: the date alone, a calendar is drawn beside it. */
       by: (date) => date,
-      quoted: (why) => `„${why}“`,
       addStep: 'Pridėti žingsnį',
       addStepTo: (goal) => `Pridėti žingsnį tikslui: ${goal}`,
       rest: (count) => `Dar ${f.number(count)}`,

@@ -38,7 +38,7 @@ type CheckinOut struct {
 type GoalOut struct {
 	ID         string    `json:"id"`
 	Title      string    `json:"title"`
-	Why        string    `json:"why,omitempty" jsonschema:"Why the person wants it, in their words."`
+	Why        string    `json:"why,omitempty" jsonschema:"Its description in the person's words: what they mean by it, why they want it."`
 	Area       string    `json:"area,omitempty" jsonschema:"The life area it belongs to: body, mind, work, money, home, social or growth; absent without one."`
 	Measure    string    `json:"measure" jsonschema:"number: it moves from start to target; steps: it is as far as its done tasks are of all its tasks."`
 	Start      float64   `json:"start" jsonschema:"The number it starts from; 0 by steps."`
@@ -65,7 +65,7 @@ type getGoalsOut struct {
 func addGetGoals(s *mcp.Server, t *toolset) {
 	add(s, t, readTool(toolGetGoals, "Goals",
 		"The person's goals, in their order: each measured by a number moving from a start to a target (customers, kilometres, "+
-			"money saved) or by its steps, the tasks linked to it; with where it is, why the person wants it, its life area, "+
+			"money saved) or by its steps, the tasks linked to it; with where it is, its description (why), its life area, "+
 			"deadline and milestones, and how many tasks are its steps. Name one to get the numbers logged on it too. Use the ids it "+
 			"returns to name a goal to the other tools."), t.getGoals)
 }

@@ -393,7 +393,6 @@ export const planner = (f: FormatsIn<'ro'>): PlannerTexts => {
       noArea: 'Fără domeniu',
       /** The date alone: beside it stands a small calendar, and more would break the name of the area. */
       by: (date) => date,
-      quoted: (why) => `„${why}”`,
       addStep: 'Adaugă un pas',
       addStepTo: (goal) => `Adaugă un pas la „${goal}”`,
       rest: (count) => `Încă ${f.number(count)}`,

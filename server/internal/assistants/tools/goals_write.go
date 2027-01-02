@@ -34,7 +34,7 @@ const toolManageGoals = "manage_goals"
 // NewGoal is one goal manage_goals creates.
 type NewGoal struct {
 	Title      string    `json:"title" jsonschema:"What the person wants to reach, in their words (Open my online shop)."`
-	Why        string    `json:"why,omitempty" jsonschema:"Why the person wants it, in their words; at most 500 characters."`
+	Why        string    `json:"why,omitempty" jsonschema:"Its description in the person's words: what they mean by it, what counts, why they want it; line breaks are kept; at most 5000 characters."`
 	Area       string    `json:"area,omitempty" jsonschema:"The life area it belongs to: body, mind, work, money, home, social or growth; none when absent."`
 	Measure    string    `json:"measure,omitempty" jsonschema:"steps: it is as far as its done tasks are of all its tasks (Open my own studio); number: it moves from start to target (Swim 100 km). When absent: number with a target, else steps."`
 	Steps      []string  `json:"steps,omitempty" jsonschema:"Its steps, in order: each becomes a task in the Inbox linked to it, without a date (update_tasks gives one). For steps with dates or subtasks use create_tasks with the goal instead."`
@@ -52,7 +52,7 @@ type NewGoal struct {
 type GoalPatch struct {
 	Goal       string     `json:"goal" jsonschema:"The goal to change: its id or title (get_goals)."`
 	Title      *string    `json:"title,omitempty"`
-	Why        *string    `json:"why,omitempty" jsonschema:"An empty one removes it."`
+	Why        *string    `json:"why,omitempty" jsonschema:"Its description, as a whole; an empty one removes it."`
 	Area       *string    `json:"area,omitempty" jsonschema:"body, mind, work, money, home, social or growth; an empty one removes it."`
 	Measure    string     `json:"measure,omitempty" jsonschema:"steps or number: how it is measured from now on. Its numbers and its tasks stay, so it can go back."`
 	Target     *float64   `json:"target,omitempty"`

@@ -20,6 +20,7 @@
   import { CommandMenu, type DropZones } from "../../widgets";
   import { areaName } from "./areas";
   import Celebration from "./Celebration.svelte";
+  import GoalDescription from "./GoalDescription.svelte";
   import GoalIcon from "./GoalIcon.svelte";
   import { prepareJoy, type Joy } from "./joy";
   import History from "./History.svelte";
@@ -32,7 +33,7 @@
 
   // A goal's page (goals spec §6.2-§6.5, ADR 0100), mounted by `GoalHost` while its goal is live, in two places: among the life
   // pages (`/app/goals/<id>`, in their dress: `.pp`), and in the calendar's area beside the sidebar, where tasks are dragged
-  // into the steps (`beside`: its cards are the app's own). On top the name, the life area, the deadline and the reason. By a
+  // into the steps (`beside`: its cards are the app's own). On top the name, the life area, the deadline and the description. By a
   // number: the value, the road, the steps and the history; by its steps: the ring and the whole list. Logging (the
   // popover, `goal.log`) moves the road's marker from the old value to the new one (~1.1 s, ease-out; none under reduced
   // motion) while the page's numbers already show the committed store; passing a milestone or the target then celebrates
@@ -238,7 +239,7 @@
             </p>
           {/if}
           <h1 id="goal-page-title" class="goal-name">{goal.title}</h1>
-          {#if goal.why}<p class="goal-why">{tr("“{text}”", { text: goal.why })}</p>{/if}
+          <GoalDescription {engine} {commands} {goalId} />
         </div>
         <div class="goal-does">
           {#if bySteps}
@@ -433,7 +434,7 @@
 
   .goal-head {
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     gap: 1.125rem;
     margin: 0 0.25rem 1.375rem;
   }
@@ -474,12 +475,6 @@
     font-size: 1.625rem;
     font-weight: 600;
     letter-spacing: -0.02em;
-  }
-  .goal-why {
-    overflow-wrap: anywhere;
-    color: var(--muted-foreground);
-    font-size: var(--text-14);
-    font-style: italic;
   }
   .goal-does {
     display: flex;
@@ -664,9 +659,6 @@
     .goal-name,
     .beside .goal-name {
       font-size: 1.5rem;
-    }
-    .goal-head {
-      align-items: flex-start;
     }
     .goal-who {
       flex-basis: 60%;

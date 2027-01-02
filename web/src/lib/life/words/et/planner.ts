@@ -392,7 +392,6 @@ export const planner = (f: FormatsIn<'et'>): PlannerTexts => {
       noArea: 'Ilma valdkonnata',
       /** People write dates of their own, and an ending would have to hang on them: the date alone, a calendar is drawn beside it. */
       by: (date) => date,
-      quoted: (why) => `„${why}“`,
       addStep: 'Lisa samm',
       addStepTo: (goal) => `Lisa eesmärgile samm: ${goal}`,
       rest: (count) => `Veel ${f.number(count)}`,

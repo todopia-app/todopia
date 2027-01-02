@@ -394,7 +394,6 @@ export const planner = (f: FormatsIn<'hu'>): PlannerTexts => {
       noArea: 'Terület nélkül',
       /** The date alone: beside it stands a small calendar. */
       by: (date) => date,
-      quoted: (why) => `„${why}”`,
       addStep: 'Lépés hozzáadása',
       addStepTo: (goal) => `Lépés hozzáadása: ${goal}`,
       rest: (count) => `Még ${f.number(count)}`,
