@@ -142,10 +142,10 @@ test("a book of one's own is uploaded, read, marked and found at the same place 
   const at = (on: Page) => on.locator("footer .numbers");
   await expect(reader(page)).toBeVisible();
   await expect(page).toHaveURL(/\/app\/library\/[\w-]+$/);
-  await expect(at(page)).toHaveText(/^1 of \d+$/);
+  await expect(at(page)).toHaveText(/^\s*1 of \d+$/);
   await page.keyboard.press("t");
   await page.getByRole("button", { name: /^Lighthouse/ }).click();
-  await expect(at(page)).not.toHaveText(/^1 of/);
+  await expect(at(page)).not.toHaveText(/^\s*1 of/);
   const place = (await at(page).innerText()).replace(/^.*?(\d+ of \d+)$/s, "$1");
   await page.keyboard.press("b");
   await saved(page, () => page.keyboard.press("Escape"));
