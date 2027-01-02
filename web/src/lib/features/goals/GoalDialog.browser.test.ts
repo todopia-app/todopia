@@ -71,7 +71,7 @@ describe("New goal", () => {
     await expect.element(target()).not.toBeInTheDocument();
     await expect.element(create()).toBeDisabled();
     await userEvent.fill(title(), "  Open my own studio ");
-    await userEvent.fill(page.getByRole("textbox", { name: "Why it matters to you" }), "To work with my hands");
+    await userEvent.fill(page.getByRole("textbox", { name: "Description" }), "To work with my hands\nEvery day");
     await userEvent.fill(page.getByLabelText("Deadline"), "2027-12-31");
     await userEvent.click(create());
     const [g, ...rest] = engine.calls[0]!;
@@ -79,7 +79,7 @@ describe("New goal", () => {
     // An older client reads 0 → 1 without an error.
     expect(g!.patch.case === "goal" && g!.patch.value).toMatchObject({
       title: "Open my own studio",
-      why: "To work with my hands",
+      why: "To work with my hands\nEvery day",
       deadline: "2027-12-31",
       measure: GoalMeasure.STEPS,
       startValue: 0,

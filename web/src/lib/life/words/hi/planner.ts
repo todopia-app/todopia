@@ -389,7 +389,6 @@ export const planner = (f: FormatsIn<'hi'>): PlannerTexts => {
       plant: 'नया लक्ष्य',
       noArea: 'बिना क्षेत्र',
       by: (date) => `${date} तक`,
-      quoted: (why) => `“${why}”`,
       addStep: 'कदम जोड़ो',
       addStepTo: (goal) => `“${goal}” में कदम जोड़ो`,
       rest: (count) => `${f.number(count)} और`,

@@ -395,7 +395,6 @@ export const planner = (f: FormatsIn<'sl'>): PlannerTexts => {
       noArea: 'Brez področja',
       /** A calendar is drawn beside it. No „do“: it would need the genitive, and people write dates of their own. */
       by: (date) => date,
-      quoted: (why) => `„${why}“`,
       addStep: 'Dodaj korak',
       addStepTo: (goal) => `Dodaj korak k cilju: ${goal}`,
       rest: (count) => `Še ${f.number(count)}`,

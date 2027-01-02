@@ -33,7 +33,7 @@ Three fields are added to `Goal` (additive, one migration):
 | field | meaning |
 |---|---|
 | `measure` | `NUMBER` (0, as every goal today) or `STEPS` |
-| `why` | 0–500 characters |
+| `why` | its description, 0–5000 characters ([2027-01-02](2027-01-02-goal-description-design.md); first a reason of 500) |
 | `area` | a life area's id, or "" |
 
 - **By steps:** the share is done steps / all steps. A step is a task linked by `goal_id` that is neither trashed, "won't do" nor

@@ -386,7 +386,6 @@ export const planner = (f: FormatsIn<'ja'>): PlannerTexts => {
       plant: '新しい目標',
       noArea: '分野なし',
       by: (date) => date,
-      quoted: (why) => `「${why}」`,
       addStep: 'ステップを追加',
       addStepTo: (goal) => `「${goal}」にステップを追加`,
       rest: (count) => `あと${f.number(count)}件`,

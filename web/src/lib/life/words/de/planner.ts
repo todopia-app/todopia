@@ -391,7 +391,6 @@ export const planner = (f: FormatsIn<'de'>): PlannerTexts => {
       plant: 'Neues Ziel',
       noArea: 'Ohne Bereich',
       by: (date) => `bis ${date}`,
-      quoted: (why) => `„${why}“`,
       addStep: 'Schritt hinzufügen',
       addStepTo: (goal) => `Schritt zu „${goal}“ hinzufügen`,
       rest: (count) => `${f.number(count)}och ${f.number(count)}`,

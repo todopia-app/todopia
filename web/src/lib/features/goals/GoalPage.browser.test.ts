@@ -240,9 +240,9 @@ describe("GoalPage", () => {
 describe("GoalPage of a goal by its steps (ADR 0100)", () => {
   const studio = () => youtube({ title: "Open my own studio", measure: GoalMeasure.STEPS, why: "To work with my hands", area: "work", startValue: 0, startDate: "2026-12-01", targetValue: 1, milestones: [], unit: "", deadline: "2027-12-31" });
 
-  it("shows why, the life area and the ring of its steps; nothing of a number", async () => {
+  it("shows its description, the life area and the ring of its steps; nothing of a number", async () => {
     await mountGoalPage({ goal: studio(), checkins: [] });
-    await expect.element(page.getByText("“To work with my hands”")).toBeVisible();
+    await expect.element(page.getByText("To work with my hands", { exact: true })).toBeVisible();
     await expect.element(page.getByText("Craft", { exact: true })).toBeVisible();
     // Three of five.
     await expect.element(page.getByRole("img", { name: "60%" })).toBeVisible();
@@ -267,5 +267,71 @@ describe("GoalPage of a goal by its steps (ADR 0100)", () => {
     await screen.unmount();
     await mountGoalPage({ goal: studio(), checkins: [], beside: false });
     await expect.element(page.getByRole("button", { name: "← Goals" })).toBeVisible();
+  });
+});
+
+describe("GoalPage's description (spec 2027-01-02)", () => {
+  const field = () => page.getByRole("textbox", { name: "Description" });
+  const add = () => page.getByRole("button", { name: "Add a description…" });
+  const why = (engine: { goals: ReadonlyMap<string, { why: string }> }) => engine.goals.get(YT)!.why;
+
+  it("an empty one is asked for; leaving the field saves it with its line breaks, and a press edits it", async () => {
+    const { engine } = await mountGoalPage();
+    await userEvent.click(add());
+    await expect.element(field()).toHaveFocus();
+    await userEvent.fill(field(), "  Real people, not friends\nOnly from the site ");
+    await userEvent.tab();
+    await expect.element(field()).not.toBeInTheDocument();
+    expect(why(engine)).toBe("Real people, not friends\nOnly from the site");
+    await userEvent.click(page.getByText(/^Real people, not friends/));
+    await expect.element(field()).toHaveValue("Real people, not friends\nOnly from the site");
+  });
+
+  it("Esc saves and gives the focus back; an unchanged text writes nothing", async () => {
+    const { engine } = await mountGoalPage({ goal: youtube({ why: "Mine" }) });
+    const edit = page.getByRole("button", { name: "Edit description" });
+    const open = async () => {
+      (edit.element() as HTMLElement).focus();
+      await userEvent.keyboard("{Enter}");
+      await expect.element(field()).toHaveFocus();
+    };
+    const before = engine.calls.length;
+    await open();
+    await userEvent.keyboard("{Escape}");
+    await expect.element(edit).toHaveFocus();
+    expect(engine.calls.length).toBe(before);
+    await open();
+    await userEvent.keyboard(" and hers{Escape}");
+    expect(why(engine)).toBe("Mine and hers");
+    expect(engine.calls.length).toBe(before + 1);
+  });
+
+  it("text being typed is saved when the tab hides and when the page closes", async () => {
+    const { engine, screen } = await mountGoalPage();
+    await userEvent.click(add());
+    await userEvent.fill(field(), "Half a");
+    engine.hide();
+    expect(why(engine)).toBe("Half a");
+    await userEvent.fill(field(), "Half a thought");
+    await screen.unmount();
+    expect(why(engine)).toBe("Half a thought");
+  });
+
+  it("a long one is cut until Show more", async () => {
+    await mountGoalPage({ goal: youtube({ why: Array.from({ length: 12 }, (_, i) => `Line ${i + 1}`).join("\n") }) });
+    const text = () => page.getByText(/^Line 1/).element();
+    const cut = () => text().scrollHeight > text().clientHeight + 1;
+    await expect.element(page.getByRole("button", { name: "Show more" })).toBeVisible();
+    expect(cut()).toBe(true);
+    await userEvent.click(page.getByRole("button", { name: "Show more" }));
+    await expect.element(page.getByRole("button", { name: "Show less" })).toBeVisible();
+    expect(cut()).toBe(false);
+  });
+
+  it("without access it reads only", async () => {
+    await mountGoalPage({ goal: youtube({ why: "Mine" }), canEdit: false });
+    await userEvent.click(page.getByText("Mine", { exact: true }));
+    await expect.element(field()).not.toBeInTheDocument();
+    await expect.element(page.getByRole("button", { name: "Edit description" })).not.toBeInTheDocument();
   });
 });

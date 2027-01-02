@@ -408,7 +408,6 @@ export const planner = (f: FormatsIn<'el'>): PlannerTexts => {
       noArea: 'Χωρίς τομέα',
       /** Short, or it breaks the name of the area beside it. */
       by: (date) => `ως ${date}`,
-      quoted: (why) => `«${why}»`,
       addStep: 'Πρόσθεσε ένα βήμα',
       addStepTo: (goal) => `Πρόσθεσε ένα βήμα: ${goal}`,
       rest: (count) => `Ακόμα ${f.number(count)}`,

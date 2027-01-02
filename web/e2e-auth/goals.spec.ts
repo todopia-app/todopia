@@ -284,7 +284,7 @@ test("a goal by its steps: made on the Goals page, a step gets a date, is in the
   await life("Goals").getByRole("button", { name: "New goal" }).click();
   const dialog = page.getByRole("dialog", { name: "New goal" });
   await dialog.getByRole("textbox", { name: "What do you want to reach?" }).fill("Open my own studio");
-  await dialog.getByRole("textbox", { name: "Why it matters to you" }).fill("To work with my hands");
+  await dialog.getByRole("textbox", { name: "Description" }).fill("To work with my hands");
   await dialog.getByLabel("Life area").selectOption("work");
   await dialog.getByRole("button", { name: "Add", exact: true }).click();
   // The form closes on the goals: the new one is a card there.

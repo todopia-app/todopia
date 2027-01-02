@@ -396,7 +396,6 @@ export const planner = (f: FormatsIn<'pt'>): PlannerTexts => {
       plant: 'Nova meta',
       noArea: 'Sem área',
       by: (date) => `até ${date}`,
-      quoted: (why) => `“${why}”`,
       addStep: 'Adicionar um passo',
       addStepTo: (goal) => `Adicionar um passo a “${goal}”`,
       rest: (count) => `Mais ${f.number(count)}`,

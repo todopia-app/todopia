@@ -48,7 +48,7 @@
           </small>
         {/if}
         <h3><button type="button" onclick={() => planner.plan.openGoal(goal.id)}>{goal.title}</button></h3>
-        {#if goal.why}<p>{t.quoted(goal.why)}</p>{/if}
+        {#if goal.why}<p class="about">{goal.why}</p>{/if}
       </div>
       <Ring value={goal.share} color={colour} size={54} width={5}>{planner.f.percent(goal.share)}</Ring>
       {#if !planner.locked}
@@ -106,6 +106,13 @@
   h3 button {
     font: inherit;
     text-align: left;
+  }
+  .about {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
   }
   .ms li:not(.nw) {
     gap: 0;

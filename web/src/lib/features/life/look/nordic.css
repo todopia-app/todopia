@@ -437,9 +437,6 @@
   .note small em {
     color: color-mix(in srgb, var(--c), #14191e 40%);
   }
-  .gtop p {
-    font-style: normal;
-  }
   .nsg .y {
     color: #fff;
     background: #3f7a63;

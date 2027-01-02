@@ -1967,7 +1967,7 @@ public nonisolated struct Todopia_Sync_V1_Goal: @unchecked Sendable {
     set {_uniqueStorage()._measure = newValue}
   }
 
-  /// the reason in the person's words, 0-500 characters
+  /// the description, 0-5000 characters, with its line breaks (its name is from when it was the reason)
   public var why: String {
     get {_storage._why}
     set {_uniqueStorage()._why = newValue}
