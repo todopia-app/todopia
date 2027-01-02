@@ -19,7 +19,7 @@ export interface PhotoApi {
 
 const failed = (error: PhotoError): { ok: false; error: PhotoError } => ({ ok: false, error });
 
-function errorOf(status: number): PhotoError {
+export function errorOf(status: number): PhotoError {
   if (status === 409 || status === 507) return "full";
   // A session or the access can come back; so can a server that is busy.
   if (status >= 500 || [401, 402, 403, 408, 429].includes(status)) return "unavailable";

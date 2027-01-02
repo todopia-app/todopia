@@ -14,6 +14,8 @@ function fakeDisk(kept: Iterable<StoredPhoto> = []) {
     get: vi.fn<PhotoDisk["get"]>(async (id) => rows.get(id)),
     put: vi.fn<PhotoDisk["put"]>(async (photo) => void rows.set(photo.id, photo)),
     unsent: vi.fn<PhotoDisk["unsent"]>(async () => [...rows.values()].filter(({ state }) => state === "unsent")),
+    ids: vi.fn<PhotoDisk["ids"]>(async () => [...rows.keys()]),
+    drop: vi.fn<PhotoDisk["drop"]>(async (id) => void rows.delete(id)),
     close: vi.fn<PhotoDisk["close"]>(),
   };
   return { ...disk, rows };

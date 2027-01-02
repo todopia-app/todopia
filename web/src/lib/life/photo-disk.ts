@@ -1,8 +1,9 @@
 import { wrap, type IDBPDatabase } from "idb";
 import { LIFE_PHOTOS_DB } from "../blob/name";
 
-// Where a device keeps the pictures of the life pages (pinboard, book covers): one IndexedDB database of its own, so that
-// it can never hold up the planner's. A picture is written here before it is sent, and stays for reading offline.
+// Where a device keeps the files of the life pages: the pictures (pinboard, book covers) in one IndexedDB database, the
+// person's own books in another, so that neither can hold up the planner's. A file is written here before it is sent, and
+// stays for reading offline.
 
 
 const STORE = "photos";
@@ -18,6 +19,8 @@ export interface PhotoDisk {
   get(id: string): Promise<StoredPhoto | undefined>;
   put(photo: StoredPhoto): Promise<void>;
   unsent(): Promise<StoredPhoto[]>;
+  ids(): Promise<string[]>;
+  drop(id: string): Promise<void>;
   close(): void;
 }
 
@@ -37,6 +40,8 @@ export async function openPhotoDisk(factory: IDBFactory = indexedDB, name = LIFE
     get: async (id) => (await alive().get(STORE, id)) as StoredPhoto | undefined,
     put: async (photo) => void (await alive().put(STORE, photo)),
     unsent: async () => ((await alive().getAll(STORE)) as StoredPhoto[]).filter(({ state }) => state === "unsent"),
+    ids: async () => (await alive().getAllKeys(STORE)) as string[],
+    drop: async (id) => void (await alive().delete(STORE, id)),
     close() {
       isClosed = true;
       db.close();

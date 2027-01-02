@@ -28,7 +28,7 @@ import { assignOrder } from './order';
  * opened first in the morning. Only the day streak needs a starting point: the record `progress`, settled a few days
  * back by the next edit, because habits remember just six days.
  */
-export const LISTS = ['habits', 'tx', 'books', 'budgets', 'board', 'accounts', 'moves'] as const;
+export const LISTS = ['habits', 'tx', 'books', 'marks', 'budgets', 'board', 'accounts', 'moves'] as const;
 type ListKind = (typeof LISTS)[number];
 
 /** Days that stay open for late news before the streak is settled, and how far back settling then goes. */
@@ -130,6 +130,7 @@ export function assemble(entries: Entries, now: Date): State {
     sleep: rollSleep(repairSleep(sleep.nights), isDay(sleep.day) ? daysBetween(sleep.day, today) : 0),
     doneTasks,
     books: listOf(lists, 'books'),
+    marks: listOf(lists, 'marks'),
     budgets: listOf(lists, 'budgets'),
     board: listOf(lists, 'board'),
     trip: repairTrip(docs.get('trip')),

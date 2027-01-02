@@ -62,7 +62,7 @@ foundation spec an ADR in `docs/adr/`; read the spec of the area you touch and t
   the Mac, kept in Raycast until todopia has it; it signs in and writes as an AI assistant does
   ([spec](docs/specs/2026-12-16-raycast-extension-design.md), ADR 0080).
 - **Life pages** — beside the calendar, behind a side menu that Settings hides: Today (a scene per theme where habits
-  grow, water, sleep, mood, breathing), Goals, Journal, Books (covers, drag and drop between shelves), Money (spending and budgets; accounts in several currencies, ADR 0099), Pinboard,
+  grow, water, sleep, mood, breathing), Goals, Journal, Books (covers, drag and drop between shelves; the person's own EPUB, FB2, PDF and TXT read in place, ADR 0114), Money (spending and budgets; accounts in several currencies, ADR 0099), Pinboard,
   Notes, Weekly check-in, Keepsakes; one planner with the calendar: their tasks are todopia's
   ([spec](docs/specs/2026-12-31-life-design.md), ADR 0096, ADR 0097; web only).
 - **29 languages** in the web app (ADR 0098).

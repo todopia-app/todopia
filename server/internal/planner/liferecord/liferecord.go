@@ -21,7 +21,7 @@ const (
 // collections are the pages' collections, mirrored by the migration's CHECK constraint,
 // which still knows "goals" and "notes": the life pages kept their own until ADR 0100 and ADR 0102, and a stand may hold some (a PURGE of one lands).
 var collections = map[string]bool{"habits": true, "tx": true, "books": true, "budgets": true,
-	"board": true, "doc": true, "heat": true, "moods": true, "accounts": true, "moves": true}
+	"board": true, "doc": true, "heat": true, "moods": true, "accounts": true, "moves": true, "marks": true}
 
 // Record is one record. Two records of a workspace may have the same Collection and Key (two devices offline, ADR 0096
 // §3): readers take the one that arrived last.

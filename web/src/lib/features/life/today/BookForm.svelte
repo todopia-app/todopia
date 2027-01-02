@@ -9,6 +9,8 @@
   import { SHELVES } from './book-look';
   import Cover from './Cover.svelte';
   import CoverField from './CoverField.svelte';
+  import FileField from './FileField.svelte';
+  import type { NewFile } from './take-file';
 
   /** A new book, or one that is there. `cover`: the picture that was dropped on the shelf. */
   let { book, cover, onclose }: { book?: Book; cover?: string; onclose: () => void } = $props();
@@ -25,16 +27,30 @@
   );
   let look = $state<Pick<Book, 'c' | 'art' | 'cover'>>(untrack(() => ({ c: book?.c ?? '#2f689c', art: book?.art ?? 'waves', cover: book?.cover ?? cover })));
   let pages = $state<number | null>(untrack(() => book?.pages ?? 300));
+  let file = $state.raw(untrack(() => book?.file));
   const title = $derived(draft.title.trim());
   const heading = $derived(book ? say('Edit the book') : common.addBook);
+
+  /** What the person has written stays; the pages are the file's. */
+  function fill(taken: NewFile) {
+    draft.title ||= taken.title;
+    draft.author ||= taken.author;
+    pages = taken.pages;
+    look.cover ??= taken.cover;
+  }
 
   function save(event: SubmitEvent) {
     event.preventDefault();
     if (!title) return;
     const count = Math.max(1, Math.round(pages ?? 1));
-    const said = { title, author: draft.author.trim(), pages: count, c: look.c, art: look.art, cover: look.cover };
+    const said = { title, author: draft.author.trim(), pages: count, c: look.c, art: look.art, cover: look.cover, file };
     if (book) {
-      planner.upd('books', book.id, (now) => ({ ...said, page: now.shelf === 'done' ? count : Math.min(now.page, count) }));
+      planner.upd('books', book.id, (now) => ({
+        ...said,
+        page: now.shelf === 'done' ? count : Math.min(now.page, count),
+        // A place in another file means nothing.
+        ...(file?.id !== now.file?.id && { spot: undefined })
+      }));
       if (draft.shelf !== book.shelf) planner.putOnShelf(book.id, draft.shelf);
     } else {
       planner.add('books', { ...said, id: newId(), shelf: draft.shelf, page: draft.shelf === 'done' ? count : 0, stars: 0, at: planner.now().getTime() }, 'first');
@@ -53,9 +69,10 @@
         <input autofocus placeholder={t.bookTitle} aria-label={t.bookTitle} bind:value={draft.title} />
         <input placeholder={t.author} aria-label={t.author} bind:value={draft.author} />
         <div class="row">
-          <input type="number" min="1" inputmode="numeric" aria-label={t.pages} bind:value={pages} />
+          <input type="number" min="1" inputmode="numeric" aria-label={t.pages} disabled={file !== undefined} bind:value={pages} />
           <Select label={t.shelf} items={SHELVES.map((shelf) => [shelf, t.shelves[shelf]] as const)} bind:value={draft.shelf} />
         </div>
+        <FileField bind:file ontaken={fill} />
         <CoverField bind:look />
       </div>
     </div>

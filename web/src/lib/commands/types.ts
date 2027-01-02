@@ -29,7 +29,7 @@ export type SettingsSection = "appearance" | "pages" | "calendar" | "calendars" 
 
 /** `connect`: the consent page of an assistant's pending request (`/app/connect/<request>`, AI assistants spec §1.2). */
 /** `page`: a life page beside the calendar (`/app/today`, ADR 0097). */
-export type Route = { name: "home" } | { name: "page"; page: LifePage; area?: LifeArea; /** A goal's own page, `/app/goals/<id>` (ADR 0100). */ goal?: string } | { name: "settings"; section?: SettingsSection; dialog?: "deleteAccount" } | { name: "connect"; request: string };
+export type Route = { name: "home" } | { name: "page"; page: LifePage; area?: LifeArea; /** A goal's own page, `/app/goals/<id>` (ADR 0100). */ goal?: string; /** A book open for reading, `/app/library/<id>` (ADR 0114). */ book?: string } | { name: "settings"; section?: SettingsSection; dialog?: "deleteAccount" } | { name: "connect"; request: string };
 
 export type FocusTarget =
   /** The draft of `group` (M4b spec §8.4); without a group, the sidebar's own target. */
@@ -464,7 +464,7 @@ export interface CommandArgs {
   "nav.lists": void;
   "nav.calendar": void;
   /** Opens a life page (ADR 0097); `area` only with the page `area`. */
-  "nav.page": { page: LifePage; area?: LifeArea };
+  "nav.page": { page: LifePage; area?: LifeArea; /** Opens it for reading (`library`, ADR 0114). */ book?: string };
   /** The life pages' quick add: a line becomes a task, an event, an expense, a note or a habit. */
   "life.quickAdd": void;
   /** The Money page's forms: a new account; money from one own account to another. */

@@ -85,7 +85,7 @@ test("a book with its own cover goes to another shelf, an expense and a pin are 
   await form.getByRole("textbox", { name: "Title" }).fill("Walden");
   // The picture is on its way as soon as it is chosen, before the book is saved.
   const sent = page.waitForResponse((r) => /\/api\/life\/photos\/[^/]+$/.test(r.url()) && r.request().method() === "PUT");
-  await form.locator("input[type=file]").setInputFiles({ name: "walden.jpg", mimeType: "image/jpeg", buffer: COVER });
+  await form.locator('input[type=file][accept^="image"]').setInputFiles({ name: "walden.jpg", mimeType: "image/jpeg", buffer: COVER });
   await expect(form.getByRole("button", { name: "Remove the picture" })).toBeVisible();
   await form.getByRole("button", { name: "Add book" }).click();
   expect((await sent).status()).toBeLessThan(300);
@@ -124,6 +124,39 @@ test("a book with its own cover goes to another shelf, an expense and a pin are 
   // The other device has the picture from the server.
   const other = await otherDevice(browser, page, "/app/vision");
   await all(other);
+  await other.context().close();
+  await page.context().close();
+});
+
+test("a book of one's own is uploaded, read, marked and found at the same place on another device", async ({ browser }) => {
+  const { page } = await signedInPage(browser);
+  await go(page, "Books");
+  const chapter = (name: string) => `<section><title><p>${name}</p></title>${`<p>${`${name} goes on through a long and quiet evening by the sea. `.repeat(12)}</p>`.repeat(14)}</section>`;
+  const file = `<?xml version="1.0" encoding="utf-8"?><FictionBook xmlns="http://www.gribuser.ru/xml/fictionbook/2.0"><description><title-info><author><first-name>Ann</first-name><last-name>Author</last-name></author><book-title>Evening</book-title><lang>en</lang></title-info></description><body>${chapter("Harbour")}${chapter("Lighthouse")}</body></FictionBook>`;
+  // The bytes go to the store itself, by an address the server signs.
+  const sent = page.waitForResponse((r) => r.request().method() === "PUT" && !r.url().startsWith(AUTH_ORIGIN));
+  await page.locator("input[type=file][multiple]").setInputFiles({ name: "evening.fb2", mimeType: "application/octet-stream", buffer: Buffer.from(file) });
+  await page.getByRole("button", { name: "Read", exact: true }).click();
+  expect((await sent).status()).toBe(200);
+  const reader = (on: Page) => on.getByRole("dialog", { name: "Evening" });
+  const at = (on: Page) => on.locator("footer .numbers");
+  await expect(reader(page)).toBeVisible();
+  await expect(page).toHaveURL(/\/app\/library\/[\w-]+$/);
+  await expect(at(page)).toHaveText(/^\s*1 of \d+$/);
+  await page.keyboard.press("t");
+  await page.getByRole("button", { name: /^Lighthouse/ }).click();
+  await expect(at(page)).not.toHaveText(/^\s*1 of/);
+  const place = (await at(page).innerText()).replace(/^.*?(\d+ of \d+)$/s, "$1");
+  await page.keyboard.press("b");
+  await saved(page, () => page.keyboard.press("Escape"));
+  await expect(reader(page)).toHaveCount(0);
+  await expect(page).toHaveURL(/\/app\/library$/);
+
+  const other = await otherDevice(browser, page, "/app/library");
+  await other.getByRole("button", { name: "Evening", exact: true }).click();
+  await other.getByRole("button", { name: "Continue reading" }).click();
+  await expect(at(other)).toHaveText(place);
+  await expect(other.getByRole("button", { name: "Remove the bookmark" })).toBeVisible();
   await other.context().close();
   await page.context().close();
 });

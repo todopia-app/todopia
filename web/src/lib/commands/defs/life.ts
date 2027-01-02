@@ -56,7 +56,7 @@ export const page: Command<"nav.page"> = {
   when: (_ctx, a) => isPage(a),
   run(ctx, a) {
     leaveGoal(ctx);
-    ctx.ui.navigate({ name: "page", page: a.page, ...(a.page === "area" && { area: a.area }) });
+    ctx.ui.navigate({ name: "page", page: a.page, ...(a.page === "area" && { area: a.area }), ...(a.page === "library" && a.book !== undefined && { book: a.book }) });
     return { kind: "effect" };
   },
 };

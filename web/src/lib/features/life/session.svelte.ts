@@ -1,6 +1,8 @@
 import { untrack } from "svelte";
 import type { Commands } from "../../commands";
+import { LIFE_BOOKS_DB } from "../../blob/name";
 import { Book } from "../../life/book";
+import { BookFileStore } from "../../life/book-files";
 import { dayOf } from "../../life/domain/dates";
 import { deviceStorage, lastAccount } from "../../life/device";
 import { photoApi } from "../../life/photo-api";
@@ -26,8 +28,8 @@ export interface LifeOptions {
   taskMinutes(): number;
   /** Where the person is, and whether the weather is shown; null without a place. */
   weather(): WeatherAt | null;
-  /** A picture stays on this device only, or a text is too long to keep. */
-  onproblem(what: "full" | "refused" | "too-large"): void;
+  /** A picture or a book's file stays on this device only, or a text is too long to keep. */
+  onproblem(what: "full" | "refused" | "too-large" | "book-full" | "book-refused"): void;
 }
 
 /**
@@ -54,6 +56,7 @@ export async function startLife({ engine, commands, language, habits, taskMinute
   fetchRareLetters(spoken);
 
   const photos = new PhotoStore({ disk: () => openPhotoDisk(), api: photoApi(), onRefused: onproblem });
+  const files = new BookFileStore({ disk: () => openPhotoDisk(undefined, LIFE_BOOKS_DB), onRefused: (why) => onproblem(`book-${why}`) });
   let isCaughtUp = $state(engine.status === "synced");
   const book = new Book({
     engine,
@@ -68,7 +71,7 @@ export async function startLife({ engine, commands, language, habits, taskMinute
   let day = $state(dayOf(new Date()));
   let planner!: Planner;
   const stopEffects = $effect.root(() => {
-    planner = new Planner({ initial: book.state, plan: todopiaPlan({ engine, commands, today: () => day, taskMinutes }), photos, lastAccount: lastAccount(storage), pastRates: rates, speech });
+    planner = new Planner({ initial: book.state, plan: todopiaPlan({ engine, commands, today: () => day, taskMinutes }), photos, files, lastAccount: lastAccount(storage), pastRates: rates, speech });
     planner.market = rates.market;
     $effect(() => {
       planner.locked = !commands.canEdit;
@@ -91,6 +94,13 @@ export async function startLife({ engine, commands, language, habits, taskMinute
       isCaughtUp = true;
       untrack(() => book.caughtUp());
     });
+    // The pictures are small; a removed book may hold a hundred megabytes of this device.
+    $effect(() => {
+      if (!isCaughtUp) return;
+      // eslint-disable-next-line svelte/prefer-svelte-reactivity -- asked once, at the start
+      const named = new Set(untrack(() => planner.s.books).map(({ file }) => file?.id));
+      void files.keepOnly((id) => named.has(id));
+    });
     // The words are here already: only the formats are made anew.
     $effect(() => {
       const { hour12, firstDay } = habits();
@@ -112,12 +122,12 @@ export async function startLife({ engine, commands, language, habits, taskMinute
   const onVisible = () => {
     if (document.visibilityState !== "visible") return;
     tick();
-    void photos.send();
+    send();
   };
-  const onOnline = () => void photos.send();
+  const send = () => void [photos.send(), files.send()];
   document.addEventListener("visibilitychange", onVisible);
-  addEventListener("online", onOnline);
-  void photos.send();
+  addEventListener("online", send);
+  send();
   // For `scripts/life-shots.mjs`, which fills a planner on a dev stand; a build leaves it out.
   if (import.meta.env.DEV) Object.assign(globalThis, { tpLife: { planner, loadSample, engine, commands } });
 
@@ -130,10 +140,11 @@ export async function startLife({ engine, commands, language, habits, taskMinute
     dispose() {
       clearInterval(timer);
       document.removeEventListener("visibilitychange", onVisible);
-      removeEventListener("online", onOnline);
+      removeEventListener("online", send);
       stopBook();
       stopEffects();
       photos.close();
+      files.close();
     },
   };
 }

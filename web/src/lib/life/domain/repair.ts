@@ -3,7 +3,8 @@ import { AREAS } from './areas';
 import { newHabit } from './habits';
 import { clamp } from './misc';
 import { isPair } from './rates';
-import type { Account, AreaId, Book, Budget, CheckIn, Day, Habit, JournalDay, Move, Night, OwnRates, Pin, Spend, State, Trip } from './types';
+import { BOOK_FORMATS, QUOTE_COLOURS } from '../reading/types';
+import type { Account, AreaId, Book, BookFile, Budget, CheckIn, Day, Habit, JournalDay, Mark, Move, Night, OwnRates, Pin, Spend, State, Trip } from './types';
 
 /**
  * Turns whatever was stored or received into something the planner can draw.
@@ -117,7 +118,8 @@ function budget(raw: Raw): Budget {
 
 function book(raw: Raw): Book {
   const pages = Math.max(1, number(raw.pages, 1));
-  const { at, done, cover, ...rest } = raw;
+  const { at, done, cover, file, spot, ...rest } = raw;
+  const own = bookFile(file);
   return {
     ...rest,
     id: idOf(raw),
@@ -131,7 +133,35 @@ function book(raw: Raw): Book {
     stars: Math.min(5, atLeast(0, raw.stars)),
     ...optional('at', at !== undefined, number(at, 0)),
     ...optional('done', isDay(done), done as Day),
-    ...optional('cover', typeof cover === 'string' && cover !== '', cover as string)
+    ...optional('cover', typeof cover === 'string' && cover !== '', cover as string),
+    ...optional('file', own !== null, own!),
+    ...optional('spot', isObject(spot), { s: whole((spot as Raw)?.s), o: whole((spot as Raw)?.o), p: atLeast(0, (spot as Raw)?.p) })
+  };
+}
+
+const whole = (value: unknown): number => Math.floor(atLeast(0, value));
+
+/** Null for a format a later version may know: the book is there, and cannot be read here. */
+function bookFile(raw: unknown): BookFile | null {
+  if (!isObject(raw) || !text(raw.id) || !BOOK_FORMATS.includes(raw.type as BookFile['type'])) return null;
+  return { id: text(raw.id), type: raw.type as BookFile['type'], size: atLeast(0, raw.size), name: text(raw.name) };
+}
+
+function mark(raw: Raw): Mark {
+  const { e, note, c, ...rest } = raw;
+  const [o, end] = [whole(raw.o), whole(e)];
+  return {
+    ...rest,
+    id: idOf(raw),
+    book: text(raw.book),
+    s: whole(raw.s),
+    o,
+    ...optional('e', e !== undefined && end > o, end),
+    text: text(raw.text),
+    ...optional('note', text(note) !== '', text(note)),
+    ...optional('c', c !== undefined, oneOf(QUOTE_COLOURS, c, 'yellow')),
+    p: atLeast(0, raw.p),
+    at: number(raw.at, 0)
   };
 }
 
@@ -148,7 +178,7 @@ function pin(raw: Raw): Pin {
   };
 }
 
-export const repairItem = { habits: habit, tx: spend, books: book, budgets: budget, board: pin, accounts: account, moves: move };
+export const repairItem = { habits: habit, tx: spend, books: book, marks: mark, budgets: budget, board: pin, accounts: account, moves: move };
 
 export function repairJournalDay(value: unknown): JournalDay | null {
   if (!isObject(value)) return null;

@@ -56,6 +56,7 @@ const browserOptimizeDeps = {
     "@tiptap/suggestion",
     "marked",
     "minisearch",
+    "pdfjs-dist/legacy/build/pdf.mjs",
   ],
 };
 

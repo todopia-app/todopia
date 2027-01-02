@@ -8,6 +8,12 @@ const KEY = Symbol("go");
 export const provideGo = (go: Go): Go => setContext(KEY, go);
 export const useGo = (): Go => getContext<Go>(KEY);
 
+/** Opens a book with a file for reading. */
+export type Read = (book: string) => void;
+const READ = Symbol("read");
+export const provideRead = (read: Read): Read => setContext(READ, read);
+export const useRead = (): Read => getContext<Read>(READ);
+
 /**
  * The page a plain click on a link of ours asks for; undefined for every other click: a new tab, another address. The
  * pages write real addresses (`/app/journal`), so a link can be opened beside this page like any other.

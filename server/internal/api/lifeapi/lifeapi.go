@@ -1,5 +1,5 @@
 // Package lifeapi is the HTTP surface of the life pages (ADR 0096 §6, life spec §4): a photo's upload and download, the
-// picture behind a link, fetched for the device so that no third party sees who looks at what, and the day's exchange
+// file of the person's own book (ADR 0114), the picture behind a link, fetched for the device so that no third party sees who looks at what, and the day's exchange
 // rates (ADR 0099). The records themselves travel through the sync engine.
 package lifeapi
 
@@ -39,6 +39,8 @@ var (
 	getRule        = ratelimit.Rule{Name: "lifeapi.user.get", Burst: 20000, Per: time.Hour}
 	fetchRule      = ratelimit.Rule{Name: "lifeapi.user.fetch", Burst: 120, Per: time.Hour}
 	fetchBurstRule = ratelimit.Rule{Name: "lifeapi.user.fetch.burst", Burst: 20, Per: time.Minute}
+	filePutRule    = ratelimit.Rule{Name: "lifeapi.user.file.put", Burst: 300, Per: time.Hour}
+	fileGetRule    = ratelimit.Rule{Name: "lifeapi.user.file.get", Burst: 1000, Per: time.Hour}
 	ratesRule      = ratelimit.Rule{Name: "lifeapi.user.rates", Burst: 60, Per: time.Hour}
 )
 
@@ -47,6 +49,8 @@ type Store interface {
 	Put(ctx context.Context, key, mime string, body []byte) error
 	Head(ctx context.Context, key string) (int64, error)
 	Get(ctx context.Context, key string) (io.ReadCloser, int64, error)
+	PresignPut(ctx context.Context, key, mime string, size int64, ttl time.Duration) (blob.Presigned, error)
+	PresignGet(ctx context.Context, key string, ttl time.Duration, contentType, disposition string) (string, error)
 }
 
 // Rates is the source of exchange rates, the latest and those of a past day (platform/rates' Client).
@@ -95,6 +99,8 @@ func Register(mux *http.ServeMux, d Deps) {
 	mux.Handle("PUT /api/life/photos/{id}", write(a.put, putRule, putBurstRule))
 	mux.Handle("POST /api/life/photos/fetch", write(a.fetch, fetchRule, fetchBurstRule))
 	mux.Handle("GET /api/life/photos/{id}", noStore(session.Require(a.on(a.limited(a.get, getRule)))))
+	mux.Handle("POST /api/life/files/{id}", write(a.fileUpload, filePutRule))
+	mux.Handle("GET /api/life/files/{id}", noStore(session.Require(a.on(a.limited(a.fileAddress, fileGetRule)))))
 	mux.Handle("GET /api/life/rates", noStore(session.Require(a.limited(a.rates, ratesRule))))
 }
 
@@ -178,6 +184,24 @@ func (a *api) limited(next http.HandlerFunc, rules ...ratelimit.Rule) http.Handl
 	})
 }
 
+// writable is the workspace user's files go to, once their access allows a write; false when it has answered.
+func (a *api) writable(w http.ResponseWriter, r *http.Request, user uuid.UUID) (uuid.UUID, bool) {
+	ws, err := a.d.Photos.Workspace(r.Context(), user)
+	if err != nil {
+		a.fail(w, r, "workspace", err)
+		return uuid.Nil, false
+	}
+	switch ok, err := billingapi.Writable(r.Context(), q.New(a.d.DB), ws, a.d.Now()); {
+	case err != nil:
+		a.fail(w, r, "put access", err)
+		return uuid.Nil, false
+	case !ok:
+		billingapi.PaymentRequired(w)
+		return uuid.Nil, false
+	}
+	return ws, true
+}
+
 // put stores the body as the photo id of the user's workspace. The bytes decide the type (lifephotos.Sniff); the header
 // must name one of the allowed types but is not trusted further. A photo is immutable: an id already stored is 200 at
 // once, whatever the body.
@@ -188,17 +212,8 @@ func (a *api) put(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusNotFound, "not_found")
 		return
 	}
-	ws, err := a.d.Photos.Workspace(r.Context(), user)
-	if err != nil {
-		a.fail(w, r, "workspace", err)
-		return
-	}
-	switch ok, err := billingapi.Writable(r.Context(), q.New(a.d.DB), ws, a.d.Now()); {
-	case err != nil:
-		a.fail(w, r, "put access", err)
-		return
-	case !ok:
-		billingapi.PaymentRequired(w)
+	ws, ok := a.writable(w, r, user)
+	if !ok {
 		return
 	}
 	if !attachment.PreviewMimeAllowed(r.Header.Get("Content-Type")) {
@@ -265,7 +280,7 @@ func (a *api) get(w http.ResponseWriter, r *http.Request) {
 	}
 	ph, err := a.d.Photos.Find(r.Context(), user, id)
 	switch {
-	case errors.Is(err, lifephotos.ErrNotFound):
+	case errors.Is(err, lifephotos.ErrNotFound), err == nil && lifephotos.IsBook(ph.Mime):
 		writeError(w, http.StatusNotFound, "not_found")
 		return
 	case err != nil:

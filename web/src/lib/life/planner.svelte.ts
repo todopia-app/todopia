@@ -16,13 +16,14 @@ import { categoryName, spendName } from './domain/originals';
 import { NO_PLAN, type Plan, type PlanGoal } from './plan';
 import { cents, convert, inCoins, rateOf, withOwnRate, type Market, type RatesKnown } from './domain/rates';
 import { rollOver } from './domain/roll';
-import type { Account, Book, CheckIn, Day, Habit, JournalDay, Move, Spend, State } from './domain/types';
+import type { Account, Book, CheckIn, Day, Habit, JournalDay, Mark, Move, Spend, State } from './domain/types';
+import type { BookFormat } from './reading/types';
 import type { PlannerTexts } from './words/en/planner';
 import { ENGLISH, type Voice } from './words/english';
 import type { Formats } from './words/formats';
 import { withoutWords, type Grammar } from './words/grammar';
 
-export type ListKey = 'habits' | 'tx' | 'books' | 'budgets' | 'board' | 'accounts' | 'moves';
+export type ListKey = 'habits' | 'tx' | 'books' | 'marks' | 'budgets' | 'board' | 'accounts' | 'moves';
 type Item<K extends ListKey> = State[K][number];
 
 export interface ToastMessage {
@@ -39,8 +40,8 @@ export interface Moments {
   timer: { habitId: string };
 }
 
-/** Who changed it: the person, midnight (`clock`), the finished tasks of todopia (`count`) or another device. */
-export type Origin = 'person' | 'clock' | 'count' | 'sync';
+/** Who changed it: the person, midnight (`clock`), the finished tasks of todopia (`count`), the turning of pages (`reading`) or another device. */
+export type Origin = 'person' | 'clock' | 'count' | 'reading' | 'sync';
 type Listener = (next: State, previous: State, origin: Origin) => void;
 
 /** Where the pictures of the pinboard live. The planner knows them only by id, see `Pin.photo`. */
@@ -52,6 +53,20 @@ export interface Photos {
   /** An address for `<img src>`; null while the picture is not on this device and cannot be fetched. */
   url(id: string): Promise<string | null>;
 }
+
+/** Where the files of the person's own books live; a book knows its own by id, see `Book.file`. */
+export interface BookFiles {
+  /** Keeps the file and sends it in the background. */
+  add(file: Blob, format: BookFormat): Promise<string>;
+  /** Its bytes: this device's, else the server's. `onprogress`: how much of them is here, 0 to 1. */
+  read(id: string, onprogress?: (share: number) => void): Promise<FileAnswer>;
+}
+/** `absent`: the device it was added on has not sent it yet. */
+export type FileAnswer = { file: Blob } | { missing: 'offline' | 'absent' };
+const noFiles: BookFiles = {
+  add: () => Promise.reject(new Error('This planner keeps no files')),
+  read: () => Promise.resolve({ missing: 'absent' })
+};
 
 /** A habit of the device, not of the person: the phone pays with the card, the laptop from the savings. */
 export interface LastAccount {
@@ -82,6 +97,7 @@ export interface PlannerOptions {
   /** The tasks and events of todopia. */
   plan?: Plan;
   photos?: Photos;
+  files?: BookFiles;
   /** Which account this device paid from last. */
   lastAccount?: LastAccount;
   pastRates?: PastRates;
@@ -97,6 +113,7 @@ const EXTRA_GLASSES = 4;
 export class Planner {
   readonly now: () => Date;
   readonly photos: Photos;
+  readonly files: BookFiles;
   readonly plan: Plan;
   /** Its words. A new one draws every text again and changes nothing else. */
   speech = $state.raw() as Speech;
@@ -112,10 +129,11 @@ export class Planner {
   #moments = new EventTarget();
 
   // eslint-disable-next-line svelte/prefer-svelte-reactivity -- read once each time it is asked
-  constructor({ initial, now = () => new Date(), plan = NO_PLAN, photos = noPhotos, lastAccount = inMemory(), pastRates = noPastRates, speech = ENGLISH }: PlannerOptions) {
+  constructor({ initial, now = () => new Date(), plan = NO_PLAN, photos = noPhotos, files = noFiles, lastAccount = inMemory(), pastRates = noPastRates, speech = ENGLISH }: PlannerOptions) {
     this.now = now;
     this.plan = plan;
     this.photos = photos;
+    this.files = files;
     this.#lastAccount = lastAccount;
     this.#pastRates = pastRates;
     this.speech = speech;
@@ -481,6 +499,33 @@ export class Planner {
     if (to === book.pages) return this.putOnShelf(id, 'done');
     const shelf = to > 0 || book.shelf === 'done' ? 'now' : book.shelf;
     this.#placeBook(book, { page: to, shelf });
+  }
+
+  /**
+   * The reading has come to a place of a book with a file. No step of ⌘Z, and it finishes nothing: a book is done when the
+   * person says so. One that waited is being read now; one that was done stays so, however often it is read again.
+   */
+  readTo(id: string, { page, ...spot }: { page: number; s: number; o: number }): void {
+    if (this.#locked) return;
+    const book = this.#state.books.find((one) => one.id === id);
+    if (!book) return;
+    const isDone = book.shelf === 'done';
+    const to = isDone ? book.page : clamp(Math.round(page), 0, book.pages - 1);
+    if (book.spot?.s === spot.s && book.spot.o === spot.o && book.page === to && book.spot.p === to) return;
+    const next: Book = { ...book, page: to, spot: { ...spot, p: to }, at: this.now().getTime(), ...(!isDone && { shelf: 'now' }) };
+    const books = next.shelf === book.shelf ? this.#state.books.map((one) => (one.id === id ? next : one)) : shelved(this.#state.books, next, 0);
+    this.#replace({ ...this.#state, books }, 'reading');
+  }
+
+  /** A book goes with what was marked in it, and comes back with it. */
+  removeBook(id: string, title: string): void {
+    this.#removeWithUndo({ books: [id], marks: this.#state.marks.filter((mark) => mark.book === id).map((mark) => mark.id) }, title);
+  }
+
+  addMark(mark: Omit<Mark, 'id' | 'at'>): Mark {
+    const made: Mark = { id: newId(), at: this.now().getTime(), ...mark };
+    this.add('marks', made);
+    return made;
   }
 
   /** Moves a book to a place on a shelf, the first one when none is given. */

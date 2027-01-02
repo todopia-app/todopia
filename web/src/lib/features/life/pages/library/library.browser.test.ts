@@ -1,5 +1,6 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
+import { epub, paragraphs } from '../../../../../../test/books';
 import { openPage } from '../../../../../../test/life-harness';
 import type { Book } from '../../../../life/domain/types';
 import { PictureError } from '../../../../life/photos';
@@ -389,7 +390,7 @@ describe('the cover in the form', () => {
 
   it('is a file from this computer', async () => {
     const { walden, photos } = await edit();
-    await userEvent.upload(document.querySelector<HTMLInputElement>('dialog input[type=file]')!, picture());
+    await userEvent.upload(document.querySelector<HTMLInputElement>('dialog input[type=file][accept^=image]')!, picture());
     await expect.element(dialog.getByRole('button', { name: 'Remove the picture' })).toBeVisible();
     expect(walden().cover).toBeUndefined();
     await save();
@@ -462,5 +463,64 @@ describe('the cover in the form', () => {
     await save();
     expect(walden()).toMatchObject({ title: 'Walden, or Life in the Woods', author: 'Somebody', pages: 352, page: 352, shelf: 'done', stars: 4, done: '2026-12-27' });
     await expect.element(page.getByRole('dialog', { name: 'Walden, or Life in the Woods' })).toBeVisible();
+  });
+});
+
+describe('a book of one\'s own', () => {
+  const small = async (name = 'small.epub') => new File([await epub({ chapters: [paragraphs(20)] })], name);
+  const choose = (file: File, input: Element) => {
+    const data = new DataTransfer();
+    data.items.add(file);
+    (input as HTMLInputElement).files = data.files;
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+  };
+  const dropOn = (target: Element, file: File) => {
+    const dataTransfer = new DataTransfer();
+    dataTransfer.items.add(file);
+    for (const type of ['dragover', 'drop']) target.dispatchEvent(new DragEvent(type, { bubbles: true, cancelable: true, dataTransfer }));
+  };
+
+  it('comes from a file with its name, author, pages and cover, and is read from its window', async () => {
+    const { planner, read } = await open();
+    choose(await small(), document.querySelector('input[type=file][multiple]')!);
+    await cover('A Small Book').click();
+    const book = planner.s.books[0]!;
+    expect(book).toMatchObject({ title: 'A Small Book', author: 'Ann Author, Ben Second', shelf: 'want', page: 0, cover: 'cover-1', file: { type: 'epub', name: 'small.epub' } });
+    expect(book.pages).toBeGreaterThan(2);
+    await page.getByRole('dialog').getByRole('button', { name: 'Read', exact: true }).click();
+    expect(read).toHaveBeenCalledExactlyOnceWith(book.id);
+    await expect.element(page.getByRole('dialog')).not.toBeInTheDocument();
+  });
+  it('dropped on a book without a file is that book\'s, as far as it was read', async () => {
+    const { planner } = await open();
+    await expect.element(cover('Emma')).toBeVisible();
+    dropOn(stand('Emma'), await small());
+    await expect.poll(() => planner.s.books.find(({ id }) => id === 'emma')?.file?.type).toBe('epub');
+    const emma = planner.s.books.find(({ id }) => id === 'emma')!;
+    expect(emma).toMatchObject({ title: 'Emma', shelf: 'now', page: Math.round(emma.pages * 0.4) });
+    expect(planner.s.books.length).toBe(books.length);
+  });
+  it('that is none is said to be none, and nothing is added', async () => {
+    const { planner } = await open();
+    choose(new File(['<!doctype html>'], 'page.epub'), document.querySelector('input[type=file][multiple]')!);
+    await expect.element(page.getByText('This file is not a book we can open. EPUB, FB2, PDF and TXT are.')).toBeVisible();
+    expect(planner.s.books.length).toBe(books.length);
+  });
+  it('fills an empty form, leaves what was written, and can be taken away', async () => {
+    const { planner } = await open();
+    await page.getByRole('button', { name: 'Book', exact: true }).click();
+    const form = page.getByRole('dialog');
+    await form.getByRole('textbox', { name: 'Title' }).fill('My title');
+    choose(await small(), document.querySelector('dialog input[type=file][accept^=".epub"]')!);
+    await expect.element(form.getByRole('button', { name: 'Remove the file small.epub' })).toBeVisible();
+    await expect.element(form.getByRole('textbox', { name: 'Author' })).toHaveValue('Ann Author, Ben Second');
+    await form.getByRole('button', { name: 'Add book' }).click();
+    expect(planner.s.books[0]).toMatchObject({ title: 'My title', file: { type: 'epub' } });
+    planner.readTo(planner.s.books[0]!.id, { page: 2, s: 0, o: 9 });
+    await cover('My title').click();
+    await page.getByRole('button', { name: 'Edit' }).click();
+    await page.getByRole('button', { name: 'Remove the file small.epub' }).click();
+    await page.getByRole('button', { name: 'Save' }).click();
+    expect(planner.s.books.find(({ title }) => title === 'My title')).toMatchObject({ file: undefined, spot: undefined, page: 2 });
   });
 });

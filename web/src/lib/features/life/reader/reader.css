@@ -1,0 +1,421 @@
+/* The faces of a book, and the letters, sheets and shadows of its pages. Only the reader's chunk has them. */
+@import '@fontsource-variable/literata/wght.css';
+@import '@fontsource-variable/literata/wght-italic.css';
+@import '@fontsource-variable/lora/wght.css';
+@import '@fontsource-variable/lora/wght-italic.css';
+@import '@fontsource-variable/source-serif-4/wght.css';
+@import '@fontsource-variable/source-serif-4/wght-italic.css';
+@import '@fontsource-variable/merriweather/wght.css';
+@import '@fontsource-variable/merriweather/wght-italic.css';
+@import '@fontsource-variable/inter/wght.css';
+@import '@fontsource-variable/inter/wght-italic.css';
+@import '@fontsource-variable/ibm-plex-sans/wght.css';
+@import '@fontsource-variable/ibm-plex-sans/wght-italic.css';
+
+/* ---------- The open book ---------- */
+
+.rd-stage {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: var(--paper);
+  touch-action: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  outline: none !important;
+}
+.rd-stage .clip,
+.rd-stage .sheet {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+.rd-stage .clip {
+  will-change: transform;
+}
+.rd-stage .sheet {
+  background: var(--paper);
+  color: var(--ink);
+  user-select: text;
+  -webkit-user-select: text;
+}
+.rd-stage.turning .sheet {
+  user-select: none;
+  -webkit-user-select: none;
+}
+/* The fold in the middle of two pages. */
+.rd-stage.double .sheet::after {
+  content: '';
+  position: absolute;
+  inset: 0 calc(50% - 46px);
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, #000 calc(var(--shade) * 0.45), transparent) 49.6%, color-mix(in srgb, #000 calc(var(--shade) * 0.8), transparent) 50%, color-mix(in srgb, #000 calc(var(--shade) * 0.3), transparent) 50.6%, transparent);
+  pointer-events: none;
+}
+/* The paper from behind. */
+.rd-stage .blank {
+  position: absolute;
+  inset: 0 auto 0 0;
+  z-index: 3;
+  background: color-mix(in srgb, var(--ink) 4%, var(--paper));
+  transform-origin: 0 0;
+  will-change: transform;
+}
+.rd-stage .shade {
+  position: absolute;
+  inset: 0 auto 0 0;
+  z-index: 4;
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+/* On the next page, right of the fold. */
+.rd-stage .next {
+  width: 70px;
+  background: linear-gradient(90deg, color-mix(in srgb, #000 calc(var(--shade) * 2.6), transparent), color-mix(in srgb, #000 calc(var(--shade) * 0.8), transparent) 30%, transparent);
+}
+/* On the paper that bends, left of the fold: dark at the bend, then the light on its round. */
+.rd-stage .bend {
+  width: 110px;
+  margin-left: -110px;
+  background: linear-gradient(
+    270deg,
+    color-mix(in srgb, #000 calc(var(--shade) * 1.7), transparent),
+    color-mix(in srgb, #000 calc(var(--shade) * 0.35), transparent) 14%,
+    color-mix(in srgb, #fff var(--shine), transparent) 34%,
+    color-mix(in srgb, #000 calc(var(--shade) * 0.22), transparent) 68%,
+    transparent
+  );
+}
+/* On the page below, left of the free edge. */
+.rd-stage .edge {
+  width: 34px;
+  margin-left: -34px;
+  background: linear-gradient(270deg, color-mix(in srgb, #000 calc(var(--shade) * 1.6), transparent), transparent);
+}
+
+/* ---------- A text ---------- */
+
+.book-text {
+  position: absolute;
+  column-fill: auto;
+  font-family: var(--book-font);
+  font-size: var(--book-size);
+  font-weight: var(--book-weight);
+  line-height: var(--book-line);
+  text-align: var(--book-align);
+  hyphens: var(--book-hyphens);
+  -webkit-hyphens: var(--book-hyphens);
+  hyphenate-limit-chars: 6 3 3;
+  overflow-wrap: break-word;
+  hanging-punctuation: first last;
+  font-variant-ligatures: common-ligatures;
+  font-optical-sizing: auto;
+  text-rendering: optimizeLegibility;
+  orphans: 2;
+  widows: 2;
+}
+.book-text :where(*) {
+  max-width: 100%;
+  box-sizing: border-box;
+}
+.book-text :where(p) {
+  margin: 0 0 calc(var(--book-gap) * 1em);
+  text-indent: calc(var(--book-indent) * 1em);
+}
+/* The first paragraph after something else begins at the edge, as in print. */
+.book-text :where(h1, h2, h3, h4, h5, h6, hr, .b-gap, blockquote, figure) + :where(p) {
+  text-indent: 0;
+}
+.book-text :where(h1, h2, h3, h4, h5, h6) {
+  margin: 1.6em 0 0.9em;
+  font-weight: 650;
+  line-height: 1.25;
+  text-align: center;
+  text-indent: 0;
+  hyphens: manual;
+  text-wrap: balance;
+  break-after: avoid;
+  break-inside: avoid;
+}
+.book-text :where(h1) {
+  font-size: 1.6em;
+}
+.book-text :where(h2) {
+  font-size: 1.4em;
+}
+.book-text :where(h3) {
+  font-size: 1.2em;
+}
+.book-text :where(h4, h5, h6) {
+  font-size: 1.05em;
+}
+.book-text :where(h1, h2, h3, h4, h5, h6) :where(p) {
+  margin: 0;
+  text-indent: 0;
+}
+.book-text :where(em, i, cite, dfn) {
+  font-style: italic;
+}
+.book-text :where(b, strong) {
+  font-weight: calc(var(--book-weight) + 250);
+}
+.book-text :where(sub, sup) {
+  font-size: 0.7em;
+  line-height: 0;
+}
+.book-text :where(small) {
+  font-size: 0.85em;
+}
+.book-text :where(code, kbd, samp, pre) {
+  font-family: ui-monospace, monospace;
+  font-size: 0.86em;
+  text-align: left;
+  hyphens: manual;
+}
+.book-text :where(pre) {
+  white-space: pre-wrap;
+  margin: 1em 0;
+}
+.book-text :where(blockquote) {
+  margin: 1em 1.6em;
+}
+.book-text :where(ul, ol) {
+  margin: 0.8em 0;
+  padding-left: 1.6em;
+}
+.book-text :where(ul) {
+  list-style: disc;
+}
+.book-text :where(ol) {
+  list-style: decimal;
+}
+.book-text :where(li p, td p, th p, dd p, figcaption p, .b-epigraph p) {
+  text-indent: 0;
+}
+.book-text :where(dd) {
+  margin-left: 1.6em;
+}
+.book-text :where(hr) {
+  width: 22%;
+  margin: 1.6em auto;
+  border: 0;
+  border-top: 1px solid color-mix(in srgb, var(--ink) 40%, transparent);
+}
+.book-text :where(img) {
+  display: inline;
+  width: auto;
+  height: auto;
+  max-height: calc(var(--page-h) - 4px);
+  object-fit: contain;
+  vertical-align: middle;
+  break-inside: avoid;
+}
+/* A picture that stands alone is a plate. */
+.book-text :where(p, div, figure):has(> img:only-child) {
+  text-align: center;
+  text-indent: 0;
+}
+.rd[data-dark] .book-text img {
+  filter: brightness(0.82);
+}
+.book-text :where(figure) {
+  margin: 1em 0;
+  text-align: center;
+  break-inside: avoid;
+}
+.book-text :where(figcaption, caption) {
+  font-size: 0.85em;
+  color: var(--mut);
+  text-align: center;
+}
+.book-text :where(table) {
+  display: block;
+  margin: 1em 0;
+  overflow: hidden;
+  border-collapse: collapse;
+  font-size: 0.86em;
+  text-align: left;
+  hyphens: manual;
+}
+.book-text :where(td, th) {
+  padding: 0.3em 0.6em;
+  border: 1px solid color-mix(in srgb, var(--ink) 22%, transparent);
+  vertical-align: top;
+}
+.book-text :where(a) {
+  color: inherit;
+  cursor: var(--cursor-hand);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--ink) 35%, transparent);
+  text-underline-offset: 0.18em;
+}
+.book-text :where(a:not([href], [data-href])) {
+  cursor: var(--cursor-arrow);
+  text-decoration: none;
+}
+/* What FictionBook has names for. */
+.book-text :where(.b-epigraph) {
+  margin: 1em 0 1.6em 34%;
+  font-size: 0.9em;
+  font-style: italic;
+}
+.book-text :where(.b-author, .b-date) {
+  text-align: right;
+  text-indent: 0;
+  font-style: italic;
+}
+.book-text :where(.b-poem) {
+  margin: 1em 0 1em 12%;
+}
+.book-text :where(.b-stanza) {
+  margin-bottom: 1em;
+}
+.book-text :where(.b-verse) {
+  text-align: left;
+  text-indent: 0;
+  hyphens: manual;
+}
+.book-text :where(.b-gap) {
+  height: 1em;
+}
+
+/* ---------- A PDF ---------- */
+
+.sheet.pdf {
+  display: flex;
+  justify-content: center;
+}
+.sheet.pdf.zoomed {
+  display: block;
+  overflow: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-x pan-y;
+}
+.sheet.pdf .leaf {
+  display: grid;
+  flex: 1 1 0;
+  min-width: 0;
+  place-items: center;
+}
+.sheet.pdf:not(.double) .leaf:empty {
+  display: none;
+}
+.sheet.pdf.zoomed .leaf {
+  width: max-content;
+  min-width: 100%;
+}
+.sheet.pdf.double:not(.zoomed) .leaf:first-child {
+  justify-items: end;
+}
+.sheet.pdf.double:not(.zoomed) .leaf:last-child {
+  justify-items: start;
+}
+.sheet.pdf .pdf-frame {
+  position: relative;
+  overflow: hidden;
+}
+.sheet.pdf .pdf-page {
+  position: absolute;
+}
+.sheet.pdf canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+/* White paper takes the colour of ours: multiplied on a light one, turned over on a dark one. */
+.sheet.pdf .pdf-page canvas {
+  mix-blend-mode: multiply;
+}
+.rd[data-dark] .sheet.pdf .pdf-page canvas {
+  filter: invert(0.88) hue-rotate(180deg);
+  mix-blend-mode: lighten;
+}
+.sheet.pdf .textLayer {
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+  line-height: 1;
+  text-align: initial;
+  text-size-adjust: none;
+  transform-origin: 0 0;
+  forced-color-adjust: none;
+  --min-font-size: 1;
+  --text-scale-factor: calc(var(--total-scale-factor) * var(--min-font-size));
+  --min-font-size-inv: calc(1 / var(--min-font-size));
+}
+.sheet.pdf .textLayer :is(span, br) {
+  position: absolute;
+  color: transparent;
+  cursor: text;
+  white-space: pre;
+  transform-origin: 0 0;
+}
+.sheet.pdf .textLayer > :not(.markedContent),
+.sheet.pdf .textLayer .markedContent span:not(.markedContent) {
+  --font-height: 0;
+  --scale-x: 1;
+  --rotate: 0deg;
+  font-size: calc(var(--text-scale-factor) * var(--font-height));
+  transform: rotate(var(--rotate)) scaleX(var(--scale-x)) scale(var(--min-font-size-inv));
+}
+.sheet.pdf .textLayer .markedContent {
+  display: contents;
+}
+.sheet.pdf .pdf-link {
+  position: absolute;
+  z-index: 1;
+  cursor: var(--cursor-hand);
+}
+
+/* ---------- What is marked ---------- */
+
+.rd-stage ::selection {
+  background: color-mix(in srgb, #4a90e2 34%, transparent);
+}
+::highlight(tp-book-yellow) {
+  background: #ffe27a;
+  color: #2b2718;
+}
+::highlight(tp-book-green) {
+  background: #b9e6b0;
+  color: #1c2a1b;
+}
+::highlight(tp-book-blue) {
+  background: #b5d8f7;
+  color: #18252f;
+}
+::highlight(tp-book-pink) {
+  background: #f9c3d4;
+  color: #301c23;
+}
+::highlight(tp-book-spoken) {
+  background: color-mix(in srgb, #4a90e2 24%, transparent);
+}
+::highlight(tp-book-found) {
+  background: #ff9f45;
+  color: #2b1b08;
+}
+/* Over a picture of words the letters are its own: the colour lies over them. */
+.sheet.pdf .textLayer ::highlight(tp-book-yellow) {
+  background: rgb(255 214 64 / 42%);
+  color: transparent;
+}
+.sheet.pdf .textLayer ::highlight(tp-book-green) {
+  background: rgb(112 205 96 / 38%);
+  color: transparent;
+}
+.sheet.pdf .textLayer ::highlight(tp-book-blue) {
+  background: rgb(84 168 240 / 36%);
+  color: transparent;
+}
+.sheet.pdf .textLayer ::highlight(tp-book-pink) {
+  background: rgb(240 110 150 / 34%);
+  color: transparent;
+}
+.sheet.pdf .textLayer ::highlight(tp-book-spoken) {
+  background: rgb(74 144 226 / 26%);
+  color: transparent;
+}
+.sheet.pdf .textLayer ::highlight(tp-book-found) {
+  background: rgb(255 130 30 / 50%);
+  color: transparent;
+}

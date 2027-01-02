@@ -10,7 +10,7 @@
   import { t } from "../../core/i18n";
   import type { LifeArea, LifePage } from "../../life/pages";
   import { providePlanner } from "../../life/planner.svelte";
-  import { provideGo, pageOfClick, type Go } from "./go";
+  import { provideGo, provideRead, pageOfClick, type Go } from "./go";
   import { provideLook } from "./look.svelte";
   import { PAGES } from "./pages";
   import type { LifeSession } from "./session.svelte";
@@ -28,14 +28,19 @@
     arrived: boolean;
     /** What stands in the page's place in the same dress: a goal's own page (ADR 0100), another feature's. */
     within?: Snippet;
+    /** A book that is open for reading, over the page (ADR 0114). */
+    book?: string;
   }
-  let { session, commands, page, area, theme, arrived, within }: Props = $props();
+  let { session, commands, page, area, theme, arrived, within, book }: Props = $props();
 
   const planner = providePlanner(untrack(() => session.planner));
   const go: Go = provideGo((to, of) => {
     if (to === "calendar") commands.run("nav.calendar");
     else commands.run("nav.page", { page: to, ...(of && { area: of }) });
   });
+  provideRead((id) => commands.run("nav.page", { page: "library", book: id }));
+  /** Its record may still be on its way to this device. */
+  const open = $derived(planner.s.books.find(({ id, file }) => id === book && file));
   const look = provideLook(() => theme);
   provideWeather(() => session.weather);
 
@@ -104,6 +109,15 @@
     </p>
   {/if}
 </main>
+
+<!-- Beside the page, not in it: the page's sheet dresses headings and sliders, and a book has its own. -->
+{#if open}
+  {#await import("./reader/Reader.svelte") then { default: Reader }}
+    {#key open.id}<Reader id={open.id} onclose={() => go("library")} />{/key}
+  {:catch}
+    <p class="failed" role="alert">{t("This page could not load.")} <button type="button" onclick={() => location.reload()}>{t("Retry")}</button></p>
+  {/await}
+{/if}
 
 <style>
   main:focus,

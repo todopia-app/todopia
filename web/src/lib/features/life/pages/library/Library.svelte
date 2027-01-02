@@ -1,4 +1,5 @@
 <script lang="ts">
+  import BookUp from '@lucide/svelte/icons/book-up';
   import Plus from '@lucide/svelte/icons/plus';
   import Shuffle from '@lucide/svelte/icons/shuffle';
   import { flushSync, onDestroy, tick, untrack } from 'svelte';
@@ -12,9 +13,11 @@
   import Lamp from '../../art/Lamp.svelte';
   import { pauseOffScreen } from '../../art/pause';
   import Radio from '../../art/Radio.svelte';
+  import { useRead } from '../../go';
   import { PHONE } from '../../phone';
   import AtPage from '../../today/AtPage.svelte';
   import BookForm from '../../today/BookForm.svelte';
+  import { BOOK_FILES, bookFrom, problemOf, takeFile, withFile } from '../../today/book-file';
   import BookModal from '../../today/BookModal.svelte';
   import Cover from '../../today/Cover.svelte';
   import { carriesFiles, pictureIn } from '../../today/pictures';
@@ -315,13 +318,14 @@
   function dragLeave(event: DragEvent) {
     if (!(event.relatedTarget instanceof Node && section?.contains(event.relatedTarget))) target = null;
   }
-  async function dropPicture(event: DragEvent) {
+  async function drop(event: DragEvent) {
     const at = target;
     target = null;
     const picture = pictureIn(event.dataTransfer);
     if (!carriesFiles(event.dataTransfer)) return;
     event.preventDefault();
-    if (!picture || !at || planner.locked) return;
+    if (!at || planner.locked) return;
+    if (!picture) return bring([...(event.dataTransfer?.files ?? [])], at);
     try {
       const { id } = await planner.photos.add(picture);
       if (at === 'new') adding = { cover: id };
@@ -329,6 +333,38 @@
     } catch {
       planner.toast({ icon: 'image', title: say('This file is not a picture.') });
     }
+  }
+
+  /* ---------- Files of books ---------- */
+
+  const read = useRead();
+  let chooser = $state<HTMLInputElement>();
+  /** How many are being read right now. */
+  let coming = $state(0);
+
+  /** Each file is a book on the shelf; one dropped on a book without a file is that book's. */
+  async function bring(files: File[], onto = 'new') {
+    coming += files.length;
+    for (const file of files) {
+      try {
+        const taken = await takeFile(planner, file);
+        const its = files.length === 1 ? books.find(({ id, file: own }) => id === onto && !own) : undefined;
+        const book = its ?? bookFrom(planner, taken);
+        if (its) planner.upd('books', its.id, withFile(its, taken));
+        else planner.add('books', book, 'first');
+        planner.toast({ icon: 'book', title: say('“{title}” is on the shelf', { title: book.title }), action: { label: say('Read'), run: () => read(book.id) } });
+      } catch (error) {
+        if (!(error instanceof Error && error.name === 'Error')) console.warn('books: a file did not come in', error);
+        planner.toast({ icon: 'book', title: file.name, text: problemOf(error) });
+      } finally {
+        coming--;
+      }
+    }
+  }
+  function choose() {
+    const files = [...(chooser?.files ?? [])];
+    if (chooser) chooser.value = '';
+    void bring(files);
   }
 
   /* ---------- Choose for me ---------- */
@@ -387,13 +423,18 @@
   </div>
 {/snippet}
 
+{#snippet upload(kind: string)}
+  <button class={kind} disabled={planner.locked || coming > 0} onclick={() => chooser?.click()}><BookUp size={16} />{coming ? say('Reading the file…') : say('Upload a book')}</button>
+{/snippet}
+<input type="file" accept={BOOK_FILES} multiple hidden bind:this={chooser} onchange={choose} />
+
 <PageHead title={t.title} sub={books.length ? t.sub(shelves.done.length, shelves.want.length, pagesRead(books)) : undefined}>
-  {#if books.length}<button class="btn" disabled={planner.locked} onclick={() => (adding = {})}><Plus size={16} />{t.add}</button>{/if}
+  {#if books.length}{@render upload('btn ghost2')}<button class="btn" disabled={planner.locked} onclick={() => (adding = {})}><Plus size={16} />{t.add}</button>{/if}
 </PageHead>
 
 {#if books.length}
   <!-- svelte-ignore a11y_no_static_element_interactions -->
-  <section class={['card lib big', { carrying: held, quiet: flights.length, arranged: isArranged }]} bind:this={section} {@attach pauseOffScreen} ondragover={dragOver} ondragleave={dragLeave} ondrop={dropPicture}>
+  <section class={['card lib big', { carrying: held, quiet: flights.length, arranged: isArranged }]} bind:this={section} {@attach pauseOffScreen} ondragover={dragOver} ondragleave={dragLeave} ondrop={drop}>
     <h2>{t.open}</h2>
     <div class="board">{@render rack('now', t.open)}<Radio /></div>
     <h2>
@@ -403,7 +444,7 @@
     <div class="board">{@render rack('want', t.someday(shelves.want.length))}</div>
     <h2>{t.read(shelves.done.length)}</h2>
     <div class="board">{@render rack('done', t.read(shelves.done.length))}<Lamp /></div>
-    <p class="how">{phone.current ? say('Hold a book and carry it to another shelf.') : say('Drag books between the shelves. Drop a picture on a book to give it a cover.')}</p>
+    <p class="how">{phone.current ? say('Hold a book and carry it to another shelf.') : say('Drag books between the shelves. Drop your own EPUB, FB2 or PDF here to read it, or a picture on a book to give it a cover.')}</p>
     {#each flights as { id, book, shelf, grip, pose, scroller } (id)}
       <Carried bind:this={flyers[id]} {book} {shelf} {grip} {pose} {scroller} widths={coverWidth} onlanded={() => landed(id)} />
     {/each}
@@ -412,6 +453,7 @@
   <Empty line={t.empty}>
     {#snippet drawing()}<Radio />{/snippet}
     <button class="btn" disabled={planner.locked} onclick={() => (adding = {})}><Plus size={16} />{planner.t.common.addBook}</button>
+    {@render upload('btn ghost2')}
   </Empty>
 {/if}
 

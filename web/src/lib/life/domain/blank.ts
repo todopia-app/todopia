@@ -33,6 +33,7 @@ export const blankState = (now: Date): State => ({
   sleep: [null, null, null, null, null, null, null],
   doneTasks: {},
   books: [],
+  marks: [],
   budgets: DEFAULT_BUDGETS,
   board: [],
   trip: null,
