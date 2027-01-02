@@ -15,7 +15,8 @@
 // With Tab navigation off (a synced preference, spec 2026-12-23) `Tab` moves nothing (`tab-hold.ts`) and no key alone is
 // "keyboard" (owner, 2026-12-23: a settings dialog opened with `g s` still had a ring). The mode follows the focus
 // instead: "keyboard" when a key that walks brought it there (an arrow, `j` / `k`, a delete that hands the focus to the
-// next task), "pointer" when anything else did.
+// next task), "pointer" when anything else did. `j` / `k` on a task say "keyboard" by themselves: on the last one there is
+// no next to take the focus, and the selection's ring shows all the same.
 
 export type InputMode = "pointer" | "keyboard";
 
@@ -50,12 +51,18 @@ export function modeForKey(key: string, target: EventTarget | null, shortcut = f
 
 const WALKS: ReadonlySet<string> = new Set(["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Home", "End", "PageUp", "PageDown"]);
 
-/** Whether the key walks the focus or the selection from item to item: `j` / `k` by their place too (any layout). */
+/** `j` / `k`, by their place too (any layout), outside a text field. */
+function steps(e: KeyboardEvent): boolean {
+  return !typesText(e.target) && !e.metaKey && !e.ctrlKey && !e.altKey && (e.code === "KeyJ" || e.code === "KeyK" || /^[jk]$/i.test(e.key));
+}
+
+const onTask = (target: EventTarget | null): boolean => target instanceof Element && target.closest("[data-task-id], [data-task-item]") !== null;
+
+/** Whether the key walks the focus or the selection from item to item. */
 function walks(e: KeyboardEvent): boolean {
   if (WALKS.has(e.key)) return true;
   if (typesText(e.target)) return false;
-  if (e.key === "Delete" || e.key === "Backspace") return true;
-  return !e.metaKey && !e.ctrlKey && !e.altKey && (e.code === "KeyJ" || e.code === "KeyK" || /^[jk]$/i.test(e.key));
+  return e.key === "Delete" || e.key === "Backspace" || steps(e);
 }
 
 /**
@@ -81,7 +88,7 @@ export function trackInputMode(root: HTMLElement = document.documentElement, doc
   const onKey = (e: KeyboardEvent): void => {
     if (!MODIFIERS.has(e.key)) walked = walks(e);
     const mode = modeForKey(e.key, e.target, e.metaKey || e.ctrlKey);
-    if (mode && (mode === "pointer" || !tabHeld())) set(mode);
+    if (mode && (mode === "pointer" || !tabHeld() || (steps(e) && onTask(e.target)))) set(mode);
   };
   const onFocus = (): void => {
     if (tabHeld()) set(walked ? "keyboard" : "pointer");
