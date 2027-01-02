@@ -29,8 +29,11 @@ export interface Box {
 
 export interface Paper {
   sheet(): Sheet;
-  /** Takes a new size or look. Every sheet has to be opened again after it. */
-  layout(box: Box, settings: ReaderSettings): void;
+  /**
+   * Takes a new size or look. Every sheet has to be opened again after it. `read` is the one that is looked at: its text stays in the page,
+   * and with it what the person is selecting there.
+   */
+  layout(box: Box, settings: ReaderSettings, read: Sheet): void;
   /** Shows the opening with a place. */
   open(sheet: Sheet, target: Target): Promise<Opening>;
   /** Shows the opening after another one, or the one before; null at an end of the book. At once when all it needs is here. */

@@ -108,7 +108,7 @@ export class Stage {
     this.#box = box;
     this.#isLaid = true;
     this.host.classList.toggle("double", box.double);
-    this.paper.layout(box, this.o.settings());
+    this.paper.layout(box, this.o.settings(), this.#top.sheet);
     await this.go(at);
   }
 

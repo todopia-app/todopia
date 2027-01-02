@@ -10,6 +10,7 @@ import type { ReaderSettings } from "./settings";
 interface TextSheet extends Sheet {
   flow: HTMLElement;
   s: number;
+  /** 0: they have to be counted again. */
   columns: number;
   length: number;
   index: TextIndex | null;
@@ -43,7 +44,7 @@ export class TextPaper implements Paper {
     return sheet;
   }
 
-  layout({ width, height, top, bottom, double }: Box, { size, margin }: ReaderSettings): void {
+  layout({ width, height, top, bottom, double }: Box, { size, margin }: ReaderSettings, read: Sheet): void {
     this.#double = double;
     // Whole pixels: a column a fraction off is a page off after a hundred of them.
     this.#width = Math.floor(double ? width / 2 : width);
@@ -51,10 +52,10 @@ export class TextPaper implements Paper {
     const text = Math.floor(line);
     const gap = this.#width - text;
     for (const sheet of this.#sheets) {
-      sheet.at = sheet.index = null;
-      sheet.s = -1;
+      sheet.at = null;
+      sheet.columns = 0;
       // Empty, or all three would be laid out anew for the one that is seen.
-      sheet.flow.replaceChildren();
+      if (sheet !== read) this.#empty(sheet);
       Object.assign(sheet.flow.style, {
         left: `${Math.floor(gap / 2)}px`,
         top: `${top}px`,
@@ -71,6 +72,7 @@ export class TextPaper implements Paper {
     const sheet = on as TextSheet;
     const s = Math.min(Math.max(0, target.s), this.book.weights.length - 1);
     if (sheet.s !== s) this.#put(sheet, s, await this.#chapter(s));
+    else if (!sheet.columns) this.#measure(sheet);
     const column = "id" in target ? this.#columnOfId(sheet, target.id) : this.#columnOf(sheet, "o" in target ? target.o : Math.floor(target.share * sheet.length));
     return this.#show(sheet, Math.floor(column / this.#across));
   }
@@ -152,10 +154,19 @@ export class TextPaper implements Paper {
     });
   }
 
+  #empty(sheet: TextSheet): void {
+    sheet.flow.replaceChildren();
+    sheet.index = null;
+    sheet.s = -1;
+  }
   #put(sheet: TextSheet, s: number, chapter: Chapter): void {
-    sheet.flow.style.transform = "";
     sheet.flow.replaceChildren(chapter.root.cloneNode(true));
-    Object.assign(sheet, { s, length: chapter.length, index: null, columns: Math.max(1, Math.ceil((sheet.flow.scrollWidth - 1) / this.#width)) });
+    Object.assign(sheet, { s, length: chapter.length, index: null });
+    this.#measure(sheet);
+  }
+  #measure(sheet: TextSheet): void {
+    sheet.flow.style.transform = "";
+    sheet.columns = Math.max(1, Math.ceil((sheet.flow.scrollWidth - 1) / this.#width));
     this.laid++;
   }
 

@@ -193,6 +193,17 @@ describe("what is marked", () => {
     await button("Delete").click();
     expect(planner.s.marks).toEqual([]);
   });
+  it("what is being selected stays selected when a typeface comes late", async () => {
+    const { planner } = await open();
+    select(3, 19);
+    const text = document.querySelector(".clip:not([inert]) .book-text")!.firstChild;
+    document.fonts.dispatchEvent(new Event("loadingdone"));
+    await new Promise((resolve) => setTimeout(resolve, 120));
+    expect(document.querySelector(".clip:not([inert]) .book-text")!.firstChild).toBe(text);
+    expect(document.getSelection()!.toString()).toBe("The quick brown ");
+    await button("Green").click();
+    expect(planner.s.marks.length).toBe(1);
+  });
   it("a page gets a bookmark, and loses it", async () => {
     const { planner } = await open();
     await userEvent.keyboard("b");
